@@ -71,9 +71,9 @@ const createTemplate = (id, settings) => {
             'while True:',
             '    distance = distance_sensor.distance()',
             '    if distance < 150:',
-            '        hub.display.text("STOP")',
+            '        print("STOP")',
             '    else:',
-            '        hub.display.number(distance)',
+            '        print(distance)',
             '    wait(50)'
         ].join('\n');
     }
@@ -91,12 +91,13 @@ const createTemplate = (id, settings) => {
             'while True:',
             '    detected_color = color_sensor.color()',
             '    reflection = color_sensor.reflection()',
-            '    hub.display.text(str(detected_color))',
+            '    print(detected_color, reflection)',
             '    wait(100)'
         ].join('\n');
     }
 
     if (id === 'gyro') {
+        if (hubType !== 'PrimeHub') throw new Error('The gyro template requires a SPIKE Prime hub.');
         return [
             hubImport,
             'from pybricks.tools import wait',
@@ -106,7 +107,7 @@ const createTemplate = (id, settings) => {
             '',
             'while True:',
             '    heading = hub.imu.heading()',
-            '    hub.display.number(heading)',
+            '    print(heading)',
             '    wait(50)'
         ].join('\n');
     }
