@@ -21,7 +21,8 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Zoom | Mouse wheel |
 | Select an object | Click it in the viewport or Scene list |
 | Add geometry | Cube, Sphere, or Plane in the Scene panel |
-| Edit transforms | Properties panel |
+| Edit transforms | Properties panel or colored viewport gizmo |
+| Transform mode | Move (G), Rotate (R), Scale (S) toolbar buttons |
 | Duplicate / delete | Scene panel buttons |
 | Reset camera | Reset camera button |
 | Save scene to a file | Export scene |
@@ -35,7 +36,7 @@ The workspace validates imported object types and transform vectors. Scene files
 
 ## Planned work
 
-1. Move, rotate, and scale gizmos.
+1. Improve gizmo precision and add screen-space rotation rings.
 2. OBJ model import, then glTF/GLB.
 3. Hierarchy and parent-child transforms.
 4. Textures, material parameters, and lighting controls.
