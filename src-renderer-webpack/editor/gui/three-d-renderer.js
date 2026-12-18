@@ -577,6 +577,18 @@ export const createSceneRenderer = canvas => {
         setTransformMode(mode) {
             if (['move', 'rotate', 'scale'].includes(mode)) transformMode = mode;
         },
+        setCameraView(view) {
+            const views = {
+                perspective: [Math.PI / 4, .42],
+                front: [Math.PI / 2, 0],
+                back: [-Math.PI / 2, 0],
+                right: [0, 0],
+                left: [Math.PI, 0],
+                top: [0, 1.35]
+            };
+            if (!views[view]) return;
+            [yaw, pitch] = views[view];
+        },
         resetCamera() {
             yaw = Math.PI / 4;
             pitch = .42;
