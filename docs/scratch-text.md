@@ -35,12 +35,13 @@ Select a `.tw` file, choose **Preview** or **Scratch VM** as the run target, and
 | `POWIEDZ "Cześć"` | Display a speech bubble and log the text |
 | `POWIEDZ "Cześć" PRZEZ 2 SEKUNDY` | Display speech for two seconds |
 | `CZEKAJ 1 SEKUNDĘ` | Wait |
+| `CZEKAJ AŻ punkty >= 10` | Wait until a condition becomes true (30-second timeout) |
 
 Direction follows Scratch conventions: 0° points up, 90° right, 180° down, and 270° left.
 
 ## Blocks
 
-Use `KONIEC` to close a block. Blocks can be nested.
+Use `KONIEC` to close a block. Blocks can be nested. `POWTARZAJ AŻ` checks its condition before each iteration, so its body may run zero times. `CZEKAJ AŻ` checks every 50 ms and can be interrupted with Stop.
 
 ```text
 POWTÓRZ 3 RAZY
@@ -52,6 +53,12 @@ JEŻELI X > 20
 W PRZECIWNYM RAZIE
     POWIEDZ "Jestem po lewej"
 KONIEC
+
+USTAW ZMIENNĄ licznik NA 0
+POWTARZAJ AŻ licznik >= 3
+    ZMIENIAJ ZMIENNĄ licznik O 1
+KONIEC
+CZEKAJ AŻ X >= 100
 ```
 
 Conditions support `X`, `Y`, `ROZMIAR`, `KIERUNEK`, and local variables, with `>`, `<`, `>=`, `<=`, `==`, and `!=`. Local variables start at `0` when first read and are reset each time the script runs. They are interpreter variables, not Scratch project variables.
@@ -63,6 +70,6 @@ Lines starting with `#` are comments. A hash inside a quoted speech string is tr
 - Up to 1,000 repetitions per loop.
 - Up to 10,000 executed instructions per run.
 - Up to 100 local variables per run; variable names are limited to 32 characters.
-- Wait and speech durations are limited to 30 seconds.
+- Wait, wait-until, and speech durations are limited to 30 seconds. Wait-until checks are polled every 50 ms and can be cancelled with Stop.
 - Keyboard event scripts, sound playback, project-level Scratch variables, clones, and automatic conversion to Scratch blocks are not implemented yet.
 - Python files are editable but are not executed by this runtime.
