@@ -95,6 +95,12 @@ for (const [source, line] of invalidPrograms) {
     assert.strictEqual(variablesResult.state.variables.punkty, 5);
     assert.strictEqual(variablesResult.state.speech, 'Wynik: 5');
 
+    const unicodeVariable = await runScratchText(parseScratchText(
+        'USTAW ZMIENNĄ żółwie NA 4\\nPOWIEDZ "Liczba: {żółwie}"'
+    ));
+    assert.strictEqual(unicodeVariable.state.variables['żółwie'], 4);
+    assert.strictEqual(unicodeVariable.state.speech, 'Liczba: 4');
+
     const missingVariable = await runScratchText(parseScratchText('JEŻELI nieznana == 0\nPOKAŻ\nKONIEC'));
     assert.strictEqual(missingVariable.state.visible, true);
     assert.strictEqual(missingVariable.state.variables.nieznana, undefined);
