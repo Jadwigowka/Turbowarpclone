@@ -8,7 +8,7 @@ The LEGO SPIKE workspace currently provides an offline Pybricks MicroPython edit
 - Motor ports: A–F.
 - Separate mounting direction for the left and right motors.
 - Sensor port selection.
-- Starter templates for motors, DriveBase, ultrasonic sensor, color sensor, and hub IMU.
+- Starter templates for motors, DriveBase, ultrasonic sensor, color sensor, and hub IMU (PrimeHub only).
 - Local draft persistence in browser storage.
 - Copy to clipboard and export to a `.py` file.
 
