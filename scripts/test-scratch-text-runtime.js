@@ -96,7 +96,7 @@ for (const [source, line] of invalidPrograms) {
     assert.strictEqual(variablesResult.state.speech, 'Wynik: 5');
 
     const unicodeVariable = await runScratchText(parseScratchText(
-        'USTAW ZMIENNĄ żółwie NA 4\\nPOWIEDZ "Liczba: {żółwie}"'
+        'USTAW ZMIENNĄ żółwie NA 4\nPOWIEDZ "Liczba: {żółwie}"'
     ));
     assert.strictEqual(unicodeVariable.state.variables['żółwie'], 4);
     assert.strictEqual(unicodeVariable.state.speech, 'Liczba: 4');
