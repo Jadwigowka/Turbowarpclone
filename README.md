@@ -49,7 +49,7 @@ The workbench now has a shared local project record. Use the top bar to create a
 
 The first 3D editor foundation is now in development. It uses a native WebGL 2 renderer and currently provides a perspective viewport, orbit camera, zoom, ground grid, XYZ axes, cube/sphere/plane primitives, an object list, basic transforms, base colors, local project persistence, and `.tw3d.json` scene import/export.
 
-This is an early editor, not a complete 3D suite. OBJ/glTF/GLB model import, mesh editing, hierarchy, textures, advanced materials, shadows, transform gizmos, animation, and physics are still planned. Viewport object picking is now available. The Scratch stage remains 2D; the 3D editor is a separate workspace.
+This is an early editor, not a complete 3D suite. OBJ/glTF/GLB model import, mesh editing, hierarchy, textures, advanced materials, shadows, Basic axis transform gizmos and viewport object picking are now available. OBJ/glTF/GLB model import, mesh editing, hierarchy, textures, advanced materials, shadows, animation, and physics are still planned. The Scratch stage remains 2D; the 3D editor is a separate workspace.
 
 ## Development
 
