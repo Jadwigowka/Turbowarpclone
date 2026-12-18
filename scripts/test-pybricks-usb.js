@@ -1,8 +1,10 @@
 const assert = require('assert');
 const {
     PybricksUsbTransport,
+    PybricksBleTransport,
     parseCapabilities,
     parseUsbMessage,
+    parsePybricksEvent,
     uuid16
 } = require('../src-renderer-webpack/editor/gui/pybricks-usb');
 
@@ -38,6 +40,17 @@ assert.deepStrictEqual(status, {
 const stdout = parseUsbMessage(makeView([2, 1, 72, 105, 10]));
 assert.strictEqual(stdout.type, 'stdout');
 assert.strictEqual(stdout.text, 'Hi\n');
+
+const bleStdout = parsePybricksEvent(makeView([1, 66, 76, 69]));
+assert.strictEqual(bleStdout.type, 'stdout');
+assert.strictEqual(bleStdout.text, 'BLE');
+const bleStatus = parsePybricksEvent(makeView([0, 7, 0, 0, 0, 128, 1]));
+assert.deepStrictEqual(bleStatus, {
+    type: 'status',
+    flags: 7,
+    runningProgramId: 128,
+    selectedSlot: 1
+});
 
 assert.throws(
     () => parseCapabilities(makeView([1, 2, 3])),
@@ -155,6 +168,77 @@ const makeMockUsb = () => {
     assert.strictEqual(transport.connected, false);
     assert.ok(events.some(event => event.type === 'disconnected'));
     process.stdout.write('Pybricks USB transport tests passed.\n');
+    const bleWrites = [];
+    const bleEvents = [];
+    const controlCharacteristic = {
+        listener: null,
+        addEventListener(name, callback) { this.listener = callback; },
+        removeEventListener() { this.listener = null; },
+        async stopNotifications() {},
+        async startNotifications() {},
+        async writeValueWithResponse(payload) { bleWrites.push(Array.from(payload)); }
+    };
+    const bleDevice = {
+        name: 'Pybricks SPIKE Prime',
+        listeners: {},
+        addEventListener(name, callback) { this.listeners[name] = callback; },
+        removeEventListener(name) { delete this.listeners[name]; },
+        gatt: {
+            connected: false,
+            async connect() {
+                this.connected = true;
+                return {
+                    async getPrimaryService(uuid) {
+                        if (uuid === 0x180a) {
+                            return {
+                                async getCharacteristic(id) {
+                                    return {
+                                        async readValue() { return textView('3.6.0'); }
+                                    };
+                                }
+                            };
+                        }
+                        return {
+                            async getCharacteristic(id) {
+                                if (id === 'c5f50002-8280-46da-89f4-6d8051e4aeef') return controlCharacteristic;
+                                if (id === 'c5f50003-8280-46da-89f4-6d8051e4aeef') {
+                                    return {async readValue() { return new DataView(capabilitiesBytes.buffer); }};
+                                }
+                                throw new Error('Unexpected BLE characteristic');
+                            }
+                        };
+                    }
+                };
+            },
+            disconnect() { this.connected = false; }
+        }
+    };
+    const ble = new PybricksBleTransport({
+        bluetooth: {
+            async requestDevice(options) {
+                assert.ok(options.filters[0].services.includes('c5f50001-8280-46da-89f4-6d8051e4aeef'));
+                return bleDevice;
+            }
+        },
+        onEvent: event => bleEvents.push(event)
+    });
+    const bleInfo = await ble.connect();
+    assert.strictEqual(bleInfo.name, 'Pybricks SPIKE Prime');
+    assert.strictEqual(bleInfo.capabilities.hasRepl, true);
+    await ble.startRepl();
+    await ble.writeStdin('print("bluetooth")\r\n');
+    await ble.stopProgram();
+    assert.ok(bleWrites.some(write => write[0] === 1 && write[1] === 0x80));
+    assert.ok(bleWrites.some(write => write[0] === 6));
+    assert.ok(bleWrites.some(write => write[0] === 0));
+    controlCharacteristic.listener({
+        target: {value: makeView([1, 66, 76, 69])}
+    });
+    assert.ok(bleEvents.some(event => event.type === 'stdout' && event.text === 'BLE'));
+    await ble.disconnect();
+    assert.ok(bleEvents.some(event => event.type === 'disconnected'));
+
+    process.stdout.write('Pybricks USB and Bluetooth transport tests passed.\n');
 })().catch(error => {
     process.stderr.write((error.stack || String(error)) + '\n');
     process.exitCode = 1;
