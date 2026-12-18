@@ -16,7 +16,7 @@ const base = {
                 }
             },
             {
-                test: /\.(svg|png|wav|gif|jpg|mp3|woff2|hex|wasm)$/,
+                test: /\.(svg|png|wav|gif|jpg|mp3|woff2|hex)$/,
                 loader: 'file-loader',
                 options: {
                     outputPath: 'static/assets/',
@@ -70,6 +70,10 @@ module.exports = [
             }),
             new CopyWebpackPlugin({
                 patterns: [
+                    {
+                        from: 'node_modules/@pybricks/mpy-cross-v6/build/mpy-cross-v6.wasm',
+                        to: 'static/assets/mpy-cross-v6.wasm'
+                    },
                     {
                         from: 'node_modules/scratch-blocks/media',
                         to: 'static/blocks-media/default'
