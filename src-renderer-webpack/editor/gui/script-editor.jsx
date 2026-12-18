@@ -9,7 +9,7 @@ const scratchTextGrammar = {
     comment: /#.*/,
     keyword: /KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ|POWTÓRZ|RAZY|KONIEC|JEŻELI|W PRZECIWNYM RAZIE|KIEDY OTRZYMAM|KIEDY KLAWISZ/gi,
     function: /PRZESUŃ|OBRÓĆ|USTAW|POKAŻ|UKRYJ|ZAGRAJ|CZEKAJ/gi,
-    number: /\\b\\d+(?:\\.\\d+)?\\b/g
+    number: /\b\d+(?:\.\d+)?\b/g
 };
 
 const STORAGE_KEY = 'turbowarp-studio:script-files';
@@ -108,7 +108,7 @@ const ScriptEditor = () => {
     const changeLanguage = language => {
         const extension = language === 'python' ? 'py' : 'tw';
         setFiles(current => current.map(file => file.id === activeId
-            ? {...file, language, name: file.name.replace(/\\.[^.]+$/, '') + `.${extension}`}
+            ? {...file, language, name: file.name.replace(/\.[^.]+$/, '') + `.${extension}`}
             : file
         ));
         markDirty(activeId);
@@ -341,7 +341,7 @@ const ScriptEditor = () => {
                     </div>
                     <div className={styles.codePane}>
                         <pre ref={highlightInput} className={styles.codeHighlight} aria-hidden="true">
-                            <code dangerouslySetInnerHTML={{__html: highlightedCode + (highlightedCode.endsWith('\\n') ? ' ' : '')}} />
+                            <code dangerouslySetInnerHTML={{__html: highlightedCode + (highlightedCode.endsWith('\n') ? ' ' : '')}} />
                         </pre>
                         <textarea
                             ref={editorInput}
