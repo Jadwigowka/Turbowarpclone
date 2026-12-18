@@ -1,6 +1,8 @@
 const MAX_REPEAT = 1000;
 const MAX_STEPS = 10000;
 const MAX_WAIT_MS = 30000;
+const MAX_VARIABLES = 100;
+const RESERVED_VARIABLES = ['x', 'y', 'rozmiar', 'kierunek'];
 
 const fail = (line, message) => {
     const error = new Error(message);
@@ -47,10 +49,20 @@ const parseCommand = (source, line) => {
     if (match) return {type: 'set', property: 'size', value: Number(match[1]), line};
 
     match = source.match(/^USTAW\s+ZMIENNĄ\s+([\p{L}_][\p{L}\p{N}_]*)\s+NA\s+(-?\d+(?:\.\d+)?)$/iu);
-    if (match) return {type: 'setVariable', name: match[1], value: Number(match[2]), line};
+    if (match) {
+        if (match[1].length > 32 || RESERVED_VARIABLES.includes(match[1].toLocaleLowerCase())) {
+            fail(line, 'Variable names must be at most 32 characters and cannot use built-in property names.');
+        }
+        return {type: 'setVariable', name: match[1], value: Number(match[2]), line};
+    }
 
     match = source.match(/^ZMIENIAJ\s+ZMIENNĄ\s+([\p{L}_][\p{L}\p{N}_]*)\s+O\s+(-?\d+(?:\.\d+)?)$/iu);
-    if (match) return {type: 'changeVariable', name: match[1], value: Number(match[2]), line};
+    if (match) {
+        if (match[1].length > 32 || RESERVED_VARIABLES.includes(match[1].toLocaleLowerCase())) {
+            fail(line, 'Variable names must be at most 32 characters and cannot use built-in property names.');
+        }
+        return {type: 'changeVariable', name: match[1], value: Number(match[2]), line};
+    }
 
     match = source.match(/^USTAW\s+KIERUNEK\s+NA\s+(-?\d+(?:\.\d+)?)$/i);
     if (match) return {type: 'set', property: 'direction', value: Number(match[1]), line};
@@ -281,11 +293,17 @@ const runScratchText = async (program, options = {}) => {
                 emitState();
                 break;
             case 'setVariable':
+                if (!Object.prototype.hasOwnProperty.call(state.variables, node.name) && Object.keys(state.variables).length >= MAX_VARIABLES) {
+                    fail(node.line, 'A script can use up to ' + MAX_VARIABLES + ' local variables.');
+                }
                 state.variables[node.name] = node.value;
                 emitState();
                 log(node.name + ' = ' + node.value, node.line);
                 break;
             case 'changeVariable':
+                if (!Object.prototype.hasOwnProperty.call(state.variables, node.name) && Object.keys(state.variables).length >= MAX_VARIABLES) {
+                    fail(node.line, 'A script can use up to ' + MAX_VARIABLES + ' local variables.');
+                }
                 state.variables[node.name] = (state.variables[node.name] || 0) + node.value;
                 emitState();
                 log(node.name + ' = ' + state.variables[node.name], node.line);
