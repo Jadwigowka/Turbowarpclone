@@ -60,6 +60,7 @@ const ScriptEditor = ({projectName, setProjectName}) => {
     });
     const [activeId, setActiveId] = useState(() => files[0] ? files[0].id : 1);
     const [projectHydrated, setProjectHydrated] = useState(false);
+    const initialProjectLoad = useRef(true);
     const [dirtyIds, setDirtyIds] = useState([]);
     const [search, setSearch] = useState('');
     const [searchIndex, setSearchIndex] = useState(-1);
@@ -86,10 +87,11 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                 if (saved && Array.isArray(saved.files) && saved.files.length) {
                     setFiles(saved.files);
                     setActiveId(saved.files.some(file => file.id === saved.activeId) ? saved.activeId : saved.files[0].id);
-                } else {
+                } else if (!initialProjectLoad.current) {
                     setFiles(initialFiles);
                     setActiveId(initialFiles[0].id);
                 }
+                initialProjectLoad.current = false;
             } catch (error) {
                 console.error('Could not load script workspace from project storage:', error);
             } finally {
