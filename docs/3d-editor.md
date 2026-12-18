@@ -8,6 +8,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 - Orbit camera and scroll-wheel zoom.
 - Ground grid and X/Z axis guides.
 - Cube, sphere, and plane primitives.
+- Import Wavefront OBJ models (triangulated polygon faces; generated flat normals; 10 MB file / 20,000 triangle limits).
 - Scene object list with selection, rename, duplicate, and delete.
 - Position, rotation (degrees), scale, and base-color properties.
 - Colored X/Y/Z axis gizmos for moving, rotating, and scaling the selected object.
@@ -30,6 +31,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Reset camera | Reset camera button |
 | Save scene to a file | Export scene |
 | Load a scene file | Import scene |
+| Import a model | Choose an `.obj` file with Import scene |
 
 ## Scene format
 
@@ -40,7 +42,7 @@ The workspace validates imported object types and transform vectors. Scene files
 ## Planned work
 
 1. Improve gizmo precision and add screen-space rotation rings.
-2. OBJ model import, then glTF/GLB.
+1. glTF/GLB model import and OBJ material support.
 3. Hierarchy and parent-child transforms.
 4. Textures, material parameters, and lighting controls.
 5. Camera pan and orthographic view.
