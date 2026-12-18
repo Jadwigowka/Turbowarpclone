@@ -8,6 +8,7 @@ import {createProject, exportActiveProject, getActiveProject, importProject, ren
 const workspaces = [
     {id: 'home', label: 'Home', icon: '⌂'},
     {id: '2d', label: '2D', icon: '▧'},
+    {id: '3d', label: '3D', icon: '◇'},
     {id: 'script', label: 'Script', icon: '⌘'},
     {id: 'visual', label: 'Visual', icon: '▦'},
     {id: 'assets', label: 'Assets', icon: '▤'},
@@ -20,6 +21,10 @@ const workspaceInfo = {
     script: {
         title: 'Script Editor',
         description: 'Edytor Python i Scratch Text z interpreterem, podglądem duszka, konsolą i sterowaniem projektem Scratch.'
+    },
+    '3d': {
+        title: 'Edytor 3D',
+        description: 'Moduł 3D jest zaplanowany po ustabilizowaniu edytora 2D. Nie ma jeszcze renderera ani widoku sceny.'
     },
     visual: {
         title: 'Visual Scripting',
