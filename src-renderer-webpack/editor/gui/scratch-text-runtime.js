@@ -242,7 +242,7 @@ const syncProjectVariable = (target, name, value, line) => {
     let id;
     do {
         nextProjectVariableId += 1;
-        id = 'scratchtext_' + nextProjectVariableId;
+        id = 'scratchtext_' + Date.now().toString(36) + '_' + nextProjectVariableId;
     } while (typeof target.lookupVariableById === 'function' && target.lookupVariableById(id));
     const variable = target.lookupOrCreateVariable(id, name);
     if (!variable) fail(line, 'Could not create or find Scratch variable "' + name + '".');
