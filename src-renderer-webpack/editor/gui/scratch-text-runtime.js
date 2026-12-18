@@ -220,8 +220,8 @@ const runScratchText = async (program, options = {}) => {
                 break;
             case 'move': {
                 const radians = state.direction * Math.PI / 180;
-                state.x = clamp(state.x + Math.cos(radians) * node.value, -220, 220);
-                state.y = clamp(state.y + Math.sin(radians) * node.value, -140, 140);
+                state.x = clamp(state.x + Math.sin(radians) * node.value, -220, 220);
+                state.y = clamp(state.y + Math.cos(radians) * node.value, -140, 140);
                 emitState();
                 log('Moved ' + node.value + ' steps.', node.line);
                 break;
