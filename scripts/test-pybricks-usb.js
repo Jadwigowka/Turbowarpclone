@@ -157,6 +157,8 @@ const makeMockUsb = () => {
     await transport.startPortView();
     await transport.calibrateImu();
     await transport.writeStdin('print("hello")\r\n');
+    const uploadBytes = Uint8Array.from({length: 130}, (_, index) => index & 0xff);
+    await transport.uploadProgram(uploadBytes, 2);
     await transport.stopProgram();
 
     assert.ok(mock.writes.some(write => write[0] === 1 && write[1] === 1));
@@ -164,6 +166,13 @@ const makeMockUsb = () => {
     assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 1 && write[2] === 0x81));
     assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 1 && write[2] === 0x82));
     assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 6));
+    assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 3 && write[2] === 0));
+    assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 4 && write[2] === 0));
+    assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 3 && write[2] === 130));
+    assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 1 && write[2] === 2));
+    assert.ok(events.some(event => event.type === 'upload-progress' && event.loaded === 130));
+    assert.ok(events.some(event => event.type === 'upload-complete' && event.slot === 2));
+    await assert.rejects(transport.uploadProgram(uploadBytes, 10), /slot/);
     assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 0));
 
     mock.pushRead(makeView([2, 1, 79, 75]));
@@ -239,11 +248,17 @@ const makeMockUsb = () => {
     await ble.startPortView();
     await ble.calibrateImu();
     await ble.writeStdin('print("bluetooth")\r\n');
+    await ble.uploadProgram(Uint8Array.from({length: 130}, (_, index) => index & 0xff), 3);
     await ble.stopProgram();
     assert.ok(bleWrites.some(write => write[0] === 1 && write[1] === 0x80));
     assert.ok(bleWrites.some(write => write[0] === 1 && write[1] === 0x81));
     assert.ok(bleWrites.some(write => write[0] === 1 && write[1] === 0x82));
     assert.ok(bleWrites.some(write => write[0] === 6));
+    assert.ok(bleWrites.some(write => write[0] === 3 && write[1] === 0));
+    assert.ok(bleWrites.some(write => write[0] === 4 && write[1] === 0));
+    assert.ok(bleWrites.some(write => write[0] === 3 && write[1] === 130));
+    assert.ok(bleWrites.some(write => write[0] === 1 && write[1] === 3));
+    assert.ok(bleEvents.some(event => event.type === 'upload-complete' && event.slot === 3));
     assert.ok(bleWrites.some(write => write[0] === 0));
     controlCharacteristic.listener({
         target: {value: makeView([1, 66, 76, 69])}
