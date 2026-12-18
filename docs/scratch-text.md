@@ -1,0 +1,58 @@
+# Scratch Text
+
+Scratch Text is a small Polish, line-based language for controlling the sprite in the Script Editor preview. It is not a replacement for Scratch blocks and does not currently control the main TurboWarp stage.
+
+## Example
+
+```text
+KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ
+POWTÓRZ 10 RAZY
+    PRZESUŃ O 10 KROKÓW
+    OBRÓĆ O 15 STOPNI
+KONIEC
+```
+
+Select a `.tw` file and press **Run**. Use **Stop** to interrupt execution.
+
+## Instructions
+
+| Instruction | Meaning |
+| --- | --- |
+| `PRZESUŃ O 10 KROKÓW` | Move forward |
+| `OBRÓĆ O 15 STOPNI` | Turn |
+| `USTAW X NA 50` | Set horizontal position |
+| `USTAW Y NA -20` | Set vertical position |
+| `USTAW ROZMIAR NA 120` | Set size in percent |
+| `ZMIENIAJ ROZMIAR O 10` | Change size |
+| `POKAŻ` / `UKRYJ` | Show or hide the sprite |
+| `POWIEDZ "Cześć"` | Display a speech bubble and log the text |
+| `POWIEDZ "Cześć" PRZEZ 2 SEKUNDY` | Display speech for two seconds |
+| `CZEKAJ 1 SEKUNDĘ` | Wait |
+
+## Blocks
+
+Use `KONIEC` to close a block. Blocks can be nested.
+
+```text
+POWTÓRZ 3 RAZY
+    PRZESUŃ O 10 KROKÓW
+KONIEC
+
+JEŻELI X > 20
+    POWIEDZ "Jestem po prawej"
+W PRZECIWNYM RAZIE
+    POWIEDZ "Jestem po lewej"
+KONIEC
+```
+
+Conditions support `X`, `Y`, `ROZMIAR`, and `KIERUNEK`, with `>`, `<`, `>=`, `<=`, `==`, and `!=`.
+
+Lines starting with `#` are comments. A hash inside a quoted speech string is treated as text.
+
+## Runtime limits
+
+- Up to 1,000 repetitions per loop.
+- Up to 10,000 executed instructions per run.
+- Wait and speech durations are limited to 30 seconds.
+- Keyboard event scripts, sound playback, variables, clones, and interaction with the actual Scratch VM are not implemented yet.
+- Python files are editable but are not executed by this runtime.
