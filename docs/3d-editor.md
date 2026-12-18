@@ -8,7 +8,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 - Orbit camera, scroll-wheel zoom, pan (Shift + drag or middle/right mouse drag), and fixed Front / Right / Top / 3D camera presets.
 - Ground grid and X/Z axis guides.
 - Cube, sphere, and plane primitives.
-- Import Wavefront OBJ models (triangulated polygon faces; generated flat normals; 10 MB file / 20,000 triangle limits).
+- Import Wavefront OBJ models (triangulated polygon faces; generated flat normals) and basic GLB 2.0 models with embedded binary geometry (triangle primitives, float32 positions/normals, uint8/uint16/uint32 indices). Both formats have 10 MB file / 20,000 triangle limits.
 - Scene object list with selection, rename, duplicate, and delete. Viewport selection uses local-space ray intersections against primitive geometry and imported OBJ triangles.
 - Position, rotation (degrees), scale, and base-color properties.
 - Colored X/Y/Z gizmos with visible endpoint handles for moving and scaling, plus selectable rotation rings in Rotate mode. Rotation drag tracks pointer angle around the gizmo center. Global and Local axis spaces are supported.
@@ -36,18 +36,18 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Reset camera | Reset camera button |
 | Save scene to a file | Export scene |
 | Load a scene file | Import scene |
-| Import a model | Choose an `.obj` file with Import scene |
+| Import a model | Choose an `.obj` or supported `.glb` file with Import scene |
 
 ## Scene format
 
-Scene files are JSON with a version field and an array of objects. Each object stores an ID, name, type, position, rotation, scale, and hex base color. Imported OBJ objects also store triangulated vertex positions and generated normals.
+Scene files are JSON with a version field and an array of objects. Each object stores an ID, name, type, position, rotation, scale, and hex base color. Imported OBJ and GLB objects store triangulated vertex positions and normals. GLB import currently supports embedded binary geometry and triangle primitives; external buffers, sparse accessors, morph targets, non-triangle primitives, and material/texture data are not imported.
 
 The workspace validates imported object types and transform vectors. Scene files are limited to 10 MB.
 
 ## Planned work
 
 1. Add arrowheads, true 3D drag-plane handling, and improved transform feedback.
-2. glTF/GLB model import and OBJ material support.
+2. Broader glTF/GLB support and OBJ material support.
 3. Hierarchy and parent-child transforms.
 4. Textures, material parameters, and lighting controls.
 5. Orthographic projection and additional camera controls.
