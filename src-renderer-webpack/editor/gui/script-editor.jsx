@@ -55,6 +55,7 @@ const ScriptEditor = () => {
         }
     });
     const [activeId, setActiveId] = useState(() => files[0] ? files[0].id : 1);
+    const [projectName, setProjectName] = useState('Untitled Project');
     const [dirtyIds, setDirtyIds] = useState([]);
     const [search, setSearch] = useState('');
     const [searchIndex, setSearchIndex] = useState(-1);
@@ -228,6 +229,64 @@ const ScriptEditor = () => {
         URL.revokeObjectURL(url);
     };
 
+    const loadProjectText = content => {
+        try {
+            const project = JSON.parse(content);
+            if (
+                !project ||
+                project.format !== 'turbowarp-studio-project' ||
+                project.version !== 1 ||
+                !Array.isArray(project.files) ||
+                project.files.length === 0 ||
+                project.files.length > 200
+            ) {
+                throw new Error('Unsupported or invalid project file.');
+            }
+            const names = new Set();
+            const importedFiles = project.files.map((file, index) => {
+                if (
+                    !file ||
+                    typeof file.name !== 'string' ||
+                    typeof file.content !== 'string' ||
+                    !file.name.trim() ||
+                    file.name.includes('/') ||
+                    file.name.includes(String.fromCharCode(92))
+                ) {
+                    throw new Error('The project contains an invalid file.');
+                }
+                const name = file.name.trim();
+                const normalizedName = name.toLowerCase();
+                if (names.has(normalizedName)) {
+                    throw new Error('The project contains duplicate file names.');
+                }
+                names.add(normalizedName);
+                return {
+                    id: index + 1,
+                    name,
+                    language: ['python', 'scratchtext', 'plaintext'].includes(file.language)
+                        ? file.language
+                        : getLanguage(name),
+                    content: file.content
+                };
+            });
+            const activeIndex = project.files.findIndex(file => file.id === project.activeFileId);
+            const nextActiveId = importedFiles[activeIndex >= 0 ? activeIndex : 0].id;
+            setFiles(importedFiles);
+            setActiveId(nextActiveId);
+            setDirtyIds([]);
+            setSearch('');
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(importedFiles));
+            } catch (error) {
+                // The imported project remains open even if browser storage is full.
+            }
+            return true;
+        } catch (error) {
+            window.alert(error.message || 'The project file could not be opened.');
+            return false;
+        }
+    };
+
     const importProject = event => {
         const selected = event.target.files && event.target.files[0];
         if (!selected) return;
@@ -238,59 +297,8 @@ const ScriptEditor = () => {
         }
         const reader = new FileReader();
         reader.onload = () => {
-            try {
-                const project = JSON.parse(String(reader.result || ''));
-                if (
-                    !project ||
-                    project.format !== 'turbowarp-studio-project' ||
-                    project.version !== 1 ||
-                    !Array.isArray(project.files) ||
-                    project.files.length === 0 ||
-                    project.files.length > 200
-                ) {
-                    throw new Error('Unsupported or invalid project file.');
-                }
-                const names = new Set();
-                const importedFiles = project.files.map((file, index) => {
-                    if (
-                        !file ||
-                        typeof file.name !== 'string' ||
-                        typeof file.content !== 'string' ||
-                        !file.name.trim() ||
-                        file.name.includes('/') ||
-                        file.name.includes(String.fromCharCode(92))
-                    ) {
-                        throw new Error('The project contains an invalid file.');
-                    }
-                    const name = file.name.trim();
-                    const normalizedName = name.toLowerCase();
-                    if (names.has(normalizedName)) {
-                        throw new Error('The project contains duplicate file names.');
-                    }
-                    names.add(normalizedName);
-                    return {
-                        id: index + 1,
-                        name,
-                        language: ['python', 'scratchtext', 'plaintext'].includes(file.language)
-                            ? file.language
-                            : getLanguage(name),
-                        content: file.content
-                    };
-                });
-                const activeIndex = project.files.findIndex(file => file.id === project.activeFileId);
-                const nextActiveId = importedFiles[activeIndex >= 0 ? activeIndex : 0].id;
-                setFiles(importedFiles);
-                setActiveId(nextActiveId);
-                setDirtyIds(importedFiles.map(file => file.id));
-                setSearch('');
-                try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(importedFiles));
-                    setDirtyIds([]);
-                } catch (error) {
-                    // The imported project remains open even if browser storage is full.
-                }
-            } catch (error) {
-                window.alert(error.message || 'The project file could not be opened.');
+            if (loadProjectText(String(reader.result || ''))) {
+                setProjectName(selected.name);
             }
             event.target.value = '';
         };
@@ -299,6 +307,49 @@ const ScriptEditor = () => {
             event.target.value = '';
         };
         reader.readAsText(selected);
+    };
+
+    const openProject = async () => {
+        if (!window.EditorPreload || !window.EditorPreload.openScriptProject) {
+            projectInput.current.click();
+            return;
+        }
+        try {
+            const result = await window.EditorPreload.openScriptProject();
+            if (!result) return;
+            if (loadProjectText(result.content)) {
+                setProjectName(result.name);
+            }
+        } catch (error) {
+            window.alert(error.message || 'The project could not be opened.');
+        }
+    };
+
+    const saveProjectToDisk = async () => {
+        if (!window.EditorPreload || !window.EditorPreload.saveScriptProject) {
+            exportProject();
+            return;
+        }
+        const project = {
+            format: 'turbowarp-studio-project',
+            version: 1,
+            activeFileId: activeId,
+            files: files.map(({id, name, language, content}) => ({id, name, language, content}))
+        };
+        const content = JSON.stringify(project, null, 2);
+        if (content.length > 5 * 1024 * 1024) {
+            window.alert('Project files are limited to 5 MB. Remove some content before saving.');
+            return;
+        }
+        try {
+            const result = await window.EditorPreload.saveScriptProject(projectName, content);
+            if (result) {
+                setProjectName(result.name);
+                setDirtyIds([]);
+            }
+        } catch (error) {
+            window.alert(error.message || 'The project could not be saved.');
+        }
     };
 
     const exportFile = () => {
@@ -454,7 +505,8 @@ const ScriptEditor = () => {
                     </span>
                     <button type="button" className={styles.toolButton} disabled={!matchingLines.length} onClick={() => jumpToMatch(-1)}>↑</button>
                     <button type="button" className={styles.toolButton} disabled={!matchingLines.length} onClick={() => jumpToMatch(1)}>↓</button>
-                    <button type="button" className={styles.toolButton} onClick={() => projectInput.current.click()}>Open project</button>
+                    <button type="button" className={styles.toolButton} onClick={openProject}>Open project</button>
+                    <button type="button" className={styles.toolButton} onClick={saveProjectToDisk}>Save to disk</button>
                     <button type="button" className={styles.toolButton} onClick={exportProject}>Export project</button>
                     <button type="button" className={styles.toolButton} onClick={exportFile}>Export file</button>
                     <button type="button" className={styles.saveButton} onClick={saveDraft}>Save draft</button>
