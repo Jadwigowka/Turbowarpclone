@@ -238,7 +238,10 @@ const SpikeWorkspace = () => {
         const transport = new Transport({
             onEvent: event => {
                 if (event.type === 'stdout') appendOutput(setOutput, event.text);
-                if (event.type === 'status') setHubStatus(event);
+                if (event.type === 'status') {
+                    setHubStatus(event);
+                    setIsRunning(Boolean(event.flags & (1 << 6)));
+                }
                 if (event.type === 'repl-started') appendOutput(setOutput, '\n[REPL uruchomiony]\n');
                 if (event.type === 'disconnected') {
                     setConnectionState('disconnected');
