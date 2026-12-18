@@ -15,7 +15,7 @@ const workspaces = [
 const workspaceInfo = {
     script: {
         title: 'Script Editor',
-        description: 'Edytor tekstowy będzie osobnym środowiskiem. Zostanie dodany w kolejnym etapie.'
+        description: 'Edytor tekstowy z obsługą plików projektu, wyszukiwaniem, diagnostyką i zapisem wersji roboczej.'
     },
     visual: {
         title: 'Visual Scripting',
