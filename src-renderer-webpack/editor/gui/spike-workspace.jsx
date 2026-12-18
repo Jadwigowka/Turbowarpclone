@@ -9,7 +9,9 @@ const initialSettings = {
     hubType: 'PrimeHub',
     leftPort: 'A',
     rightPort: 'B',
-    sensorPort: 'C'
+    sensorPort: 'C',
+    leftDirection: 'COUNTERCLOCKWISE',
+    rightDirection: 'CLOCKWISE'
 };
 
 const readSavedWorkspace = () => {
@@ -148,6 +150,20 @@ const SpikeWorkspace = () => {
                     <span>Silnik prawy</span>
                     <select value={settings.rightPort} onChange={event => updateSetting('rightPort', event.target.value)}>
                         {ports.map(port => <option key={port} value={port}>Port {port}</option>)}
+                    </select>
+                </label>
+                <label className={styles.setting}>
+                    <span>Kierunek lewego silnika</span>
+                    <select value={settings.leftDirection} onChange={event => updateSetting('leftDirection', event.target.value)}>
+                        <option value="COUNTERCLOCKWISE">Przeciwnie do wskazówek</option>
+                        <option value="CLOCKWISE">Zgodnie ze wskazówkami</option>
+                    </select>
+                </label>
+                <label className={styles.setting}>
+                    <span>Kierunek prawego silnika</span>
+                    <select value={settings.rightDirection} onChange={event => updateSetting('rightDirection', event.target.value)}>
+                        <option value="CLOCKWISE">Zgodnie ze wskazówkami</option>
+                        <option value="COUNTERCLOCKWISE">Przeciwnie do wskazówek</option>
                     </select>
                 </label>
                 <label className={styles.setting}>
