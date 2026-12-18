@@ -51,6 +51,7 @@ const ScriptEditor = () => {
     const [search, setSearch] = useState('');
     const [searchIndex, setSearchIndex] = useState(-1);
     const fileInput = useRef(null);
+    const projectInput = useRef(null);
     const searchInput = useRef(null);
     const editorInput = useRef(null);
     const highlightInput = useRef(null);
@@ -185,6 +186,97 @@ const ScriptEditor = () => {
         reader.readAsText(selected);
     };
 
+    const exportProject = () => {
+        const project = {
+            format: 'turbowarp-studio-project',
+            version: 1,
+            activeFileId: activeId,
+            files: files.map(({id, name, language, content}) => ({id, name, language, content}))
+        };
+        const blob = new Blob([JSON.stringify(project, null, 2)], {type: 'application/json;charset=utf-8'});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'turbowarp-studio-project.twproj';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    };
+
+    const importProject = event => {
+        const selected = event.target.files && event.target.files[0];
+        if (!selected) return;
+        if (selected.size > 5 * 1024 * 1024) {
+            window.alert('Project files are limited to 5 MB.');
+            event.target.value = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const project = JSON.parse(String(reader.result || ''));
+                if (
+                    !project ||
+                    project.format !== 'turbowarp-studio-project' ||
+                    project.version !== 1 ||
+                    !Array.isArray(project.files) ||
+                    project.files.length === 0 ||
+                    project.files.length > 200
+                ) {
+                    throw new Error('Unsupported or invalid project file.');
+                }
+                const names = new Set();
+                const importedFiles = project.files.map((file, index) => {
+                    if (
+                        !file ||
+                        typeof file.name !== 'string' ||
+                        typeof file.content !== 'string' ||
+                        !file.name.trim() ||
+                        file.name.includes('/') ||
+                        file.name.includes(String.fromCharCode(92))
+                    ) {
+                        throw new Error('The project contains an invalid file.');
+                    }
+                    const name = file.name.trim();
+                    const normalizedName = name.toLowerCase();
+                    if (names.has(normalizedName)) {
+                        throw new Error('The project contains duplicate file names.');
+                    }
+                    names.add(normalizedName);
+                    return {
+                        id: index + 1,
+                        name,
+                        language: file.language === 'scratchtext' || name.toLowerCase().endsWith('.tw')
+                            ? 'scratchtext'
+                            : 'python',
+                        content: file.content
+                    };
+                });
+                const activeIndex = project.files.findIndex(file => file.id === project.activeFileId);
+                const nextActiveId = importedFiles[activeIndex >= 0 ? activeIndex : 0].id;
+                setFiles(importedFiles);
+                setActiveId(nextActiveId);
+                setDirtyIds(importedFiles.map(file => file.id));
+                setSearch('');
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(importedFiles));
+                    setDirtyIds([]);
+                } catch (error) {
+                    // The imported project remains open even if browser storage is full.
+                }
+            } catch (error) {
+                window.alert(error.message || 'The project file could not be opened.');
+            }
+            event.target.value = '';
+        };
+        reader.onerror = () => {
+            window.alert('The project file could not be read.');
+            event.target.value = '';
+        };
+        reader.readAsText(selected);
+    };
+
     const exportFile = () => {
         const blob = new Blob([activeFile.content], {type: 'text/plain;charset=utf-8'});
         const url = URL.createObjectURL(blob);
@@ -268,6 +360,13 @@ const ScriptEditor = () => {
                     accept=".py,.tw,.txt,.md,.json,.js"
                     onChange={importFile}
                 />
+                <input
+                    ref={projectInput}
+                    className={styles.hiddenInput}
+                    type="file"
+                    accept=".twproj,.json"
+                    onChange={importProject}
+                />
                 <div className={styles.fileList}>
                     {files.map(file => (
                         <button
@@ -331,7 +430,9 @@ const ScriptEditor = () => {
                     </span>
                     <button type="button" className={styles.toolButton} disabled={!matchingLines.length} onClick={() => jumpToMatch(-1)}>↑</button>
                     <button type="button" className={styles.toolButton} disabled={!matchingLines.length} onClick={() => jumpToMatch(1)}>↓</button>
-                    <button type="button" className={styles.toolButton} onClick={exportFile}>Export</button>
+                    <button type="button" className={styles.toolButton} onClick={() => projectInput.current.click()}>Open project</button>
+                    <button type="button" className={styles.toolButton} onClick={exportProject}>Export project</button>
+                    <button type="button" className={styles.toolButton} onClick={exportFile}>Export file</button>
                     <button type="button" className={styles.saveButton} onClick={saveDraft}>Save draft</button>
                 </div>
 
