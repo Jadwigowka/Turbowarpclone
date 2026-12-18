@@ -35,14 +35,13 @@ The workspace validates imported object types and transform vectors. Scene files
 
 ## Planned work
 
-1. OBJ model import, then glTF/GLB.
-2. Picking objects directly in the viewport.
-3. Move, rotate, and scale gizmos.
-4. Hierarchy and parent-child transforms.
-5. Textures, material parameters, and lighting controls.
-6. Camera pan and orthographic view.
-7. Animation timeline and keyframes.
-8. Physics and runtime preview.
+1. Move, rotate, and scale gizmos.
+2. OBJ model import, then glTF/GLB.
+3. Hierarchy and parent-child transforms.
+4. Textures, material parameters, and lighting controls.
+5. Camera pan and orthographic view.
+6. Animation timeline and keyframes.
+7. Physics and runtime preview.
 
 ## Current limitations
 
