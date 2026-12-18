@@ -60,6 +60,18 @@
     font-weight: 450;
 }
 
+.projectNameInput {
+    width: 170px;
+    min-width: 90px;
+    border: 0;
+    border-bottom: 1px solid #3a3f4a;
+    padding: 4px 5px;
+    background: transparent;
+    color: #a7adba;
+    font: inherit;
+    font-size: 11px;
+}
+
 .status,
 .workspaceHint,
 .sidebarLabel,
@@ -283,6 +295,7 @@
     }
 
     .projectName,
+    .projectNameInput,
     .status,
     .workspaceHint {
         display: none;
