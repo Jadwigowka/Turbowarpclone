@@ -469,15 +469,13 @@ export const createSceneRenderer = canvas => {
             const drag = gizmoDrag;
             const deltaX = event.clientX - drag.startX;
             const deltaY = event.clientY - drag.startY;
-            const pixelDelta = (deltaX * drag.screenX + deltaY * drag.screenY) / drag.screenLengthSquared;
+            const pixelDelta = (deltaX * drag.screenX + deltaY * drag.screenY) / Math.sqrt(drag.screenLengthSquared);
             const axisIndex = drag.axis.key === 'x' ? 0 : drag.axis.key === 'y' ? 1 : 2;
             const next = [...drag.startValue];
             if (drag.mode === 'move') {
-                const worldPerPixel = 2 * drag.distance * Math.tan(Math.PI / 8) /
-                    Math.max(1, canvas.getBoundingClientRect().height);
                 const projectedPixelsPerUnit = Math.sqrt(drag.screenLengthSquared) /
                     Math.max(.65, Math.min(2.2, drag.distance * .22));
-                next[axisIndex] += pixelDelta * worldPerPixel / Math.max(.001, projectedPixelsPerUnit);
+                next[axisIndex] += pixelDelta / Math.max(.001, projectedPixelsPerUnit);
             } else if (drag.mode === 'rotate') {
                 next[axisIndex] += (deltaX - deltaY) * .8;
             } else {
