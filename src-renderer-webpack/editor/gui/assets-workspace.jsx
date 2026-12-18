@@ -124,8 +124,8 @@ const AssetsWorkspace = () => {
                     skipped.push(file.name + ' (limit 25 MB)');
                     continue;
                 }
-                const id = typeof crypto !== 'undefined' && crypto.randomUUID
-                    ? crypto.randomUUID()
+                const id = window.crypto && window.crypto.randomUUID
+                    ? window.crypto.randomUUID()
                     : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
                 const record = {
                     id,
@@ -199,7 +199,7 @@ const AssetsWorkspace = () => {
             <header className={styles.assetsHeader}>
                 <div>
                     <div className={styles.eyebrow}>PROJECT LIBRARY</div>
-                    <h1>Zasoby projektu</h1>
+                    <h1>Biblioteka zasobów</h1>
                     <p>Grafiki, dźwięki, wideo i pozostałe pliki przechowywane lokalnie na tym urządzeniu.</p>
                 </div>
                 <div className={styles.headerActions}>
