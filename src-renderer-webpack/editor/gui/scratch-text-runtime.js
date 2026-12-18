@@ -83,6 +83,9 @@ const parseCommand = (source, line) => {
         return {type: 'say', value: match[1], duration, line};
     }
 
+    match = source.match(/^CZEKAJ\s+AŻ\s+(.+)$/i);
+    if (match) return {type: 'waitUntil', condition: parseCondition(match[1], line), line};
+
     match = source.match(/^CZEKAJ\s+(\d+(?:\.\d+)?)\s+SEKUND(?:Ę|Y)?$/i);
     if (match) {
         const duration = Number(match[1]);
@@ -131,6 +134,16 @@ const parseScratchText = source => {
             if (/^W PRZECIWNYM RAZIE$/i.test(instruction)) {
                 if (!nested) fail(line, 'W PRZECIWNYM RAZIE must be inside JEŻELI.');
                 return {nodes, index, terminator: 'else'};
+            }
+
+            let match = instruction.match(/^POWTARZAJ\s+AŻ\s+(.+)$/i);
+            if (match) {
+                const condition = parseCondition(match[1], line);
+                const body = parseSequence(index, true);
+                if (body.terminator !== 'end') fail(line, 'POWTARZAJ AŻ block is missing KONIEC.');
+                nodes.push({type: 'repeatUntil', condition, body: body.nodes, line});
+                index = body.index;
+                continue;
             }
 
             let match = instruction.match(/^POWTÓRZ\s+(\d+)\s+RAZY$/i);
@@ -258,6 +271,12 @@ const runScratchText = async (program, options = {}) => {
             case 'if':
                 await execute(evaluateCondition(node.condition, state) ? node.consequent : node.alternate);
                 break;
+            case 'repeatUntil':
+                while (!evaluateCondition(node.condition, state)) {
+                    checkRunning(node.line);
+                    await execute(node.body);
+                }
+                break;
             case 'move': {
                 const radians = state.direction * Math.PI / 180;
                 state.x = clamp(state.x + Math.sin(radians) * node.value, -220, 220);
@@ -334,6 +353,16 @@ const runScratchText = async (program, options = {}) => {
                     emitState();
                 }
                 break;
+            case 'waitUntil': {
+                const startedAt = Date.now();
+                while (!evaluateCondition(node.condition, state)) {
+                    checkRunning(node.line);
+                    const remaining = MAX_WAIT_MS - (Date.now() - startedAt);
+                    if (remaining <= 0) fail(node.line, 'Wait until condition timed out after 30 seconds.');
+                    await wait(Math.min(50, remaining));
+                }
+                break;
+            }
             case 'wait':
                 await wait(node.value * 1000);
                 break;
