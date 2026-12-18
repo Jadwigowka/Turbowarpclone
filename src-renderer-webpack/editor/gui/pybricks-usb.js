@@ -54,6 +54,28 @@ const parseCapabilities = data => {
     };
 };
 
+const parsePybricksEvent = data => {
+    if (!data || data.byteLength < 1) return null;
+    const eventType = data.getUint8(0);
+    if (eventType === EVENT_STATUS_REPORT && data.byteLength >= 5) {
+        return {
+            type: 'status',
+            flags: data.getUint32(1, true),
+            runningProgramId: data.byteLength > 5 ? data.getUint8(5) : 0,
+            selectedSlot: data.byteLength > 6 ? data.getUint8(6) : 0
+        };
+    }
+    if (eventType === EVENT_WRITE_STDOUT) {
+        const bytes = new Uint8Array(data.buffer, data.byteOffset + 1, data.byteLength - 1);
+        return {type: 'stdout', text: decoder.decode(bytes)};
+    }
+    return {
+        type: 'event',
+        eventType,
+        data: new Uint8Array(data.buffer, data.byteOffset + 1, data.byteLength - 1)
+    };
+};
+
 const parseUsbMessage = data => {
     if (!data || data.byteLength < 1) return null;
     const type = data.getUint8(0);
@@ -63,24 +85,11 @@ const parseUsbMessage = data => {
     }
     if (type === USB_IN_EVENT) {
         if (data.byteLength < 2) return null;
-        const eventType = data.getUint8(1);
-        if (eventType === EVENT_STATUS_REPORT && data.byteLength >= 6) {
-            return {
-                type: 'status',
-                flags: data.getUint32(2, true),
-                runningProgramId: data.byteLength > 6 ? data.getUint8(6) : 0,
-                selectedSlot: data.byteLength > 7 ? data.getUint8(7) : 0
-            };
-        }
-        if (eventType === EVENT_WRITE_STDOUT) {
-            const bytes = new Uint8Array(data.buffer, data.byteOffset + 2, data.byteLength - 2);
-            return {type: 'stdout', text: decoder.decode(bytes)};
-        }
-        return {
-            type: 'event',
-            eventType,
-            data: new Uint8Array(data.buffer, data.byteOffset + 2, data.byteLength - 2)
-        };
+        return parsePybricksEvent(new DataView(
+            data.buffer,
+            data.byteOffset + 1,
+            data.byteLength - 1
+        ));
     }
     return {type: 'unknown', messageType: type};
 };
@@ -373,9 +382,178 @@ class PybricksUsbTransport {
     }
 }
 
+
+const PYBRICKS_SERVICE_UUID = 'c5f50001-8280-46da-89f4-6d8051e4aeef';
+const PYBRICKS_CONTROL_UUID = 'c5f50002-8280-46da-89f4-6d8051e4aeef';
+const PYBRICKS_CAPABILITIES_UUID = 'c5f50003-8280-46da-89f4-6d8051e4aeef';
+const DEVICE_INFORMATION_UUID = 0x180a;
+const FIRMWARE_REVISION_UUID = 0x2a26;
+const SOFTWARE_REVISION_UUID = 0x2a28;
+
+class PybricksBleTransport {
+    constructor(options = {}) {
+        this.bluetooth = options.bluetooth || (typeof navigator !== 'undefined' ? navigator.bluetooth : null);
+        this.onEvent = options.onEvent || (() => {});
+        this.device = null;
+        this.server = null;
+        this.controlCharacteristic = null;
+        this.connected = false;
+        this.commandQueue = Promise.resolve();
+        this.disconnectListener = null;
+        this.valueListener = null;
+        this.lastInfo = null;
+    }
+
+    async connect() {
+        if (!this.bluetooth || typeof this.bluetooth.requestDevice !== 'function') {
+            throw new Error('Web Bluetooth is unavailable in this application environment.');
+        }
+        if (this.connected || this.device) throw new Error('A hub is already connected.');
+
+        let device;
+        try {
+            device = await this.bluetooth.requestDevice({
+                filters: [{services: [PYBRICKS_SERVICE_UUID]}],
+                optionalServices: [PYBRICKS_SERVICE_UUID, DEVICE_INFORMATION_UUID]
+            });
+            if (!device.gatt) throw new Error('The selected Bluetooth device does not support GATT.');
+
+            this.device = device;
+            this.disconnectListener = () => this.handlePhysicalDisconnect();
+            device.addEventListener('gattserverdisconnected', this.disconnectListener);
+
+            const server = await device.gatt.connect();
+            this.server = server;
+            const infoService = await server.getPrimaryService(DEVICE_INFORMATION_UUID);
+            const firmwareCharacteristic = await infoService.getCharacteristic(FIRMWARE_REVISION_UUID);
+            const softwareCharacteristic = await infoService.getCharacteristic(SOFTWARE_REVISION_UUID);
+            const firmwareVersion = decodeText(await firmwareCharacteristic.readValue());
+            const softwareVersion = decodeText(await softwareCharacteristic.readValue());
+
+            const pybricksService = await server.getPrimaryService(PYBRICKS_SERVICE_UUID);
+            const controlCharacteristic = await pybricksService.getCharacteristic(PYBRICKS_CONTROL_UUID);
+            const capabilitiesCharacteristic = await pybricksService.getCharacteristic(PYBRICKS_CAPABILITIES_UUID);
+            const capabilities = parseCapabilities(await capabilitiesCharacteristic.readValue());
+
+            this.controlCharacteristic = controlCharacteristic;
+            this.valueListener = event => {
+                const value = event.target && event.target.value;
+                if (!value) return;
+                try {
+                    const parsed = parsePybricksEvent(value);
+                    if (parsed) this.onEvent(parsed);
+                } catch (error) {
+                    this.onEvent({type: 'error', error: toError(error).message});
+                }
+            };
+            controlCharacteristic.addEventListener('characteristicvaluechanged', this.valueListener);
+            await controlCharacteristic.stopNotifications().catch(() => {});
+            await controlCharacteristic.startNotifications();
+
+            const info = {
+                name: device.name || 'Pybricks Hub',
+                productName: device.name || 'Pybricks Hub',
+                firmwareVersion,
+                softwareVersion,
+                productId: null,
+                vendorId: null,
+                capabilities
+            };
+            this.lastInfo = info;
+            this.connected = true;
+            this.onEvent({type: 'connected', info});
+            return info;
+        } catch (error) {
+            if (device && device.gatt && device.gatt.connected) {
+                try {
+                    device.gatt.disconnect();
+                } catch (disconnectError) {
+                    // Preserve the original connection error.
+                }
+            }
+            this.reset();
+            throw toError(error);
+        }
+    }
+
+    sendCommand(commandBytes) {
+        const run = () => this.sendCommandNow(commandBytes);
+        const result = this.commandQueue.then(run, run);
+        this.commandQueue = result.catch(() => {});
+        return result;
+    }
+
+    async sendCommandNow(commandBytes) {
+        if (!this.connected || !this.controlCharacteristic) {
+            throw new Error('No Pybricks hub is connected.');
+        }
+        const payload = Uint8Array.from(commandBytes);
+        await this.controlCharacteristic.writeValueWithResponse(payload);
+    }
+
+    async startRepl() {
+        if (!this.connected || !this.lastInfo) throw new Error('Connect a Hub first.');
+        if (!this.lastInfo.capabilities.hasRepl) {
+            throw new Error('This Pybricks firmware does not advertise REPL support.');
+        }
+        await this.sendCommand([COMMAND_START_USER_PROGRAM, BUILTIN_REPL]);
+        this.onEvent({type: 'repl-started'});
+    }
+
+    async writeStdin(text) {
+        if (!this.connected || !this.lastInfo) throw new Error('Connect a Hub first.');
+        const bytes = new TextEncoder().encode(text);
+        const maxPayload = Math.max(1, this.lastInfo.capabilities.maxWriteSize - 1);
+        for (let offset = 0; offset < bytes.length; offset += maxPayload) {
+            await this.sendCommand([
+                COMMAND_WRITE_STDIN,
+                ...bytes.slice(offset, offset + maxPayload)
+            ]);
+        }
+    }
+
+    async stopProgram() {
+        if (!this.connected) throw new Error('Connect a Hub first.');
+        await this.sendCommand([COMMAND_STOP_USER_PROGRAM]);
+    }
+
+    async disconnect() {
+        const device = this.device;
+        if (!device) return;
+        this.connected = false;
+        if (this.controlCharacteristic && this.valueListener) {
+            this.controlCharacteristic.removeEventListener('characteristicvaluechanged', this.valueListener);
+            await this.controlCharacteristic.stopNotifications().catch(() => {});
+        }
+        if (this.disconnectListener) {
+            device.removeEventListener('gattserverdisconnected', this.disconnectListener);
+        }
+        if (device.gatt && device.gatt.connected) device.gatt.disconnect();
+        this.reset();
+        this.onEvent({type: 'disconnected'});
+    }
+
+    handlePhysicalDisconnect() {
+        this.connected = false;
+        this.reset();
+        this.onEvent({type: 'disconnected'});
+    }
+
+    reset() {
+        this.device = null;
+        this.server = null;
+        this.controlCharacteristic = null;
+        this.disconnectListener = null;
+        this.valueListener = null;
+        this.lastInfo = null;
+    }
+}
+
 module.exports = {
     PybricksUsbTransport,
+    PybricksBleTransport,
     parseCapabilities,
+    parsePybricksEvent,
     parseUsbMessage,
     uuid16: uuid => parseInt(uuid.slice(4, 8), 16)
 };
