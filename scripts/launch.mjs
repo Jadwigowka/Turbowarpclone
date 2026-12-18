@@ -77,6 +77,7 @@ const main = async () => {
         installDependencies = projectLock.mtimeMs > installedLock.mtimeMs;
     }
 
+    const dependenciesReinstalled = installDependencies;
     if (installDependencies) {
         run(npm, ['ci'], 'Installing locked npm dependencies');
     }
@@ -86,7 +87,7 @@ const main = async () => {
         !(await hasFiles('dist-extensions')) ||
         !(await hasFiles('dist-docs'));
 
-    if (needsFetch) {
+    if (needsFetch || dependenciesReinstalled) {
         run(npm, ['run', 'fetch'], 'Preparing bundled libraries, extensions, packager, and documentation');
     }
 
@@ -112,7 +113,7 @@ const main = async () => {
             newestSourceTime('src-renderer'),
             newestSourceTime('src-preload')
         ]);
-        const configTimes = await Promise.all(['package.json', 'webpack.config.cjs'].map(async file => (
+        const configTimes = await Promise.all(['package.json', 'package-lock.json', 'webpack.config.cjs'].map(async file => (
             (await fs.stat(path.join(root, file))).mtimeMs
         )));
         needsCompile = Math.max(...sourceTimes, ...configTimes) > Math.min(...outputTimes);
