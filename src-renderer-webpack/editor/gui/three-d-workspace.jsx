@@ -61,7 +61,7 @@ const parseOBJ = source => {
     const vertices = [];
     const positions = [];
     const normals = [];
-    const lines = source.split(/\\r?\\n/);
+    const lines = source.split(/\r?\n/);
     const resolveIndex = (index, length) => {
         const value = Number(index);
         if (!Number.isInteger(value) || value === 0) return -1;
@@ -86,7 +86,7 @@ const parseOBJ = source => {
     lines.forEach(line => {
         const trimmed = line.trim();
         if (!trimmed || trimmed.startsWith('#')) return;
-        const parts = trimmed.split(/\\s+/);
+        const parts = trimmed.split(/\s+/);
         if (parts[0] === 'v') {
             const vertex = parts.slice(1, 4).map(Number);
             if (vertex.length !== 3 || !vertex.every(Number.isFinite)) {
@@ -267,7 +267,7 @@ const ThreeDWorkspace = () => {
                 const meshData = parseOBJ(await file.text());
                 const importedObject = {
                     id: createId(),
-                    name: file.name.replace(/\\.obj$/i, '').slice(0, 60) || 'OBJ Model',
+                    name: file.name.replace(/\.obj$/i, '').slice(0, 60) || 'OBJ Model',
                     type: 'mesh',
                     position: [0, .5, 0],
                     rotation: [0, 0, 0],
