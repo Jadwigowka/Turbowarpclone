@@ -34,7 +34,7 @@ assert.strictEqual(packaged[7], 110);
 assert.strictEqual(packaged[8], 0);
 assert.deepStrictEqual(Array.from(packaged.slice(9, 17)), [0x4d, 6, 0, 0, 31, 3, 4, 5]);
 let offset = 17;
-assert.strictEqual(view.getUint32(offset, true), 8);
+assert.strictEqual(view.getUint32(offset, true), 7);
 offset += 4;
 assert.strictEqual(String.fromCharCode(...packaged.slice(offset, offset + 11)), 'drive_base\0');
 assert.deepStrictEqual(Array.from(packaged.slice(offset + 11)), [0x4d, 6, 0, 0, 31, 1, 2]);
