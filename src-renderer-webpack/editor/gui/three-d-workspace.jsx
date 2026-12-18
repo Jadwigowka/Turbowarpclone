@@ -229,7 +229,7 @@ const parseGLB = buffer => {
             const faceNormal = [
                 edgeA[1] * edgeB[2] - edgeA[2] * edgeB[1],
                 edgeA[2] * edgeB[0] - edgeA[0] * edgeB[2],
-                edgeA[0] * edgeA[1] - edgeA[1] * edgeB[0]
+                edgeA[0] * edgeB[1] - edgeA[1] * edgeB[0]
             ];
             const normalLength = Math.hypot(...faceNormal) || 1;
             const flatNormal = faceNormal.map(value => value / normalLength);
