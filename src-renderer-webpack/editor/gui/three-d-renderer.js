@@ -498,7 +498,7 @@ export const createSceneRenderer = canvas => {
             getGizmoAxes(selected).forEach(axis => {
                 drawMesh(gizmoAxes[axis.key], model, axis.color, viewProjection, false);
                 const handleModel = multiply(
-                    multiply(model, translation(axis.vector[0], axis.vector[1], axis.vector[2])),
+                    multiply(model, translation(axis.key === 'x' ? 1 : 0, axis.key === 'y' ? 1 : 0, axis.key === 'z' ? 1 : 0)),
                     scaling(.14, .14, .14)
                 );
                 drawMesh(meshes.cube, handleModel, axis.color, viewProjection, false);
