@@ -398,7 +398,7 @@ const runScratchText = async (program, options = {}) => {
                 if (!Object.prototype.hasOwnProperty.call(state.variables, node.name) && Object.keys(state.variables).length >= MAX_VARIABLES) {
                     fail(node.line, 'A script can use up to ' + MAX_VARIABLES + ' local variables.');
                 }
-                state.variables[node.name] = resolveOperand(node.value, state);
+                state.variables[node.name] = resolveCurrentOperand(node.value);
                 syncProjectVariable(options.target, node.name, state.variables[node.name], node.line);
                 emitState();
                 log(node.name + ' = ' + node.value, node.line);
@@ -407,7 +407,7 @@ const runScratchText = async (program, options = {}) => {
                 if (!Object.prototype.hasOwnProperty.call(state.variables, node.name) && Object.keys(state.variables).length >= MAX_VARIABLES) {
                     fail(node.line, 'A script can use up to ' + MAX_VARIABLES + ' local variables.');
                 }
-                state.variables[node.name] = (state.variables[node.name] || 0) + resolveOperand(node.value, state);
+                state.variables[node.name] = (state.variables[node.name] || 0) + resolveCurrentOperand(node.value);
                 syncProjectVariable(options.target, node.name, state.variables[node.name], node.line);
                 emitState();
                 log(node.name + ' = ' + state.variables[node.name], node.line);
