@@ -158,7 +158,7 @@ const WorkbenchShell = ({children}) => {
                         </div>
                         {activeWorkspace === 'script' ? <ScriptEditor projectName={projectName} setProjectName={setProjectName} /> : null}
                         {activeWorkspace === 'spike' ? <SpikeWorkspace /> : null}
-                        {activeWorkspace !== '2d' && activeWorkspace !== 'script' && activeWorkspace !== 'spike' && (
+                        {activeWorkspace !== 'home' && activeWorkspace !== '2d' && activeWorkspace !== 'script' && activeWorkspace !== 'spike' && (
                             <div className={styles.comingSoon}>
                                 <div className={styles.comingSoonIcon}>
                                     {workspaces.find(item => item.id === activeWorkspace).icon}
