@@ -423,6 +423,32 @@ const SpikeWorkspace = () => {
         }
     };
 
+    const startPortView = async () => {
+        if (!transportRef.current || connectionState !== 'connected') return;
+        try {
+            await transportRef.current.startPortView();
+            setIsRunning(true);
+            setMessage('Uruchomiono wbudowany Port View.');
+            appendOutput(setOutput, '\n[Uruchomiono Port View na Hubie]\n');
+        } catch (error) {
+            setMessage(error.message);
+            appendOutput(setOutput, '\n[Błąd Port View] ' + error.message + '\n');
+        }
+    };
+
+    const calibrateImu = async () => {
+        if (!transportRef.current || connectionState !== 'connected') return;
+        try {
+            await transportRef.current.calibrateImu();
+            setIsRunning(true);
+            setMessage('Uruchomiono kalibrację IMU.');
+            appendOutput(setOutput, '\n[Uruchomiono kalibrację IMU]\n');
+        } catch (error) {
+            setMessage(error.message);
+            appendOutput(setOutput, '\n[Błąd kalibracji IMU] ' + error.message + '\n');
+        }
+    };
+
     const stopProgram = async () => {
         if (!transportRef.current || connectionState !== 'connected') return;
         try {
@@ -656,6 +682,8 @@ const SpikeWorkspace = () => {
                                 <span>TERMINAL / REPL</span>
                                 <div>
                                     <button type="button" onClick={startRepl} disabled={connectionState !== 'connected'}>Start REPL</button>
+                                    <button type="button" onClick={startPortView} disabled={connectionState !== 'connected' || !deviceInfo || !deviceInfo.capabilities.hasPortView}>Port View</button>
+                                    <button type="button" onClick={calibrateImu} disabled={connectionState !== 'connected' || !deviceInfo || !deviceInfo.capabilities.hasImuCalibration}>Kalibracja IMU</button>
                                     <button type="button" onClick={() => setOutput('Pybricks Console\n')}>Wyczyść</button>
                                 </div>
                             </div>
