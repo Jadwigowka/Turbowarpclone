@@ -229,12 +229,14 @@ const modelMatrix = object => {
 
 const raySphereDistance = (origin, direction, center, radius) => {
     const offset = subtract(origin, center);
+    const a = dot(direction, direction);
     const b = dot(offset, direction);
     const c = dot(offset, offset) - radius * radius;
-    const discriminant = b * b - c;
-    if (discriminant < 0) return Infinity;
-    const near = -b - Math.sqrt(discriminant);
-    const far = -b + Math.sqrt(discriminant);
+    const discriminant = b * b - a * c;
+    if (a < 1e-12 || discriminant < 0) return Infinity;
+    const root = Math.sqrt(discriminant);
+    const near = (-b - root) / a;
+    const far = (-b + root) / a;
     return near >= 0 ? near : far >= 0 ? far : Infinity;
 };
 
