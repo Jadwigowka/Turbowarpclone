@@ -28,7 +28,7 @@ Select a `.tw` file, choose **Preview** or **Scratch VM** as the run target, and
 | `USTAW ROZMIAR NA 120` | Set size in percent |
 | `ZMIENIAJ ROZMIAR O 10` | Change size |
 | `ZMIENIAJ KIERUNEK O 15` | Change direction |
-| `USTAW ZMIENNĄ punkty NA 0` | Create or set a local numeric variable |
+| `USTAW ZMIENNĄ punkty NA 0` | Create or set a numeric variable |
 | `ZMIENIAJ ZMIENNĄ punkty O 1` | Change a local variable |
 | `POWIEDZ "Wynik: {punkty}"` | Insert a variable value into speech text |
 | `POKAŻ` / `UKRYJ` | Show or hide the sprite |
@@ -61,7 +61,7 @@ KONIEC
 CZEKAJ AŻ X >= 100
 ```
 
-Conditions support `X`, `Y`, `ROZMIAR`, `KIERUNEK`, and local variables, with `>`, `<`, `>=`, `<=`, `==`, and `!=`. Local variables start at `0` when first read and are reset each time the script runs. They are interpreter variables, not Scratch project variables.
+Conditions support `X`, `Y`, `ROZMIAR`, `KIERUNEK`, and variables, with `>`, `<`, `>=`, `<=`, `==`, and `!=`. A variable first read without being set has the value `0`. In Preview mode, variables exist only for that run. In Scratch VM mode, each variable is created or reused as a scalar variable on the selected sprite (or an existing Stage variable with the same name is reused), so Scratch blocks can read and change it too. Cloud variables are not modified.
 
 Lines starting with `#` are comments. A hash inside a quoted speech string is treated as text.
 
@@ -69,7 +69,7 @@ Lines starting with `#` are comments. A hash inside a quoted speech string is tr
 
 - Up to 1,000 repetitions per loop.
 - Up to 10,000 executed instructions per run.
-- Up to 100 local variables per run; variable names are limited to 32 characters.
+- Up to 100 variables per run; variable names are limited to 32 characters.
 - Wait, wait-until, and speech durations are limited to 30 seconds. Wait-until checks are polled every 50 ms and can be cancelled with Stop.
-- Keyboard event scripts, sound playback, project-level Scratch variables, clones, and automatic conversion to Scratch blocks are not implemented yet.
+- Keyboard event scripts, sound playback, clones, and automatic conversion to Scratch blocks are not implemented yet.
 - Python files are editable but are not executed by this runtime.
