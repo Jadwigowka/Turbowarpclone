@@ -1,8 +1,9 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import styles from './workbench-shell.css';
 import ScriptEditor from './script-editor.jsx';
 import SpikeWorkspace from './spike-workspace.jsx';
 import AssetsWorkspace from './assets-workspace.jsx';
+import {createProject, exportActiveProject, getActiveProject, importProject, renameActiveProject, PROJECT_CHANGE_EVENT} from './project-store';
 
 const workspaces = [
     {id: 'home', label: 'Home', icon: '⌂'},
@@ -51,6 +52,7 @@ const WorkbenchShell = ({children}) => {
             return 'home';
         }
     });
+    const importProjectRef = useRef(null);
     const [projectName, setProjectName] = useState(() => {
         try {
             return localStorage.getItem('turbowarp-studio:project-name') || 'Untitled Project';
@@ -75,16 +77,79 @@ const WorkbenchShell = ({children}) => {
         }
     }, [projectName]);
 
+    useEffect(() => {
+        let active = true;
+        getActiveProject().then(project => {
+            if (active) setProjectName(project.name);
+        }).catch(error => {
+            if (active) console.error('Could not load the active project:', error);
+        });
+        const handleProjectChange = event => {
+            if (event.detail && typeof event.detail.name === 'string') {
+                setProjectName(event.detail.name);
+            }
+        };
+        window.addEventListener(PROJECT_CHANGE_EVENT, handleProjectChange);
+        return () => {
+            active = false;
+            window.removeEventListener(PROJECT_CHANGE_EVENT, handleProjectChange);
+        };
+    }, []);
+
+    const handleCreateProject = async () => {
+        const name = window.prompt('Nazwa nowego projektu:', 'Untitled Project');
+        if (name === null) return;
+        try {
+            await createProject(name);
+        } catch (error) {
+            window.alert('Nie udało się utworzyć projektu: ' + error.message);
+        }
+    };
+
+    const handleRenameProject = async event => {
+        const name = event.target.value;
+        setProjectName(name);
+        try {
+            await renameActiveProject(name);
+        } catch (error) {
+            console.error('Could not rename project:', error);
+        }
+    };
+
+    const handleImportProject = async event => {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+        try {
+            const project = await importProject(file);
+            setProjectName(project.name);
+        } catch (error) {
+            window.alert('Nie udało się zaimportować projektu: ' + error.message);
+        }
+    };
+
+    const handleExportProject = async () => {
+        try {
+            await exportActiveProject();
+        } catch (error) {
+            window.alert('Nie udało się wyeksportować projektu: ' + error.message);
+        }
+    };
+
     return (
         <div className={styles.workbench}>
             <header className={styles.topbar}>
                 <div className={styles.brand}>
                     <span className={styles.brandMark}>T</span>
                     <span>TurboWarp Studio</span>
-                    <span className={styles.projectName}>{projectName}</span>
+                    <input className={styles.projectNameInput} aria-label="Nazwa projektu" value={projectName} onChange={handleRenameProject} />
                 </div>
                 <div className={styles.topbarActions}>
                     <span className={styles.status}>LOCAL PROJECT</span>
+                    <button className={styles.topButton} type="button" onClick={handleCreateProject}>Nowy</button>
+                    <button className={styles.topButton} type="button" onClick={handleExportProject}>Eksport</button>
+                    <button className={styles.topButton} type="button" onClick={() => importProjectRef.current?.click()}>Import</button>
+                    <input ref={importProjectRef} type="file" accept=".json,.twstudio.json,application/json" style={{display: 'none'}} onChange={handleImportProject} />
                     <button className={styles.topButton} type="button" onClick={() => setActiveWorkspace('home')}>Home</button>
                 </div>
             </header>
