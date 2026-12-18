@@ -35,14 +35,14 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 
 ## Scene format
 
-Scene files are JSON with a version field and an array of objects. Each object stores an ID, name, primitive type, position, rotation, scale, and hex base color.
+Scene files are JSON with a version field and an array of objects. Each object stores an ID, name, type, position, rotation, scale, and hex base color. Imported OBJ objects also store triangulated vertex positions and generated normals.
 
 The workspace validates imported object types and transform vectors. Scene files are limited to 10 MB.
 
 ## Planned work
 
 1. Improve gizmo precision and add screen-space rotation rings.
-1. glTF/GLB model import and OBJ material support.
+2. glTF/GLB model import and OBJ material support.
 3. Hierarchy and parent-child transforms.
 4. Textures, material parameters, and lighting controls.
 5. Camera pan and orthographic view.
@@ -51,4 +51,4 @@ The workspace validates imported object types and transform vectors. Scene files
 
 ## Current limitations
 
-This is an early editor foundation. Gizmos currently use basic axis lines; rotation rings, arrowheads, snapping, local-axis orientation, and precision handles are not implemented. There is no mesh editing, external model import, textures, shadows, animation, or physics yet. WebGL 2 support is required. Browser and GPU validation are still pending.
+This is an early editor foundation. Gizmos currently use basic axis lines; rotation rings, arrowheads, snapping, local-axis orientation, and precision handles are not implemented. There is no mesh editing, additional external model format support beyond OBJ, OBJ material support, textures, shadows, animation, or physics yet. WebGL 2 support is required. Browser and GPU validation are still pending.
