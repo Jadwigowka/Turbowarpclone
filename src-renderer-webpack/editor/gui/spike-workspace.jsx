@@ -343,6 +343,11 @@ const SpikeWorkspace = () => {
             event.target.value = '';
             return;
         }
+        if (selected.reduce((total, file) => total + file.size, 0) > 5 * 1024 * 1024) {
+            setMessage('Łączny rozmiar plików MPY nie może przekraczać 5 MB.');
+            event.target.value = '';
+            return;
+        }
         try {
             const imported = await Promise.all(selected.map(async file => ({
                 name: file.name,
@@ -620,7 +625,7 @@ const SpikeWorkspace = () => {
                     <button type="button" onClick={() => setTerminalVisible(value => !value)}>{terminalVisible ? 'Ukryj terminal' : 'Pokaż terminal'}</button>
                 </div>
                 <div className={styles.toolbarGroup}>
-                    <button type="button" className={styles.runButton} onClick={runProgram} disabled={connectionState !== 'connected'}>Uruchom przez REPL</button>
+                    <button type="button" className={styles.runButton} onClick={runProgram} disabled={connectionState !== 'connected' || uploading}>Uruchom przez REPL</button>
                     <input ref={mpyInputRef} className={styles.hiddenInput} type="file" accept=".mpy,application/octet-stream" multiple onChange={importMpyFiles}/>
                     <button type="button" onClick={() => mpyInputRef.current && mpyInputRef.current.click()}>Wczytaj MPY</button>
                     <span className={styles.mpyFileStatus}>{compiledFiles.length ? compiledFiles.length + ' plików MPY6' : 'Brak skompilowanych plików'}</span>
@@ -632,7 +637,7 @@ const SpikeWorkspace = () => {
                     <button type="button" className={styles.runButton} onClick={uploadCompiledProgram} disabled={connectionState !== 'connected' || !compiledFiles.length || !deviceInfo || !deviceInfo.capabilities.supportsMultiMpy6 || !deviceInfo.capabilities.numberOfSlots || uploading}>
                         {uploading ? 'Wysyłanie...' : 'Wyślij MPY i uruchom'}
                     </button>
-                    <button type="button" className={styles.stopButton} onClick={stopProgram} disabled={connectionState !== 'connected'}>STOP</button>
+                    <button type="button" className={styles.stopButton} onClick={stopProgram} disabled={connectionState !== 'connected' || uploading}>STOP</button>
                 </div>
             </section>
 
@@ -760,9 +765,9 @@ const SpikeWorkspace = () => {
                             <div className={styles.terminalHeader}>
                                 <span>TERMINAL / REPL</span>
                                 <div>
-                                    <button type="button" onClick={startRepl} disabled={connectionState !== 'connected'}>Start REPL</button>
-                                    <button type="button" onClick={startPortView} disabled={connectionState !== 'connected' || !deviceInfo || !deviceInfo.capabilities.hasPortView}>Port View</button>
-                                    <button type="button" onClick={calibrateImu} disabled={connectionState !== 'connected' || !deviceInfo || !deviceInfo.capabilities.hasImuCalibration}>Kalibracja IMU</button>
+                                    <button type="button" onClick={startRepl} disabled={connectionState !== 'connected' || uploading}>Start REPL</button>
+                                    <button type="button" onClick={startPortView} disabled={connectionState !== 'connected' || uploading || !deviceInfo || !deviceInfo.capabilities.hasPortView}>Port View</button>
+                                    <button type="button" onClick={calibrateImu} disabled={connectionState !== 'connected' || uploading || !deviceInfo || !deviceInfo.capabilities.hasImuCalibration}>Kalibracja IMU</button>
                                     <button type="button" onClick={() => setOutput('Pybricks Console\n')}>Wyczyść</button>
                                 </div>
                             </div>
@@ -773,10 +778,10 @@ const SpikeWorkspace = () => {
                                     value={terminalInput}
                                     onChange={event => setTerminalInput(event.target.value)}
                                     placeholder={connectionState === 'connected' ? 'Wpisz polecenie MicroPython...' : 'Połącz Hub, aby używać terminala'}
-                                    disabled={connectionState !== 'connected'}
+                                    disabled={connectionState !== 'connected' || uploading}
                                     aria-label="Polecenie terminala"
                                 />
-                                <button type="submit" disabled={connectionState !== 'connected' || !terminalInput.trim()}>Wyślij</button>
+                                <button type="submit" disabled={connectionState !== 'connected' || uploading || !terminalInput.trim()}>Wyślij</button>
                             </form>
                         </section>
                     ) : null}
