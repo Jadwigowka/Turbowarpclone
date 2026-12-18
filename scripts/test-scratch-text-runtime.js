@@ -25,7 +25,8 @@ const invalidPrograms = [
     ['NIEZNANA KOMENDA', 1],
     ['POWTÓRZ 1001 RAZY\nKONIEC', 1],
     ['KIEDY KLAWISZ SPACJA', 1],
-    ['CZEKAJ 31 SEKUND', 1]
+    ['CZEKAJ 31 SEKUND', 1],
+    ['USTAW ZMIENNĄ X NA 1', 1]
 ];
 
 for (const [source, line] of invalidPrograms) {
@@ -97,6 +98,15 @@ for (const [source, line] of invalidPrograms) {
     const missingVariable = await runScratchText(parseScratchText('JEŻELI nieznana == 0\nPOKAŻ\nKONIEC'));
     assert.strictEqual(missingVariable.state.visible, true);
     assert.strictEqual(missingVariable.state.variables.nieznana, undefined);
+
+    const tooManyVariables = Array.from(
+        {length: 101},
+        (_, index) => 'USTAW ZMIENNĄ var' + index + ' NA ' + index
+    ).join('\\n');
+    await assert.rejects(
+        runScratchText(parseScratchText(tooManyVariables)),
+        error => error.message.includes('100 local variables')
+    );
 
     const conditional = parseScratchText([
         'USTAW X NA 12',
