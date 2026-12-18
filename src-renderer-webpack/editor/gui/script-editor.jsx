@@ -62,6 +62,8 @@ const ScriptEditor = ({projectName, setProjectName}) => {
     const [runtimeState, setRuntimeState] = useState(createInitialState);
     const [runtimeLogs, setRuntimeLogs] = useState([]);
     const [runtimeStatus, setRuntimeStatus] = useState('idle');
+    const [runtimeMode, setRuntimeMode] = useState('preview');
+    const [runtimeTargetName, setRuntimeTargetName] = useState('Preview Sprite');
     const [runtimeError, setRuntimeError] = useState(null);
     const fileInput = useRef(null);
     const projectInput = useRef(null);
@@ -399,9 +401,31 @@ const ScriptEditor = ({projectName, setProjectName}) => {
             return;
         }
 
+        let vm = null;
+        let target = null;
+        if (runtimeMode === 'scratch') {
+            vm = window.vm;
+            if (!vm || !vm.runtime) {
+                setRuntimeError({line: 1, message: 'The Scratch VM is not ready. Open a project in the 2D workspace first.'});
+                setRuntimeStatus('error');
+                return;
+            }
+            target = vm.editingTarget && !vm.editingTarget.isStage
+                ? vm.editingTarget
+                : vm.runtime.targets.find(item => !item.isStage);
+            if (!target) {
+                setRuntimeError({line: 1, message: 'The current Scratch project has no sprite to control.'});
+                setRuntimeStatus('error');
+                return;
+            }
+            setRuntimeTargetName(typeof target.getName === 'function' ? target.getName() : 'Sprite');
+        } else {
+            setRuntimeTargetName('Preview Sprite');
+        }
+
         const control = {cancelled: false, cancelWait: null};
         runtimeControl.current = control;
-        setRuntimeState(createInitialState());
+        setRuntimeState(createInitialState(target));
         setRuntimeLogs([]);
         setRuntimeError(null);
         setRuntimeStatus('running');
@@ -409,6 +433,8 @@ const ScriptEditor = ({projectName, setProjectName}) => {
         try {
             await runScratchText(program, {
                 control,
+                target,
+                vm,
                 onState: setRuntimeState,
                 onLog: entry => setRuntimeLogs(current => [...current.slice(-29), entry])
             });
@@ -583,6 +609,11 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                     </select>
                     {activeFile.language === 'scratchtext' ? (
                         <>
+                            <label className={styles.languageLabel} htmlFor="scratch-runtime-mode">RUN TARGET</label>
+                            <select id="scratch-runtime-mode" value={runtimeMode} onChange={event => setRuntimeMode(event.target.value)} disabled={runtimeStatus === 'running'}>
+                                <option value="preview">Preview</option>
+                                <option value="scratch">Scratch VM</option>
+                            </select>
                             <button type="button" className={styles.runButton} onClick={runScratchTextFile} disabled={runtimeStatus === 'running'}>Run</button>
                             <button type="button" className={styles.toolButton} onClick={stopScratchText} disabled={runtimeStatus !== 'running'}>Stop</button>
                         </>
@@ -661,7 +692,7 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                             </div>
                         </div>
                         <div className={styles.stagePreview}>
-                            <div className={styles.runtimeHeading}>SPRITE PREVIEW</div>
+                            <div className={styles.runtimeHeading}>{runtimeMode === 'scratch' ? 'SCRATCH VM' : 'SPRITE PREVIEW'}</div>
                             <div className={styles.stage}>
                                 {runtimeState.speech ? (
                                     <div className={styles.speechBubble}>{runtimeState.speech}</div>
@@ -679,7 +710,7 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                                 </div>
                             </div>
                             <div className={styles.stageCoordinates}>
-                                X: {Math.round(runtimeState.x)} · Y: {Math.round(runtimeState.y)} · Direction: {Math.round(runtimeState.direction)}°
+                                {runtimeTargetName} · X: {Math.round(runtimeState.x)} · Y: {Math.round(runtimeState.y)} · Direction: {Math.round(runtimeState.direction)}°
                             </div>
                         </div>
                     </div>
