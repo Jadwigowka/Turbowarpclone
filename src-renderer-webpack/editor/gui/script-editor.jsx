@@ -289,6 +289,10 @@ const ScriptEditor = ({projectName, setProjectName}) => {
     const importProject = event => {
         const selected = event.target.files && event.target.files[0];
         if (!selected) return;
+        if (dirtyIds.length && !window.confirm('Discard unsaved changes and open another project?')) {
+            event.target.value = '';
+            return;
+        }
         if (selected.size > 5 * 1024 * 1024) {
             window.alert('Project files are limited to 5 MB.');
             event.target.value = '';
@@ -309,6 +313,7 @@ const ScriptEditor = ({projectName, setProjectName}) => {
     };
 
     const openProject = async () => {
+        if (dirtyIds.length && !window.confirm('Discard unsaved changes and open another project?')) return;
         if (!window.EditorPreload || !window.EditorPreload.openScriptProject) {
             projectInput.current.click();
             return;
