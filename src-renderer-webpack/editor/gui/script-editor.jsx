@@ -69,7 +69,7 @@ const ScriptEditor = () => {
     const changeLanguage = language => {
         const extension = language === 'python' ? 'py' : 'tw';
         setFiles(current => current.map(file => file.id === activeId
-            ? {...file, language, name: file.name.replace(/\\.[^.]+$/, `.${extension}`)}
+            ? {...file, language, name: file.name.slice(0, file.name.lastIndexOf('.')) + `.${extension}`}
             : file
         ));
         setSaved(false);
