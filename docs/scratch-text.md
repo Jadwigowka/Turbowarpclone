@@ -1,6 +1,6 @@
 # Scratch Text
 
-Scratch Text is a small Polish, line-based language for controlling the sprite in the Script Editor preview. It is not a replacement for Scratch blocks and does not currently control the main TurboWarp stage.
+Scratch Text is a small Polish, line-based language for controlling a sprite. Preview mode uses an isolated sprite preview; Scratch VM mode controls the selected sprite in the currently loaded TurboWarp project. It is not a replacement for Scratch blocks.
 
 ## Example
 
@@ -12,7 +12,7 @@ POWTÓRZ 10 RAZY
 KONIEC
 ```
 
-Select a `.tw` file and press **Run**. Use **Stop** to interrupt execution. The green-flag line is accepted as an entry marker; pressing Run starts the script.
+Select a `.tw` file, choose **Preview** or **Scratch VM** as the run target, and press **Run**. Use **Stop** to interrupt execution. Scratch VM mode uses the selected sprite, or the first available sprite if the Stage is selected. The green-flag line is accepted as an entry marker; pressing Run starts the text script.
 
 ## Instructions
 
@@ -60,5 +60,5 @@ Lines starting with `#` are comments. A hash inside a quoted speech string is tr
 - Up to 1,000 repetitions per loop.
 - Up to 10,000 executed instructions per run.
 - Wait and speech durations are limited to 30 seconds.
-- Keyboard event scripts, sound playback, variables, clones, and interaction with the actual Scratch VM are not implemented yet.
+- Keyboard event scripts, sound playback, variables, clones, and automatic conversion to Scratch blocks are not implemented yet.
 - Python files are editable but are not executed by this runtime.
