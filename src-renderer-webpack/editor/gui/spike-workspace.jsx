@@ -97,6 +97,7 @@ const SpikeWorkspace = () => {
     const highlightRef = useRef(null);
     const lineNumberRef = useRef(null);
     const fileInputRef = useRef(null);
+    const projectInputRef = useRef(null);
     const transportRef = useRef(null);
 
     const activeFile = files.find(file => file.id === activeFileId) || files[0];
@@ -158,6 +159,10 @@ const SpikeWorkspace = () => {
         const proposed = window.prompt('Nazwa nowego pliku:', 'program.py');
         if (!proposed) return;
         const name = proposed.trim();
+        if (files.length >= 200) {
+            setMessage('Projekt może zawierać maksymalnie 200 plików.');
+            return;
+        }
         if (!/^[\w.-]+\.py$/i.test(name)) {
             setMessage('Nazwa musi być poprawną nazwą pliku zakończoną .py.');
             return;
@@ -212,9 +217,87 @@ const SpikeWorkspace = () => {
         setMessage('Wyeksportowano ' + activeFile.name + '.');
     };
 
+    const exportProject = () => {
+        const project = {
+            format: 'pybricks-studio-project',
+            version: 1,
+            activeFileId,
+            settings,
+            selectedTemplate,
+            files
+        };
+        const content = JSON.stringify(project, null, 2);
+        if (content.length > 5 * 1024 * 1024) {
+            setMessage('Projekt przekracza limit 5 MB.');
+            return;
+        }
+        const blob = new Blob([content], {type: 'application/json;charset=utf-8'});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'pybricks-project.pyproj';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        setMessage('Wyeksportowano cały projekt.');
+    };
+
+    const importProject = event => {
+        const selected = event.target.files && event.target.files[0];
+        if (!selected) return;
+        if (selected.size > 5 * 1024 * 1024) {
+            setMessage('Projekt przekracza limit 5 MB.');
+            event.target.value = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const project = JSON.parse(String(reader.result || ''));
+                if (!project || project.format !== 'pybricks-studio-project' ||
+                    project.version !== 1 || !Array.isArray(project.files) ||
+                    project.files.length < 1 || project.files.length > 200) {
+                    throw new Error('Nieprawidłowy format projektu.');
+                }
+                const names = new Set();
+                const imported = project.files.map((file, index) => {
+                    if (!file || typeof file.name !== 'string' ||
+                        typeof file.code !== 'string' || !/^[\w.-]+\.py$/i.test(file.name)) {
+                        throw new Error('Projekt zawiera nieprawidłowy plik.');
+                    }
+                    const name = file.name.trim();
+                    const normalized = name.toLowerCase();
+                    if (names.has(normalized)) throw new Error('Projekt zawiera powtarzające się nazwy plików.');
+                    names.add(normalized);
+                    return {id: 'import-' + (index + 1), name, code: file.code};
+                });
+                const nextActive = imported[project.files.findIndex(file => file.id === project.activeFileId)] ||
+                    imported[0];
+                setFiles(imported);
+                setActiveFileId(nextActive.id);
+                setSettings(normalizeSettings(project.settings || initialSettings));
+                setSelectedTemplate(templates.some(template => template.id === project.selectedTemplate)
+                    ? project.selectedTemplate
+                    : 'motors');
+                setMessage('Zaimportowano projekt (' + imported.length + ' plików).');
+            } catch (error) {
+                setMessage(error.message || 'Nie udało się otworzyć projektu.');
+            }
+        };
+        reader.onerror = () => setMessage('Nie udało się odczytać projektu.');
+        reader.readAsText(selected);
+        event.target.value = '';
+    };
+
     const importFile = event => {
         const file = event.target.files && event.target.files[0];
         if (!file) return;
+        if (files.length >= 200) {
+            setMessage('Projekt może zawierać maksymalnie 200 plików.');
+            event.target.value = '';
+            return;
+        }
         if (!file.name.toLowerCase().endsWith('.py')) {
             setMessage('Można importować pliki .py.');
             event.target.value = '';
@@ -426,9 +509,12 @@ const SpikeWorkspace = () => {
             <section className={styles.toolbar}>
                 <div className={styles.toolbarGroup}>
                     <button type="button" onClick={createFile}>+ Plik</button>
-                    <button type="button" onClick={() => fileInputRef.current && fileInputRef.current.click()}>Importuj</button>
+                    <button type="button" onClick={() => fileInputRef.current && fileInputRef.current.click()}>Importuj .py</button>
                     <button type="button" onClick={exportFile}>Eksportuj .py</button>
+                    <button type="button" onClick={() => projectInputRef.current && projectInputRef.current.click()}>Otwórz projekt</button>
+                    <button type="button" onClick={exportProject}>Eksportuj projekt</button>
                     <input ref={fileInputRef} className={styles.hiddenInput} type="file" accept=".py,text/x-python" onChange={importFile}/>
+                    <input ref={projectInputRef} className={styles.hiddenInput} type="file" accept=".pyproj,.json,application/json" onChange={importProject}/>
                 </div>
                 <div className={styles.toolbarGroup}>
                     <button type="button" onClick={() => setShowConfiguration(value => !value)}>Konfiguracja</button>
