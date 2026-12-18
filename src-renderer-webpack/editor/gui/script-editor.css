@@ -341,6 +341,165 @@
     color: #b7c0d0;
 }
 
+.runButton {
+    height: 26px;
+    padding: 0 11px;
+    border: 1px solid #477b65;
+    border-radius: 4px;
+    background: #294b3d;
+    color: #d9f5e6;
+    font: inherit;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.runButton:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.runtimePanel {
+    display: flex;
+    flex: 0 0 168px;
+    gap: 12px;
+    min-height: 0;
+    padding: 9px 12px;
+    border-top: 1px solid #303540;
+    background: #1c1f26;
+}
+
+.runtimeConsole {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.runtimeHeading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 20px;
+    color: #8992a2;
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: .12em;
+}
+
+.runtimeStatus {
+    color: #a9a2ff;
+}
+
+.runtimeLogList {
+    flex: 1;
+    overflow: auto;
+    padding: 5px 0;
+    color: #c4cad5;
+    font: 10px/1.6 "SFMono-Regular", Consolas, monospace;
+}
+
+.runtimeLog {
+    display: flex;
+    gap: 10px;
+    min-height: 18px;
+}
+
+.runtimeLog span {
+    flex: 0 0 34px;
+    color: #788394;
+}
+
+.runtimeEmpty {
+    padding-top: 8px;
+    color: #778191;
+}
+
+.runtimeError {
+    padding: 5px 8px;
+    border-left: 2px solid #d66b72;
+    background: rgba(130, 48, 58, .16);
+    color: #f0a3a8;
+}
+
+.stagePreview {
+    display: flex;
+    flex: 0 0 250px;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid #414957;
+    border-radius: 4px;
+    background-color: #222a34;
+    background-image:
+        linear-gradient(rgba(132, 148, 170, .08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(132, 148, 170, .08) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+.stageSprite {
+    position: absolute;
+    color: #f3c45f;
+    font-size: 29px;
+    line-height: 1;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, .45);
+    transition: left .08s linear, top .08s linear, transform .08s linear, opacity .08s linear;
+}
+
+.speechBubble {
+    position: absolute;
+    z-index: 1;
+    top: 7px;
+    left: 50%;
+    max-width: 85%;
+    padding: 5px 8px;
+    overflow: hidden;
+    border: 1px solid #d9dce4;
+    border-radius: 9px;
+    background: #f5f5f7;
+    color: #242832;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.stageCoordinates {
+    padding-top: 5px;
+    color: #7f8999;
+    font: 9px "SFMono-Regular", Consolas, monospace;
+}
+
+.diagnosticError {
+    background: rgba(130, 48, 58, .12);
+}
+
+.diagnosticError > span,
+.diagnosticError strong {
+    color: #e58b91;
+}
+
+@media (max-width: 760px) {
+    .runtimePanel {
+        flex-basis: 150px;
+    }
+
+    .stagePreview {
+        flex-basis: 180px;
+    }
+}
+
+@media (max-width: 560px) {
+    .stagePreview {
+        display: none;
+    }
+}
+
 .statusBar {
     display: flex;
     align-items: center;
