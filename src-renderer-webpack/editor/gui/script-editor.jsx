@@ -46,7 +46,7 @@ const ScriptEditor = () => {
         const lines = activeFile.content.split('\n');
         const warnings = [];
         lines.forEach((line, index) => {
-            if (/[ \\t]+$/.test(line)) {
+            if (/[ \t]+$/.test(line)) {
                 warnings.push({line: index + 1, message: 'Trailing whitespace'});
             }
         });
