@@ -28,7 +28,8 @@ const invalidPrograms = [
     ['CZEKAJ 31 SEKUND', 1],
     ['USTAW ZMIENNĄ X NA 1', 1],
     ['POWTARZAJ AŻ X >= 10', 1],
-    ['CZEKAJ AŻ x === 2', 1]
+    ['CZEKAJ AŻ x === 2', 1],
+    ['POWIEDZ "nieznane \\q"', 1]
 ];
 
 for (const [source, line] of invalidPrograms) {
@@ -234,6 +235,17 @@ for (const [source, line] of invalidPrograms) {
     assert.strictEqual(target.size, 125);
     assert.strictEqual(target.visible, false);
     assert.ok(vmEvents.some(event => event[0] === 'SAY' && event[3] === 'Hello from Scratch Text'));
+
+    const escapedSpeech = await runScratchText(parseScratchText(
+        'POWIEDZ "Powiedział: \\"tak\\" # dosłownie" # komentarz'
+    ));
+    assert.strictEqual(escapedSpeech.state.speech, 'Powiedział: "tak" # dosłownie');
+
+    const escapedBackslash = await runScratchText(parseScratchText('POWIEDZ "C:\\\\folder"'));
+    assert.strictEqual(escapedBackslash.state.speech, 'C:\\folder');
+
+    const escapedNewline = await runScratchText(parseScratchText('POWIEDZ "linia 1\\nlinia 2"'));
+    assert.strictEqual(escapedNewline.state.speech, 'linia 1\nlinia 2');
 
     const hashInText = parseScratchText('POWIEDZ "tekst # nie jest komentarzem" # komentarz');
     const hashResult = await runScratchText(hashInText);
