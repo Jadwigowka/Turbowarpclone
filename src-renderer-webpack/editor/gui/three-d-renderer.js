@@ -643,6 +643,7 @@ export const createSceneRenderer = canvas => {
                 screenX: axisHit.dx,
                 screenY: axisHit.dy,
                 screenLengthSquared: axisHit.lengthSquared,
+                center: axisHit.center,
                 mode: transformMode,
                 distance,
                 previousAngle: transformMode === 'rotate'
