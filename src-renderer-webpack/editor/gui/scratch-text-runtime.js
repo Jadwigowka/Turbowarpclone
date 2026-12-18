@@ -13,7 +13,7 @@ const fail = (line, message) => {
 
 const parseOperand = source => {
     const value = source.trim();
-    if (/^-?\\d+(?:\\.\\d+)?$/.test(value)) {
+    if (/^-?\d+(?:\.\d+)?$/.test(value)) {
         return {type: 'number', value: Number(value)};
     }
     const name = value.toLocaleLowerCase();
@@ -30,7 +30,7 @@ const parseOperand = source => {
 };
 
 const parseCondition = (source, line) => {
-    const match = source.match(/^([\\p{L}_][\\p{L}\\p{N}_]*)\\s*(>=|<=|==|!=|>|<)\\s*(-?\\d+(?:\\.\\d+)?|[\\p{L}_][\\p{L}\\p{N}_]*)$/iu);
+    const match = source.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*(>=|<=|==|!=|>|<)\s*(-?\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{N}_]*)$/iu);
     if (!match) {
         fail(line, 'Condition must compare a sprite property or variable with a number or another variable.');
     }
@@ -83,7 +83,7 @@ const parseCommand = (source, line) => {
     match = source.match(/^USTAW\s+ROZMIAR\s+NA\s+(\d+(?:\.\d+)?)\s*%?$/i);
     if (match) return {type: 'set', property: 'size', value: Number(match[1]), line};
 
-    match = source.match(/^USTAW\s+ZMIENNĄ\s+([\p{L}_][\p{L}\p{N}_]*)\s+NA\s+(-?\d+(?:\.\d+)?)$/iu);
+    match = source.match(/^USTAW\s+ZMIENNĄ\s+([\p{L}_][\p{L}\p{N}_]*)\s+NA\s+(-?\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{N}_]*)$/iu);
     if (match) {
         if (match[1].length > 32 || RESERVED_VARIABLES.includes(match[1].toLocaleLowerCase())) {
             fail(line, 'Variable names must be at most 32 characters and cannot use built-in property names.');
@@ -91,7 +91,7 @@ const parseCommand = (source, line) => {
         return {type: 'setVariable', name: match[1], value: parseOperand(match[2]), line};
     }
 
-    match = source.match(/^ZMIENIAJ\s+ZMIENNĄ\s+([\p{L}_][\p{L}\p{N}_]*)\s+O\s+(-?\d+(?:\.\d+)?)$/iu);
+    match = source.match(/^ZMIENIAJ\s+ZMIENNĄ\s+([\p{L}_][\p{L}\p{N}_]*)\s+O\s+(-?\d+(?:\.\d+)?|[\p{L}_][\p{L}\p{N}_]*)$/iu);
     if (match) {
         if (match[1].length > 32 || RESERVED_VARIABLES.includes(match[1].toLocaleLowerCase())) {
             fail(line, 'Variable names must be at most 32 characters and cannot use built-in property names.');
