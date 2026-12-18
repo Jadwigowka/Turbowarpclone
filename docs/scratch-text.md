@@ -12,7 +12,7 @@ POWTÓRZ 10 RAZY
 KONIEC
 ```
 
-Select a `.tw` file and press **Run**. Use **Stop** to interrupt execution.
+Select a `.tw` file and press **Run**. Use **Stop** to interrupt execution. The green-flag line is accepted as an entry marker; pressing Run starts the script.
 
 ## Instructions
 
