@@ -287,7 +287,7 @@ export const createSceneRenderer = canvas => {
         }
         gl.viewport(0, 0, width, height);
         gl.enable(gl.DEPTH_TEST);
-        gl.enable(gl.CULL_FACE);
+        gl.disable(gl.CULL_FACE);
         gl.clearColor(.075, .085, .11, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.useProgram(shader.program);
