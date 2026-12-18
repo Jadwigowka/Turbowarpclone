@@ -3,6 +3,10 @@ import styles from './spike-workspace.css';
 import spikeTemplates from './spike-templates';
 import pybricksUsb from './pybricks-usb';
 
+const Prism = require('prismjs');
+require('prismjs/components/prism-clike');
+require('prismjs/components/prism-python');
+
 const {createTemplate, ports, templates} = spikeTemplates;
 const {PybricksUsbTransport, PybricksBleTransport} = pybricksUsb;
 
@@ -90,11 +94,22 @@ const SpikeWorkspace = () => {
     const [showConfiguration, setShowConfiguration] = useState(false);
     const [isRunning, setIsRunning] = useState(false);
     const editorRef = useRef(null);
+    const highlightRef = useRef(null);
+    const lineNumberRef = useRef(null);
     const fileInputRef = useRef(null);
     const transportRef = useRef(null);
 
     const activeFile = files.find(file => file.id === activeFileId) || files[0];
     const code = activeFile ? activeFile.code : '';
+
+    const highlightedCode = useMemo(
+        () => Prism.highlight(code, Prism.languages.python, 'python'),
+        [code]
+    );
+    const visibleLines = useMemo(
+        () => Array.from({length: code.split('\n').length}, (_, index) => index + 1),
+        [code]
+    );
 
     useEffect(() => {
         try {
@@ -349,6 +364,15 @@ const SpikeWorkspace = () => {
         }
     };
 
+    const handleEditorScroll = event => {
+        const editor = event.currentTarget;
+        if (highlightRef.current) {
+            highlightRef.current.scrollTop = editor.scrollTop;
+            highlightRef.current.scrollLeft = editor.scrollLeft;
+        }
+        if (lineNumberRef.current) lineNumberRef.current.scrollTop = editor.scrollTop;
+    };
+
     const handleEditorKeyDown = event => {
         if (event.key === 'Tab') {
             event.preventDefault();
@@ -513,18 +537,29 @@ const SpikeWorkspace = () => {
                         <span>Python · UTF-8 · 4 spaces</span>
                     </div>
                     {duplicateMotorPorts ? <div className={styles.warning}>Wybierz dwa różne porty dla silników.</div> : null}
-                    <textarea
-                        ref={editorRef}
-                        className={styles.codeEditor}
-                        value={code}
-                        onChange={event => updateCode(event.target.value)}
-                        onKeyDown={handleEditorKeyDown}
-                        spellCheck={false}
-                        aria-label="Edytor kodu Pybricks"
-                        autoCapitalize="off"
-                        autoComplete="off"
-                        autoCorrect="off"
-                    />
+                    <div className={styles.codeArea}>
+                        <div ref={lineNumberRef} className={styles.lineNumbers} aria-hidden="true">
+                            {visibleLines.map(line => <div key={line}>{line}</div>)}
+                        </div>
+                        <div className={styles.codePane}>
+                            <pre ref={highlightRef} className={styles.codeHighlight} aria-hidden="true">
+                                <code dangerouslySetInnerHTML={{__html: highlightedCode + (highlightedCode.endsWith('\n') ? ' ' : '')}} />
+                            </pre>
+                            <textarea
+                                ref={editorRef}
+                                className={styles.codeInput}
+                                value={code}
+                                onChange={event => updateCode(event.target.value)}
+                                onKeyDown={handleEditorKeyDown}
+                                onScroll={handleEditorScroll}
+                                spellCheck={false}
+                                aria-label="Edytor kodu Pybricks"
+                                autoCapitalize="off"
+                                autoComplete="off"
+                                autoCorrect="off"
+                            />
+                        </div>
+                    </div>
                     {terminalVisible ? (
                         <section className={styles.terminal}>
                             <div className={styles.terminalHeader}>
