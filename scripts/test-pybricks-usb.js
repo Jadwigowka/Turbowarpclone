@@ -193,7 +193,10 @@ const makeMockUsb = () => {
                             return {
                                 async getCharacteristic(id) {
                                     return {
-                                        async readValue() { return textView('3.6.0'); }
+                                        async readValue() {
+                                            if (id === 0x2a50) return makeView([1, 0x97, 0x03, 0x81, 0, 0, 0]);
+                                            return textView('3.6.0');
+                                        }
                                     };
                                 }
                             };
@@ -224,6 +227,7 @@ const makeMockUsb = () => {
     });
     const bleInfo = await ble.connect();
     assert.strictEqual(bleInfo.name, 'Pybricks SPIKE Prime');
+    assert.strictEqual(bleInfo.hubType, 'PrimeHub');
     assert.strictEqual(bleInfo.capabilities.hasRepl, true);
     await ble.startRepl();
     await ble.writeStdin('print("bluetooth")\r\n');
