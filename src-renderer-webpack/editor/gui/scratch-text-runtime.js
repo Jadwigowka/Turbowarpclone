@@ -284,6 +284,11 @@ const runScratchText = async (program, options = {}) => {
     let steps = 0;
     let lastSpeech;
 
+    const publishState = () => {
+        if (options.onState) {
+            options.onState({...state, variables: {...state.variables}});
+        }
+    };
     const emitState = () => {
         if (options.target) {
             options.target.setXY(state.x, state.y, true);
@@ -295,7 +300,7 @@ const runScratchText = async (program, options = {}) => {
                 lastSpeech = state.speech;
             }
         }
-        if (options.onState) options.onState({...state});
+        publishState();
     };
     const log = (message, line) => {
         if (options.onLog) options.onLog({message, line});
@@ -303,13 +308,19 @@ const runScratchText = async (program, options = {}) => {
     const refreshTargetProperty = property => {
         if (!options.target) return;
         const value = Number(options.target[property]);
-        if (Number.isFinite(value)) state[property] = value;
+        if (Number.isFinite(value) && state[property] !== value) {
+            state[property] = value;
+            publishState();
+        }
     };
     const resolveCurrentOperand = operand => {
         if (options.target && operand.type === 'variable' &&
             typeof options.target.lookupVariableByNameAndType === 'function') {
             const variable = options.target.lookupVariableByNameAndType(operand.name, '');
-            if (variable) state.variables[operand.name] = variable.value;
+            if (variable && state.variables[operand.name] !== variable.value) {
+                state.variables[operand.name] = variable.value;
+                publishState();
+            }
         } else if (options.target && operand.type === 'property') {
             refreshTargetProperty(operand.name);
         }
