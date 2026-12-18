@@ -260,9 +260,9 @@ const resolveOperand = (operand, state) => {
         : 0;
 };
 
-const evaluateCondition = (condition, state) => {
-    const left = resolveOperand(condition.left, state);
-    const right = resolveOperand(condition.right, state);
+const evaluateCondition = (condition, state, resolve = operand => resolveOperand(operand, state)) => {
+    const left = resolve(condition.left);
+    const right = resolve(condition.right);
     switch (condition.operator) {
     case '>': return left > right;
     case '<': return left < right;
@@ -295,6 +295,28 @@ const runScratchText = async (program, options = {}) => {
     };
     const log = (message, line) => {
         if (options.onLog) options.onLog({message, line});
+    };
+    const refreshTargetProperty = property => {
+        if (!options.target) return;
+        const value = Number(options.target[property]);
+        if (Number.isFinite(value)) state[property] = value;
+    };
+    const resolveCurrentOperand = operand => {
+        if (options.target && operand.type === 'variable' &&
+            typeof options.target.lookupVariableByNameAndType === 'function') {
+            const variable = options.target.lookupVariableByNameAndType(operand.name, '');
+            if (variable) state.variables[operand.name] = variable.value;
+        } else if (options.target && operand.type === 'property') {
+            refreshTargetProperty(operand.name);
+        }
+        return resolveOperand(operand, state);
+    };
+    const evaluateCurrentCondition = condition => {
+        refreshTargetProperty('x');
+        refreshTargetProperty('y');
+        refreshTargetProperty('direction');
+        refreshTargetProperty('size');
+        return evaluateCondition(condition, state, resolveCurrentOperand);
     };
     const checkRunning = line => {
         if (control.cancelled) {
@@ -330,7 +352,7 @@ const runScratchText = async (program, options = {}) => {
                 }
                 break;
             case 'if':
-                await execute(evaluateCondition(node.condition, state) ? node.consequent : node.alternate);
+                await execute(evaluateCurrentCondition(node.condition) ? node.consequent : node.alternate);
                 break;
             case 'repeatUntil':
                 while (!evaluateCondition(node.condition, state)) {
@@ -406,7 +428,7 @@ const runScratchText = async (program, options = {}) => {
                 break;
             case 'say':
                 state.speech = node.value.replace(/\{([\p{L}_][\p{L}\p{N}_]*)\}/gu, (placeholder, name) =>
-                    String(Object.prototype.hasOwnProperty.call(state.variables, name) ? state.variables[name] : 0)
+                    String(resolveCurrentOperand({type: 'variable', name}))
                 );
                 emitState();
                 log(state.speech, node.line);
