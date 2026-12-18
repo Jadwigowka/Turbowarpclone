@@ -87,13 +87,36 @@ const ScriptEditor = ({projectName, setProjectName}) => {
     const diagnostics = useMemo(() => {
         const lines = activeFile.content.split('\n');
         const warnings = [];
+        const blockStack = [];
+
         lines.forEach((line, index) => {
+            const lineNumber = index + 1;
             if (/[ \t]+$/.test(line)) {
-                warnings.push({line: index + 1, message: 'Trailing whitespace'});
+                warnings.push({line: lineNumber, message: 'Trailing whitespace'});
+            }
+
+            if (activeFile.language === 'scratchtext' && !/^\s*#/.test(line)) {
+                if (/^\s*(POWTÓRZ|JEŻELI)\b/i.test(line)) {
+                    blockStack.push(lineNumber);
+                } else if (/^\s*KONIEC\b/i.test(line)) {
+                    if (blockStack.length) {
+                        blockStack.pop();
+                    } else {
+                        warnings.push({line: lineNumber, message: 'KONIEC without an open block'});
+                    }
+                }
+            }
+
+            if (activeFile.language === 'python' && /^\t+\S/.test(line)) {
+                warnings.push({line: lineNumber, message: 'Use spaces instead of tabs for indentation'});
             }
         });
-        return warnings;
-    }, [activeFile.content]);
+
+        blockStack.forEach(lineNumber => {
+            warnings.push({line: lineNumber, message: 'Block is missing KONIEC'});
+        });
+        return warnings.sort((a, b) => a.line - b.line);
+    }, [activeFile.content, activeFile.language]);
 
     const matchingLines = useMemo(() => {
         if (!search.trim()) return [];
