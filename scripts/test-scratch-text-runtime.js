@@ -213,7 +213,7 @@ for (const [source, line] of invalidPrograms) {
     assert.strictEqual(Object.values(projectVariables)[0].value, 12);
 
     const sharedVariable = Object.values(projectVariables)[0];
-    sharedVariable.value = 21;
+    sharedVariable.value = '21';
     const readExistingVariable = await runScratchText(parseScratchText(
         'USTAW ZMIENNĄ odczyt NA wspolnyWynik'
     ), {target: projectTarget});
