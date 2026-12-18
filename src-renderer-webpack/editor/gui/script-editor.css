@@ -246,12 +246,13 @@
     display: flex;
     flex: 1;
     min-height: 0;
-    overflow: auto;
+    overflow: hidden;
     background: #17191f;
 }
 
 .lineNumbers {
-    min-width: 45px;
+    flex: 0 0 45px;
+    overflow: hidden;
     padding: 13px 10px 20px 0;
     border-right: 1px solid #292e37;
     color: #687283;
@@ -260,21 +261,84 @@
     user-select: none;
 }
 
-.codeInput {
+.codePane {
+    position: relative;
     flex: 1;
     min-width: 0;
-    min-height: 100%;
-    resize: none;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.codeHighlight,
+.codeInput {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    margin: 0;
     padding: 13px 16px 20px;
     border: 0;
-    outline: 0;
-    background: transparent;
-    color: #d8deea;
-    caret-color: #b4adff;
     font: 12px/21px "SFMono-Regular", Consolas, monospace;
+    letter-spacing: normal;
     tab-size: 4;
     white-space: pre;
+    overflow: hidden;
+}
+
+.codeHighlight {
+    pointer-events: none;
+    color: #d8deea;
+}
+
+.codeHighlight code {
+    font: inherit;
+}
+
+.codeInput {
+    z-index: 1;
+    resize: none;
+    outline: 0;
+    background: transparent;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    caret-color: #b4adff;
     overflow: auto;
+}
+
+.codeInput::selection {
+    background: rgba(142, 132, 255, .35);
+}
+
+.codeHighlight :global(.token.comment),
+.codeHighlight :global(.token.prolog),
+.codeHighlight :global(.token.doctype) {
+    color: #7d8798;
+}
+
+.codeHighlight :global(.token.keyword),
+.codeHighlight :global(.token.boolean) {
+    color: #c4a4ff;
+}
+
+.codeHighlight :global(.token.string),
+.codeHighlight :global(.token.char) {
+    color: #a8d7a0;
+}
+
+.codeHighlight :global(.token.number),
+.codeHighlight :global(.token.constant) {
+    color: #e6b879;
+}
+
+.codeHighlight :global(.token.function),
+.codeHighlight :global(.token.builtin) {
+    color: #83c8e8;
+}
+
+.codeHighlight :global(.token.operator),
+.codeHighlight :global(.token.punctuation) {
+    color: #b7c0d0;
 }
 
 .statusBar {
