@@ -10,7 +10,7 @@ require('prismjs/components/prism-python');
 const scratchTextGrammar = {
     string: /"(?:\\.|[^"\\])*"/,
     comment: /#.*/,
-    keyword: /KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ|POWTÓRZ|RAZY|KONIEC|JEŻELI|W PRZECIWNYM RAZIE|SEKUND(?:Ę|Y)?|NA|DO|KIERUNEK|ROZMIAR|ZMIENNĄ/gi,
+    keyword: /KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ|POWTÓRZ|POWTARZAJ|AŻ|RAZY|KONIEC|JEŻELI|W PRZECIWNYM RAZIE|SEKUND(?:Ę|Y)?|NA|DO|KIERUNEK|ROZMIAR|ZMIENNĄ/gi,
     function: /IDŹ|PRZESUŃ|OBRÓĆ|USTAW|ZMIENIAJ|POKAŻ|UKRYJ|POWIEDZ|CZEKAJ/gi,
     number: /\b\d+(?:\.\d+)?\b/g
 };
