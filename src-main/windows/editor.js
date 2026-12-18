@@ -221,6 +221,33 @@ class EditorWindow extends ProjectRunningWindow {
   constructor (initialFile, isInitiallyFullscreen) {
     super();
 
+    // Pybricks Code uses Web Bluetooth to discover and connect to hubs.
+    // The Web Bluetooth request already filters for the Pybricks GATT service.
+    this.window.webContents.on('select-bluetooth-device', (event, deviceList, callback) => {
+      event.preventDefault();
+      if (!deviceList.length) {
+        callback('');
+        return;
+      }
+
+      const buttons = deviceList.map((device, index) => (
+        device.deviceName || `Pybricks Hub ${index + 1}`
+      ));
+      buttons.push('Anuluj');
+
+      dialog.showMessageBox(this.window, {
+        type: 'question',
+        title: 'Połącz LEGO SPIKE przez Bluetooth',
+        message: 'Wybierz Hub Pybricks.',
+        buttons,
+        cancelId: buttons.length - 1,
+        defaultId: 0,
+        noLink: true
+      }).then(({response}) => {
+        callback(deviceList[response] ? deviceList[response].deviceId : '');
+      }).catch(() => callback(''));
+    });
+
     /**
      * Ideally we would revoke access after loading a new project, but our file handle handling in
      * the GUI isn't robust enough for that yet. We do at least use random file handle IDs which
