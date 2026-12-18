@@ -327,7 +327,7 @@ const ScriptEditor = () => {
                         aria-label="Search in file"
                     />
                     <span className={styles.matchCount}>
-                        {search.trim() ? (matchingLines.length ? `${searchIndex + 1}/${matchingLines.length}` : '0 matches') : ''}
+                        {search.trim() ? (matchingLines.length ? `${searchIndex === -1 ? '—' : searchIndex + 1}/${matchingLines.length}` : '0 matches') : ''}
                     </span>
                     <button type="button" className={styles.toolButton} disabled={!matchingLines.length} onClick={() => jumpToMatch(-1)}>↑</button>
                     <button type="button" className={styles.toolButton} disabled={!matchingLines.length} onClick={() => jumpToMatch(1)}>↓</button>
