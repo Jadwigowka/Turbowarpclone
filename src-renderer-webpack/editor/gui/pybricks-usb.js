@@ -26,6 +26,8 @@ const COMMAND_START_USER_PROGRAM = 0x01;
 const COMMAND_START_REPL = 0x02;
 const COMMAND_WRITE_STDIN = 0x06;
 const BUILTIN_REPL = 0x80;
+const BUILTIN_PORT_VIEW = 0x81;
+const BUILTIN_IMU_CALIBRATION = 0x82;
 const EVENT_STATUS_REPORT = 0x00;
 const EVENT_WRITE_STDOUT = 0x01;
 
@@ -50,7 +52,9 @@ const parseCapabilities = data => {
         maxUserProgramSize: view.getUint32(6, true),
         numberOfSlots: view.getUint8(10),
         hasRepl: Boolean(flags & 1),
-        supportsMultiMpy6: Boolean(flags & (1 << 1))
+        supportsMultiMpy6: Boolean(flags & (1 << 1)),
+        hasPortView: Boolean(flags & (1 << 3)),
+        hasImuCalibration: Boolean(flags & (1 << 4))
     };
 };
 
@@ -334,6 +338,20 @@ class PybricksUsbTransport {
         this.onEvent({type: 'repl-started'});
     }
 
+    async startPortView() {
+        if (!this.connected || !this.lastInfo) throw new Error('Connect a Hub first.');
+        if (!this.lastInfo.capabilities.hasPortView) throw new Error('This Hub firmware does not support Port View.');
+        await this.sendCommand([COMMAND_START_USER_PROGRAM, BUILTIN_PORT_VIEW]);
+        this.onEvent({type: 'builtin-started', program: 'Port View'});
+    }
+
+    async calibrateImu() {
+        if (!this.connected || !this.lastInfo) throw new Error('Connect a Hub first.');
+        if (!this.lastInfo.capabilities.hasImuCalibration) throw new Error('This Hub firmware does not support IMU calibration.');
+        await this.sendCommand([COMMAND_START_USER_PROGRAM, BUILTIN_IMU_CALIBRATION]);
+        this.onEvent({type: 'builtin-started', program: 'IMU calibration'});
+    }
+
     async writeStdin(text) {
         if (!this.connected) throw new Error('Connect a Hub first.');
         const bytes = new TextEncoder().encode(text);
@@ -545,6 +563,20 @@ class PybricksBleTransport {
         }
         await this.sendCommand([COMMAND_START_USER_PROGRAM, BUILTIN_REPL]);
         this.onEvent({type: 'repl-started'});
+    }
+
+    async startPortView() {
+        if (!this.connected || !this.lastInfo) throw new Error('Connect a Hub first.');
+        if (!this.lastInfo.capabilities.hasPortView) throw new Error('This Hub firmware does not support Port View.');
+        await this.sendCommand([COMMAND_START_USER_PROGRAM, BUILTIN_PORT_VIEW]);
+        this.onEvent({type: 'builtin-started', program: 'Port View'});
+    }
+
+    async calibrateImu() {
+        if (!this.connected || !this.lastInfo) throw new Error('Connect a Hub first.');
+        if (!this.lastInfo.capabilities.hasImuCalibration) throw new Error('This Hub firmware does not support IMU calibration.');
+        await this.sendCommand([COMMAND_START_USER_PROGRAM, BUILTIN_IMU_CALIBRATION]);
+        this.onEvent({type: 'builtin-started', program: 'IMU calibration'});
     }
 
     async writeStdin(text) {
