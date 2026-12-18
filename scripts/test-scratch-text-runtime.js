@@ -45,6 +45,12 @@ for (const [source, line] of invalidPrograms) {
     assert.ok(Math.abs(result.state.x) < 0.000001);
     assert.ok(Math.abs(result.state.y - 30) < 0.000001);
 
+    const position = parseScratchText('IDŹ DO X 40 Y -25\\nUSTAW KIERUNEK NA 450\\nZMIENIAJ X O 10');
+    const positionResult = await runScratchText(position);
+    assert.strictEqual(positionResult.state.x, 50);
+    assert.strictEqual(positionResult.state.y, -25);
+    assert.strictEqual(positionResult.state.direction, 90);
+
     const conditional = parseScratchText([
         'USTAW X NA 12',
         'JEŻELI X > 10',
