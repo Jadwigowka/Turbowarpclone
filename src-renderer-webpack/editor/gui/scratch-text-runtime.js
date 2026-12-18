@@ -229,8 +229,20 @@ const runScratchText = async (program, options = {}) => {
                 emitState();
                 break;
             case 'change':
-                state[node.property] = clamp(state[node.property] + node.value, 10, 300);
+                if (node.property === 'size') {
+                    state.size = clamp(state.size + node.value, 10, 300);
+                } else if (node.property === 'direction') {
+                    state.direction = (state.direction + node.value) % 360;
+                } else {
+                    state[node.property] = clamp(state[node.property] + node.value, -220, 220);
+                }
                 emitState();
+                break;
+            case 'goTo':
+                state.x = clamp(node.x, -220, 220);
+                state.y = clamp(node.y, -140, 140);
+                emitState();
+                log('Moved to X ' + state.x + ', Y ' + state.y + '.', node.line);
                 break;
             case 'show':
                 state.visible = true;
