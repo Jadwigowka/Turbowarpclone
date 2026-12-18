@@ -106,13 +106,15 @@ const WorkbenchShell = ({children}) => {
         }
     };
 
-    const handleRenameProject = async event => {
-        const name = event.target.value;
-        setProjectName(name);
+    const handleRenameProject = event => {
+        setProjectName(event.target.value);
+    };
+
+    const handleSaveProjectName = async () => {
         try {
-            await renameActiveProject(name);
+            await renameActiveProject(projectName);
         } catch (error) {
-            console.error('Could not rename project:', error);
+            window.alert('Nie udało się zmienić nazwy projektu: ' + error.message);
         }
     };
 
@@ -142,7 +144,7 @@ const WorkbenchShell = ({children}) => {
                 <div className={styles.brand}>
                     <span className={styles.brandMark}>T</span>
                     <span>TurboWarp Studio</span>
-                    <input className={styles.projectNameInput} aria-label="Nazwa projektu" value={projectName} onChange={handleRenameProject} />
+                    <input className={styles.projectNameInput} aria-label="Nazwa projektu" value={projectName} onChange={handleRenameProject} onBlur={handleSaveProjectName} />
                 </div>
                 <div className={styles.topbarActions}>
                     <span className={styles.status}>LOCAL PROJECT</span>
