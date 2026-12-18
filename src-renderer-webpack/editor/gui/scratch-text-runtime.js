@@ -146,12 +146,12 @@ const parseScratchText = source => {
     return result.nodes;
 };
 
-const createInitialState = () => ({
-    x: 0,
-    y: 0,
-    direction: 90,
-    size: 100,
-    visible: true,
+const createInitialState = target => ({
+    x: target ? target.x : 0,
+    y: target ? target.y : 0,
+    direction: target ? target.direction : 90,
+    size: target ? target.size : 100,
+    visible: target ? target.visible : true,
     speech: ''
 });
 
@@ -173,10 +173,21 @@ const evaluateCondition = (condition, state) => {
 
 const runScratchText = async (program, options = {}) => {
     const control = options.control || {cancelled: false, cancelWait: null};
-    const state = createInitialState();
+    const state = createInitialState(options.target);
     let steps = 0;
+    let lastSpeech;
 
     const emitState = () => {
+        if (options.target) {
+            options.target.setXY(state.x, state.y, true);
+            options.target.setDirection(state.direction);
+            options.target.setSize(state.size);
+            options.target.setVisible(state.visible);
+            if (options.vm && state.speech !== lastSpeech) {
+                options.vm.runtime.emit('SAY', options.target, 'say', state.speech);
+                lastSpeech = state.speech;
+            }
+        }
         if (options.onState) options.onState({...state});
     };
     const log = (message, line) => {
@@ -285,9 +296,15 @@ const runScratchText = async (program, options = {}) => {
         }
     };
 
-    emitState();
-    await execute(program);
-    return {state, steps, cancelled: control.cancelled};
+    try {
+        emitState();
+        await execute(program);
+        return {state, steps, cancelled: control.cancelled};
+    } finally {
+        if (control.cancelled && options.vm && options.target) {
+            options.vm.runtime.emit('SAY', options.target, 'say', '');
+        }
+    }
 };
 
 module.exports = {
