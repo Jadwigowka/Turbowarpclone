@@ -158,7 +158,19 @@ const makeMockUsb = () => {
     await transport.calibrateImu();
     await transport.writeStdin('print("hello")\r\n');
     const uploadBytes = Uint8Array.from({length: 130}, (_, index) => index & 0xff);
+    const usbUploadStart = mock.writes.length;
     await transport.uploadProgram(uploadBytes, 2);
+    const usbUploadCommands = mock.writes.slice(usbUploadStart)
+        .filter(write => write[0] === 2)
+        .map(write => write.slice(1));
+    assert.deepStrictEqual(usbUploadCommands[0], [3, 0, 0, 0, 0]);
+    assert.strictEqual(usbUploadCommands.length, 6);
+    assert.strictEqual(usbUploadCommands[1][0], 4);
+    assert.strictEqual(usbUploadCommands[1].length, 64);
+    assert.strictEqual(usbUploadCommands[2][0], 4);
+    assert.strictEqual(usbUploadCommands[3][0], 4);
+    assert.deepStrictEqual(usbUploadCommands[4], [3, 130, 0, 0, 0]);
+    assert.deepStrictEqual(usbUploadCommands[5], [1, 2]);
     await transport.stopProgram();
 
     assert.ok(mock.writes.some(write => write[0] === 1 && write[1] === 1));
@@ -251,7 +263,15 @@ const makeMockUsb = () => {
     await ble.startPortView();
     await ble.calibrateImu();
     await ble.writeStdin('print("bluetooth")\r\n');
+    const bleUploadStart = bleWrites.length;
     await ble.uploadProgram(Uint8Array.from({length: 130}, (_, index) => index & 0xff), 3);
+    const bleUploadCommands = bleWrites.slice(bleUploadStart);
+    assert.deepStrictEqual(bleUploadCommands[0], [3, 0, 0, 0, 0]);
+    assert.strictEqual(bleUploadCommands.length, 6);
+    assert.strictEqual(bleUploadCommands[1][0], 4);
+    assert.strictEqual(bleUploadCommands[1].length, 64);
+    assert.deepStrictEqual(bleUploadCommands[4], [3, 130, 0, 0, 0]);
+    assert.deepStrictEqual(bleUploadCommands[5], [1, 3]);
     await ble.stopProgram();
     assert.ok(bleWrites.some(write => write[0] === 1 && write[1] === 0x80));
     assert.ok(bleWrites.some(write => write[0] === 1 && write[1] === 0x81));
