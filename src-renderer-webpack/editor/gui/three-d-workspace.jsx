@@ -143,6 +143,7 @@ const ThreeDWorkspace = () => {
     const [error, setError] = useState('');
     const [sceneName, setSceneName] = useState('Scene');
     const [transformMode, setTransformMode] = useState('move');
+    const [axisSpace, setAxisSpace] = useState('global');
 
     const selectedObject = objects.find(object => object.id === selectedId) || null;
 
@@ -381,6 +382,20 @@ const ThreeDWorkspace = () => {
                                     type="button"
                                     onClick={() => rendererRef.current && rendererRef.current.setCameraView(view)}
                                 >{label}</button>
+                            ))}
+                        </div>
+                        <div className={styles.transformModes} role="group" aria-label="Transform axis space">
+                            {['global', 'local'].map(space => (
+                                <button
+                                    key={space}
+                                    type="button"
+                                    className={axisSpace === space ? styles.modeActive : ''}
+                                    aria-pressed={axisSpace === space}
+                                    onClick={() => {
+                                        setAxisSpace(space);
+                                        if (rendererRef.current) rendererRef.current.setAxisSpace(space);
+                                    }}
+                                >{space === 'global' ? 'Global' : 'Local'}</button>
                             ))}
                         </div>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
