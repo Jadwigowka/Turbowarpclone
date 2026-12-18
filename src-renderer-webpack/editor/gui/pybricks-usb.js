@@ -176,8 +176,26 @@ class PybricksUsbTransport {
         return result.data;
     }
 
-    async connect() {
-        if (!this.usb || typeof this.usb.requestDevice !== 'function') {
+    async connectKnownDevice() {
+        if (!this.usb || typeof this.usb.getDevices !== 'function') {
+            throw new Error('Automatyczne wykrywanie USB nie jest dostępne. Użyj przycisku Połącz USB.');
+        }
+        const devices = await this.usb.getDevices();
+        const candidates = devices.filter(device => device.vendorId === 0x0397);
+        if (!candidates.length) throw new Error('Nie znaleziono wcześniej autoryzowanego Huba USB.');
+        let lastError = null;
+        for (const device of candidates) {
+            try {
+                return await this.connect(device);
+            } catch (error) {
+                lastError = error;
+            }
+        }
+        throw toError(lastError || 'Nie udało się połączyć z zapisanym Hubem USB.');
+    }
+
+    async connect(knownDevice = null) {
+        if (!this.usb || (!knownDevice && typeof this.usb.requestDevice !== 'function')) {
             throw new Error('WebUSB is unavailable in this application environment.');
         }
         if (this.connected || this.device) {
@@ -186,7 +204,7 @@ class PybricksUsbTransport {
 
         let device;
         try {
-            device = await this.usb.requestDevice({
+            device = knownDevice || await this.usb.requestDevice({
                 filters: [{
                     classCode: USB_CLASS,
                     subclassCode: USB_SUBCLASS,
@@ -499,15 +517,32 @@ class PybricksBleTransport {
         this.lastInfo = null;
     }
 
-    async connect() {
-        if (!this.bluetooth || typeof this.bluetooth.requestDevice !== 'function') {
+    async connectKnownDevice() {
+        if (!this.bluetooth || typeof this.bluetooth.getDevices !== 'function') {
+            throw new Error('Automatyczne wykrywanie Bluetooth nie jest dostępne. Użyj przycisku Bluetooth.');
+        }
+        const devices = await this.bluetooth.getDevices();
+        if (!devices.length) throw new Error('Nie znaleziono wcześniej sparowanego Huba Bluetooth.');
+        let lastError = null;
+        for (const device of devices) {
+            try {
+                return await this.connect(device);
+            } catch (error) {
+                lastError = error;
+            }
+        }
+        throw toError(lastError || 'Nie udało się połączyć ze sparowanym Hubem Bluetooth.');
+    }
+
+    async connect(knownDevice = null) {
+        if (!this.bluetooth || (!knownDevice && typeof this.bluetooth.requestDevice !== 'function')) {
             throw new Error('Web Bluetooth is unavailable in this application environment.');
         }
         if (this.connected || this.device) throw new Error('A hub is already connected.');
 
         let device;
         try {
-            device = await this.bluetooth.requestDevice({
+            device = knownDevice || await this.bluetooth.requestDevice({
                 filters: [{services: [PYBRICKS_SERVICE_UUID]}],
                 optionalServices: [PYBRICKS_SERVICE_UUID, DEVICE_INFORMATION_UUID]
             });

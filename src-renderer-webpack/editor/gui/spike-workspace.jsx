@@ -378,7 +378,7 @@ const SpikeWorkspace = () => {
         }
     };
 
-    const connectHub = async mode => {
+    const connectHub = async (mode, rememberedOnly = false) => {
         if (connectionState === 'connecting' || connectionState === 'connected') return;
         setConnectionState('connecting');
         setMessage(mode === 'bluetooth' ? 'Otwieranie selektora Bluetooth...' : 'Otwieranie selektora urządzeń USB...');
@@ -411,7 +411,9 @@ const SpikeWorkspace = () => {
         });
         transportRef.current = transport;
         try {
-            const info = await transport.connect();
+            const info = rememberedOnly && typeof transport.connectKnownDevice === 'function'
+                ? await transport.connectKnownDevice()
+                : await transport.connect();
             setDeviceInfo(info);
             setSettings(current => ({
                 ...current,
@@ -421,12 +423,32 @@ const SpikeWorkspace = () => {
             setMessage('Połączono z ' + (info.name || info.productName) + '.');
             appendOutput(setOutput, '\n[Połączono] ' + (info.name || info.productName) +
                 ' | firmware ' + info.firmwareVersion + ' | Pybricks ' + info.softwareVersion + '\n');
+            return transport;
         } catch (error) {
             setConnectionState('disconnected');
             setMessage(error.message || 'Nie udało się połączyć z Hubem.');
             appendOutput(setOutput, '\n[Błąd połączenia] ' + (error.message || error) + '\n');
             transportRef.current = null;
+            return null;
         }
+    };
+
+    const plugAndPlay = async () => {
+        if (connectionState === 'connecting' || compiling || uploading) return;
+        setMessage('Wyszukiwanie wcześniej połączonego Huba...');
+        let connectedTransport = connectionState === 'connected' ? transportRef.current : null;
+        if (!connectedTransport) connectedTransport = await connectHub('usb', true);
+        if (!connectedTransport) connectedTransport = await connectHub('bluetooth', true);
+        if (!connectedTransport) {
+            setMessage('Wybierz Hub USB w oknie systemowym.');
+            connectedTransport = await connectHub('usb');
+        }
+        if (!connectedTransport) return;
+        if (!connectedTransport.lastInfo?.capabilities?.supportsMultiMpy6) {
+            setMessage('Hub jest połączony, ale jego firmware nie obsługuje programów Multi-MPY6.');
+            return;
+        }
+        await compileAndUploadProgram(connectedTransport);
     };
 
     const disconnectHub = async () => {
@@ -477,8 +499,9 @@ const SpikeWorkspace = () => {
         }
     };
 
-    const compileAndUploadProgram = async () => {
-        if (!transportRef.current || connectionState !== 'connected') { setMessage('Najpierw połącz Hub.'); return; }
+    const compileAndUploadProgram = async (connectedTransport = null) => {
+        const transport = connectedTransport || transportRef.current;
+        if (!transport || !transport.connected) { setMessage('Najpierw połącz Hub.'); return; }
         if (compiling || uploading) return;
         setCompiling(true);
         setMessage('Kompilowanie projektu do MPY ABI 6...');
@@ -491,7 +514,7 @@ const SpikeWorkspace = () => {
             setUploading(true);
             setUploadProgress({loaded:0,total:packageBytes.byteLength});
             setMessage('Kompilacja zakończona. Wysyłanie programu...');
-            await transportRef.current.uploadProgram(packageBytes, Number(uploadSlot));
+            await transport.uploadProgram(packageBytes, Number(uploadSlot));
         } catch (error) { setMessage(error.message || 'Błąd kompilacji lub wysyłania.'); appendOutput(setOutput, '\n[Błąd] '+(error.message || error)+'\n'); }
         finally { setCompiling(false); setUploading(false); }
     };
@@ -649,6 +672,7 @@ const SpikeWorkspace = () => {
                 </div>
                 <div className={styles.toolbarGroup}>
                     <button type="button" className={styles.runButton} onClick={runProgram} disabled={connectionState !== 'connected' || uploading || compiling}>Uruchom przez REPL</button>
+                    <button type="button" className={styles.plugPlayButton} onClick={plugAndPlay} disabled={connectionState === 'connecting' || connectionState === 'disconnecting' || uploading || compiling}>{connectionState === 'connecting' ? 'Wykrywanie Huba...' : compiling ? 'Kompilowanie...' : uploading ? 'Wysyłanie...' : 'Plug & Play'}</button>
                     <button type="button" className={styles.runButton} onClick={compileAndUploadProgram} disabled={connectionState !== 'connected' || !deviceInfo || !deviceInfo.capabilities.supportsMultiMpy6 || !deviceInfo.capabilities.numberOfSlots || uploading || compiling}>{compiling ? 'Kompilowanie...' : 'Kompiluj .py i wyślij'}</button>
                     <input ref={mpyInputRef} className={styles.hiddenInput} type="file" accept=".mpy,application/octet-stream" multiple onChange={importMpyFiles}/>
                     <button type="button" onClick={() => mpyInputRef.current && mpyInputRef.current.click()}>Wczytaj MPY</button>
