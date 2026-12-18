@@ -9,7 +9,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 - Ground grid and X/Z axis guides.
 - Cube, sphere, and plane primitives.
 - Import Wavefront OBJ models (triangulated polygon faces; generated flat normals; 10 MB file / 20,000 triangle limits).
-- Scene object list with selection, rename, duplicate, and delete.
+- Scene object list with selection, rename, duplicate, and delete. Viewport selection uses local-space ray intersections against primitive geometry and imported OBJ triangles.
 - Position, rotation (degrees), scale, and base-color properties.
 - Colored X/Y/Z axis gizmos for moving, rotating, and scaling the selected object.
 - Hold Shift while dragging a gizmo to snap movement to 0.25 units, rotation to 15 degrees, or scale to 0.1 increments.
