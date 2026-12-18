@@ -129,7 +129,6 @@ export const renameActiveProject = async name => {
         name: String(name || '').trim().slice(0, 100) || 'Untitled Project',
         updatedAt: Date.now()
     }));
-    window.dispatchEvent(new CustomEvent(CHANGE_EVENT, {detail: updated}));
     return updated;
 };
 
