@@ -5,13 +5,14 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 ## Current foundation
 
 - WebGL 2 perspective renderer.
-- Orbit camera and scroll-wheel zoom.
+- Orbit camera, scroll-wheel zoom, and pan (Shift + drag or middle/right mouse drag).
 - Ground grid and X/Z axis guides.
 - Cube, sphere, and plane primitives.
 - Import Wavefront OBJ models (triangulated polygon faces; generated flat normals; 10 MB file / 20,000 triangle limits).
 - Scene object list with selection, rename, duplicate, and delete.
 - Position, rotation (degrees), scale, and base-color properties.
 - Colored X/Y/Z axis gizmos for moving, rotating, and scaling the selected object.
+- Hold Shift while dragging a gizmo to snap movement to 0.25 units, rotation to 15 degrees, or scale to 0.1 increments.
 - Move / Rotate / Scale modes, with G / R / S keyboard shortcuts while the viewport is focused.
 - Scene state saved to the active local project through IndexedDB.
 - Scene JSON import/export using the `.tw3d.json` extension.
@@ -22,6 +23,8 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 |---|---|
 | Orbit the camera | Drag inside the viewport |
 | Zoom | Mouse wheel |
+| Pan camera | Shift + drag, middle mouse drag, or right mouse drag |
+| Snap transforms | Hold Shift while dragging a gizmo |
 | Select an object | Click it in the viewport or Scene list |
 | Add geometry | Cube, Sphere, or Plane in the Scene panel |
 | Edit transforms | Properties panel or colored viewport gizmo |
@@ -51,4 +54,4 @@ The workspace validates imported object types and transform vectors. Scene files
 
 ## Current limitations
 
-This is an early editor foundation. Gizmos currently use basic axis lines; rotation rings, arrowheads, snapping, local-axis orientation, and precision handles are not implemented. There is no mesh editing, additional external model format support beyond OBJ, OBJ material support, textures, shadows, animation, or physics yet. WebGL 2 support is required. Browser and GPU validation are still pending.
+This is an early editor foundation. Gizmos currently use basic axis lines; rotation rings, arrowheads, local-axis orientation, and precision handles are not implemented. Shift snapping is available for axis transforms. There is no mesh editing, additional external model format support beyond OBJ, OBJ material support, textures, shadows, animation, or physics yet. WebGL 2 support is required. Browser and GPU validation are still pending.
