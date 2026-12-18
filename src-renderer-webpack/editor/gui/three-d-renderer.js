@@ -6,7 +6,7 @@ uniform mat4 uModel;
 out vec3 vNormal;
 void main() {
     gl_Position = uViewProjection * uModel * vec4(aPosition, 1.0);
-    vNormal = mat3(uModel) * aNormal;
+    vNormal = transpose(inverse(mat3(uModel))) * aNormal;
 }`;
 
 const fragmentShaderSource = `#version 300 es
