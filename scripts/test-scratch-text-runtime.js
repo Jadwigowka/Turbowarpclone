@@ -188,6 +188,9 @@ for (const [source, line] of invalidPrograms) {
             projectVariables[id] = {id, name, value: 0, isCloud: false};
             return projectVariables[id];
         },
+        lookupVariableByNameAndType(name, type) {
+            return Object.values(projectVariables).find(variable => variable.name === name && variable.type === type);
+        },
         setXY(x, y) {
             this.x = x;
             this.y = y;
@@ -208,6 +211,33 @@ for (const [source, line] of invalidPrograms) {
     ].join('\n')), {target: projectTarget});
     assert.strictEqual(Object.values(projectVariables).length, 1);
     assert.strictEqual(Object.values(projectVariables)[0].value, 12);
+
+    const sharedVariable = Object.values(projectVariables)[0];
+    sharedVariable.value = 21;
+    const readExistingVariable = await runScratchText(parseScratchText(
+        'USTAW ZMIENNĄ odczyt NA wspolnyWynik'
+    ), {target: projectTarget});
+    assert.strictEqual(readExistingVariable.state.variables.odczyt, 21);
+
+    sharedVariable.value = 0;
+    const waitForExternalVariable = runScratchText(parseScratchText(
+        'CZEKAJ AŻ wspolnyWynik >= 3'
+    ), {target: projectTarget});
+    setTimeout(() => {
+        sharedVariable.value = 3;
+    }, 10);
+    const externalVariableResult = await waitForExternalVariable;
+    assert.strictEqual(externalVariableResult.state.variables.wspolnyWynik, 3);
+
+    const externalPositionTarget = {...projectTarget, x: 0};
+    const waitForExternalPosition = runScratchText(parseScratchText('CZEKAJ AŻ X >= 15'), {
+        target: externalPositionTarget
+    });
+    setTimeout(() => {
+        externalPositionTarget.x = 15;
+    }, 10);
+    const externalPositionResult = await waitForExternalPosition;
+    assert.strictEqual(externalPositionResult.state.x, 15);
 
     const cloudTarget = {
         ...projectTarget,
