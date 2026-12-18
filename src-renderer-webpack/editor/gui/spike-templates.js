@@ -10,6 +10,14 @@ const templates = [
 
 const createTemplate = (id, settings) => {
     const {hubType, leftPort, rightPort, sensorPort, leftDirection, rightDirection} = settings;
+    if (!['PrimeHub', 'EssentialHub'].includes(hubType)) throw new Error('Unsupported Pybricks hub type.');
+    if (!ports.includes(leftPort) || !ports.includes(rightPort) || !ports.includes(sensorPort)) {
+        throw new Error('Ports must be selected from A to F.');
+    }
+    if (!['CLOCKWISE', 'COUNTERCLOCKWISE'].includes(leftDirection) ||
+        !['CLOCKWISE', 'COUNTERCLOCKWISE'].includes(rightDirection)) {
+        throw new Error('Invalid motor direction.');
+    }
     const hubImport = 'from pybricks.hubs import ' + hubType;
     const hubInit = 'hub = ' + hubType + '()';
 
