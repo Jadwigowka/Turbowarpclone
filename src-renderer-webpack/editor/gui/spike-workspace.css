@@ -608,3 +608,44 @@ button:disabled {
 .codeHighlight :global(.token.punctuation) {
     color: #b7c0d0;
 }
+
+
+.slotSelect {
+    min-width: 82px;
+    min-height: 30px;
+    padding: 5px 8px;
+    border: 1px solid #3c4652;
+    border-radius: 5px;
+    background: #222a34;
+    color: #dce5ef;
+    font: inherit;
+}
+
+.slotSelect:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.uploadProgress {
+    position: relative;
+    height: 24px;
+    overflow: hidden;
+    border-top: 1px solid #313a46;
+    border-bottom: 1px solid #313a46;
+    background: #1b222b;
+    color: #dbe5f1;
+    font: 11px/24px "SFMono-Regular", Consolas, monospace;
+}
+
+.uploadProgress > div {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: rgba(67, 133, 201, .32);
+    transition: width .12s linear;
+}
+
+.uploadProgress > span {
+    position: relative;
+    display: block;
+    padding: 0 12px;
+}
