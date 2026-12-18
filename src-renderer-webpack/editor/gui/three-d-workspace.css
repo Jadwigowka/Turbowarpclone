@@ -200,6 +200,30 @@
     font-size: 9px;
 }
 
+ .transformModes {
+    display: flex;
+    gap: 3px;
+    margin-right: 5px;
+}
+
+.transformModes button {
+    min-height: 29px;
+    border: 1px solid #444a59;
+    border-radius: 4px;
+    padding: 0 7px;
+    background: #252a34;
+    color: #b8c0ce;
+    font: inherit;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.transformModes button.modeActive {
+    border-color: #7771c9;
+    background: #393653;
+    color: #fff;
+}
+
 .viewportActions {
     display: flex;
     flex-wrap: wrap;
