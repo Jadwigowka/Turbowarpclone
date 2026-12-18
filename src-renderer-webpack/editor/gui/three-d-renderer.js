@@ -257,6 +257,11 @@ export const createSceneRenderer = canvas => {
         for (let point = 0; point < 4; point++) gridNormals.push(0, 1, 0);
     }
     const grid = createMesh(gl, gridPositions, gridNormals, null, gl.LINES);
+    const gizmoAxes = {
+        x: createMesh(gl, [0,0,0, 1,0,0], [0,1,0, 0,1,0], null, gl.LINES),
+        y: createMesh(gl, [0,0,0, 0,1,0], [0,1,0, 0,1,0], null, gl.LINES),
+        z: createMesh(gl, [0,0,0, 0,0,1], [0,1,0, 0,1,0], null, gl.LINES)
+    };
     const axes = {
         x: createMesh(gl, [-10,.002,0, 10,.002,0], [0,1,0, 0,1,0], null, gl.LINES),
         z: createMesh(gl, [0,.002,-10, 0,.002,10], [0,1,0, 0,1,0], null, gl.LINES)
@@ -272,6 +277,10 @@ export const createSceneRenderer = canvas => {
     let lastPointer = null;
     let pointerMoved = false;
     let onSelect = null;
+    let onTransformChange = null;
+    let selectedId = '';
+    let transformMode = 'move';
+    let gizmoDrag = null;
 
     const drawMesh = (mesh, model, color, viewProjection, lighting = true) => {
         gl.bindBuffer(gl.ARRAY_BUFFER, mesh.positionBuffer);
@@ -305,6 +314,7 @@ export const createSceneRenderer = canvas => {
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.useProgram(shader.program);
 
+    const getCameraState = (aspect) => {
         const horizontal = Math.cos(pitch) * distance;
         const eye = [
             target[0] + Math.cos(yaw) * horizontal,
@@ -312,8 +322,69 @@ export const createSceneRenderer = canvas => {
             target[2] + Math.sin(yaw) * horizontal
         ];
         const view = lookAt(eye, target);
-        const projection = perspective(Math.PI / 4, width / height, .1, 100);
-        const viewProjection = multiply(projection, view);
+        const projection = perspective(Math.PI / 4, aspect, .1, 100);
+        return {eye, viewProjection: multiply(projection, view)};
+    };
+
+    const projectPoint = (point, viewProjection, rect) => {
+        const x = point[0], y = point[1], z = point[2];
+        const clipX = viewProjection[0] * x + viewProjection[4] * y + viewProjection[8] * z + viewProjection[12];
+        const clipY = viewProjection[1] * x + viewProjection[5] * y + viewProjection[9] * z + viewProjection[13];
+        const clipW = viewProjection[3] * x + viewProjection[7] * y + viewProjection[11] * z + viewProjection[15];
+        if (clipW <= 0) return null;
+        return [
+            rect.left + (clipX / clipW + 1) * .5 * rect.width,
+            rect.top + (1 - clipY / clipW) * .5 * rect.height
+        ];
+    };
+
+    const axisDefinitions = [
+        {key: 'x', vector: [1, 0, 0], color: [1, .22, .2]},
+        {key: 'y', vector: [0, 1, 0], color: [.25, .9, .35]},
+        {key: 'z', vector: [0, 0, 1], color: [.25, .5, 1]}
+    ];
+
+    const drawTransformGizmo = (viewProjection) => {
+        const selected = objects.find(object => object.id === selectedId);
+        if (!selected) return;
+        const position = selected.position || [0, 0, 0];
+        const size = Math.max(.65, Math.min(2.2, distance * .22));
+        const model = multiply(translation(position[0], position[1], position[2]), scaling(size, size, size));
+        axisDefinitions.forEach(axis => {
+            drawMesh(gizmoAxes[axis.key], model, axis.color, viewProjection, false);
+        });
+    };
+
+    const getAxisAtPointer = (clientX, clientY) => {
+        const selected = objects.find(object => object.id === selectedId);
+        if (!selected) return null;
+        const rect = canvas.getBoundingClientRect();
+        const {viewProjection} = getCameraState(rect.width / rect.height);
+        const origin = projectPoint(selected.position, viewProjection, rect);
+        if (!origin) return null;
+        const size = Math.max(.65, Math.min(2.2, distance * .22));
+        let best = null;
+        axisDefinitions.forEach(axis => {
+            const endpointWorld = [
+                selected.position[0] + axis.vector[0] * size,
+                selected.position[1] + axis.vector[1] * size,
+                selected.position[2] + axis.vector[2] * size
+            ];
+            const endpoint = projectPoint(endpointWorld, viewProjection, rect);
+            if (!endpoint) return;
+            const dx = endpoint[0] - origin[0], dy = endpoint[1] - origin[1];
+            const lengthSquared = dx * dx + dy * dy;
+            if (lengthSquared < 25) return;
+            const t = Math.max(0, Math.min(1, ((clientX - origin[0]) * dx + (clientY - origin[1]) * dy) / lengthSquared));
+            const distanceToAxis = Math.hypot(clientX - origin[0] - t * dx, clientY - origin[1] - t * dy);
+            if (t > .12 && distanceToAxis < 11 && (!best || distanceToAxis < best.distance)) {
+                best = {axis, origin, endpoint, distance: distanceToAxis, dx, dy, lengthSquared};
+            }
+        });
+        return best;
+    };
+
+        const {viewProjection} = getCameraState(width / height);
 
         drawMesh(grid, identity(), [.22, .25, .31], viewProjection, false);
         drawMesh(axes.x, identity(), [.72, .28, .27], viewProjection, false);
@@ -323,6 +394,7 @@ export const createSceneRenderer = canvas => {
             const mesh = meshes[object.type] || meshes.cube;
             drawMesh(mesh, modelMatrix(object), hexToRgb(object.color), viewProjection, true);
         });
+        drawTransformGizmo(viewProjection);
         animationFrame = window.requestAnimationFrame(render);
     };
 
@@ -363,13 +435,60 @@ export const createSceneRenderer = canvas => {
     };
 
     const pointerDown = event => {
+        canvas.focus();
+        const axisHit = transformMode === 'move' || transformMode === 'rotate' || transformMode === 'scale'
+            ? getAxisAtPointer(event.clientX, event.clientY)
+            : null;
+        if (axisHit) {
+            const selected = objects.find(object => object.id === selectedId);
+            gizmoDrag = {
+                id: selected.id,
+                axis: axisHit.axis,
+                startX: event.clientX,
+                startY: event.clientY,
+                startValue: [...selected[transformMode === 'move' ? 'position' : transformMode === 'rotate' ? 'rotation' : 'scale']],
+                screenX: axisHit.dx,
+                screenY: axisHit.dy,
+                screenLengthSquared: axisHit.lengthSquared,
+                mode: transformMode,
+                distance
+            };
+            dragging = true;
+            pointerMoved = true;
+            canvas.setPointerCapture(event.pointerId);
+            return;
+        }
         dragging = true;
         pointerMoved = false;
         lastPointer = [event.clientX, event.clientY];
         canvas.setPointerCapture(event.pointerId);
     };
     const pointerMove = event => {
-        if (!dragging || !lastPointer) return;
+        if (!dragging) return;
+        if (gizmoDrag) {
+            const drag = gizmoDrag;
+            const deltaX = event.clientX - drag.startX;
+            const deltaY = event.clientY - drag.startY;
+            const pixelDelta = (deltaX * drag.screenX + deltaY * drag.screenY) / drag.screenLengthSquared;
+            const axisIndex = drag.axis.key === 'x' ? 0 : drag.axis.key === 'y' ? 1 : 2;
+            const next = [...drag.startValue];
+            if (drag.mode === 'move') {
+                const worldPerPixel = 2 * drag.distance * Math.tan(Math.PI / 8) /
+                    Math.max(1, canvas.getBoundingClientRect().height);
+                const projectedPixelsPerUnit = Math.sqrt(drag.screenLengthSquared) /
+                    Math.max(.65, Math.min(2.2, drag.distance * .22));
+                next[axisIndex] += pixelDelta * worldPerPixel / Math.max(.001, projectedPixelsPerUnit);
+            } else if (drag.mode === 'rotate') {
+                next[axisIndex] += (deltaX - deltaY) * .8;
+            } else {
+                next[axisIndex] = Math.max(.01, next[axisIndex] + pixelDelta * .02);
+            }
+            if (typeof onTransformChange === 'function') {
+                onTransformChange(drag.id, drag.mode === 'move' ? 'position' : drag.mode === 'rotate' ? 'rotation' : 'scale', next);
+            }
+            return;
+        }
+        if (!lastPointer) return;
         const dx = event.clientX - lastPointer[0];
         const dy = event.clientY - lastPointer[1];
         if (Math.abs(dx) + Math.abs(dy) > 3) pointerMoved = true;
@@ -378,7 +497,8 @@ export const createSceneRenderer = canvas => {
         lastPointer = [event.clientX, event.clientY];
     };
     const pointerUp = event => {
-        if (dragging && !pointerMoved) pickObject(event.clientX, event.clientY);
+        if (!gizmoDrag && dragging && !pointerMoved) pickObject(event.clientX, event.clientY);
+        gizmoDrag = null;
         dragging = false;
         lastPointer = null;
     };
@@ -400,6 +520,15 @@ export const createSceneRenderer = canvas => {
         setOnSelect(callback) {
             onSelect = typeof callback === 'function' ? callback : null;
         },
+        setOnTransformChange(callback) {
+            onTransformChange = typeof callback === 'function' ? callback : null;
+        },
+        setSelectedId(id) {
+            selectedId = id || '';
+        },
+        setTransformMode(mode) {
+            if (['move', 'rotate', 'scale'].includes(mode)) transformMode = mode;
+        },
         resetCamera() {
             yaw = Math.PI / 4;
             pitch = .42;
@@ -419,7 +548,7 @@ export const createSceneRenderer = canvas => {
                 gl.deleteBuffer(mesh.normalBuffer);
                 gl.deleteBuffer(mesh.indexBuffer);
             });
-            [grid, axes.x, axes.z].forEach(mesh => {
+            [grid, axes.x, axes.z, gizmoAxes.x, gizmoAxes.y, gizmoAxes.z].forEach(mesh => {
                 gl.deleteBuffer(mesh.positionBuffer);
                 gl.deleteBuffer(mesh.normalBuffer);
             });
