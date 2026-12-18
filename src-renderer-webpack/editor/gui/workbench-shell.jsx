@@ -1,9 +1,10 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import styles from './workbench-shell.css';
 import ScriptEditor from './script-editor.jsx';
 import SpikeWorkspace from './spike-workspace.jsx';
 
 const workspaces = [
+    {id: 'home', label: 'Home', icon: '⌂'},
     {id: '2d', label: '2D', icon: '▧'},
     {id: 'script', label: 'Script', icon: '⌘'},
     {id: 'visual', label: 'Visual', icon: '▦'},
@@ -41,8 +42,37 @@ const workspaceInfo = {
 };
 
 const WorkbenchShell = ({children}) => {
-    const [activeWorkspace, setActiveWorkspace] = useState('2d');
-    const [projectName, setProjectName] = useState('Untitled Project');
+    const [activeWorkspace, setActiveWorkspace] = useState(() => {
+        try {
+            const saved = localStorage.getItem('turbowarp-studio:active-workspace');
+            return workspaces.some(item => item.id === saved) ? saved : 'home';
+        } catch (error) {
+            return 'home';
+        }
+    });
+    const [projectName, setProjectName] = useState(() => {
+        try {
+            return localStorage.getItem('turbowarp-studio:project-name') || 'Untitled Project';
+        } catch (error) {
+            return 'Untitled Project';
+        }
+    });
+
+    useEffect(() => {
+        try {
+            localStorage.setItem('turbowarp-studio:active-workspace', activeWorkspace);
+        } catch (error) {
+            // Workspace selection remains available for this session.
+        }
+    }, [activeWorkspace]);
+
+    useEffect(() => {
+        try {
+            localStorage.setItem('turbowarp-studio:project-name', projectName);
+        } catch (error) {
+            // Project name remains available for this session.
+        }
+    }, [projectName]);
 
     return (
         <div className={styles.workbench}>
@@ -90,6 +120,39 @@ const WorkbenchShell = ({children}) => {
                     </div>
 
                     <section className={styles.content}>
+                        {activeWorkspace === 'home' ? (
+                            <div className={styles.homeDashboard}>
+                                <div className={styles.homeHero}>
+                                    <div className={styles.homeEyebrow}>TURBOWARP STUDIO</div>
+                                    <h1>Co chcesz dzisiaj stworzyć?</h1>
+                                    <p>Wybierz środowisko. Projekty i ostatnio używane narzędzia są zapamiętywane lokalnie.</p>
+                                </div>
+                                <div className={styles.homeCards}>
+                                    <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('2d')}>
+                                        <span className={styles.homeCardIcon}>▧</span>
+                                        <strong>Scratch 2D</strong>
+                                        <span>Uruchom edytor blokowy, scenę i podgląd projektu.</span>
+                                        <em>Otwórz edytor →</em>
+                                    </button>
+                                    <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('script')}>
+                                        <span className={styles.homeCardIcon}>⌘</span>
+                                        <strong>Edytor skryptów</strong>
+                                        <span>Python i Scratch Text, pliki projektu, interpreter i podgląd.</span>
+                                        <em>Otwórz edytor →</em>
+                                    </button>
+                                    <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('spike')}>
+                                        <span className={styles.homeCardIcon}>▣</span>
+                                        <strong>LEGO SPIKE</strong>
+                                        <span>Pybricks, połączenie z Hubem, kompilacja i wysyłanie programu.</span>
+                                        <em>Podłącz Huba →</em>
+                                    </button>
+                                </div>
+                                <div className={styles.homeFooter}>
+                                    <strong>Gotowe do pracy</strong>
+                                    <span>Scratch i edytor skryptów działają lokalnie. LEGO SPIKE wymaga podłączenia kompatybilnego Huba.</span>
+                                </div>
+                            </div>
+                        ) : null}
                         <div className={styles.editorHost} style={{display: activeWorkspace === '2d' ? 'block' : 'none'}}>
                             {children}
                         </div>
