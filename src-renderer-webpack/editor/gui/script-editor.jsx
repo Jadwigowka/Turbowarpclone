@@ -435,15 +435,16 @@ const ScriptEditor = ({projectName, setProjectName}) => {
             runtimeControl.current = null;
             setRuntimeStatus('stopped');
         }
-        return () => {
-            const runningControl = runtimeControl.current;
-            if (runningControl) {
-                runningControl.cancelled = true;
-                if (runningControl.cancelWait) runningControl.cancelWait();
-                runtimeControl.current = null;
-            }
-        };
     }, [activeId, activeFile.content]);
+
+    useEffect(() => () => {
+        const control = runtimeControl.current;
+        if (control) {
+            control.cancelled = true;
+            if (control.cancelWait) control.cancelWait();
+            runtimeControl.current = null;
+        }
+    }, []);
 
     const exportFile = () => {
         const blob = new Blob([activeFile.content], {type: 'text/plain;charset=utf-8'});
