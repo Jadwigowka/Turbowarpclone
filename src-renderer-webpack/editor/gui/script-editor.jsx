@@ -417,7 +417,7 @@ const ScriptEditor = () => {
                             className={`${styles.tab} ${file.id === activeId ? styles.tabActive : ''}`}
                             onClick={() => setActiveId(file.id)}
                         >
-                            <span className={styles.fileType}>{file.language === 'python' ? 'Py' : 'Tw'}</span>
+                            <span className={styles.fileType}>{getFileType(file.language)}</span>
                             {file.name}
                             {dirtyIds.includes(file.id) ? <span className={styles.unsavedDot} /> : null}
                         </button>
