@@ -110,6 +110,7 @@ const ThreeDWorkspace = () => {
             renderer = createSceneRenderer(canvasRef.current);
             rendererRef.current = renderer;
             renderer.setObjects(objects);
+            renderer.setOnSelect(setSelectedId);
             setError('');
         } catch (rendererError) {
             setError(rendererError.message || 'Nie udało się uruchomić renderera 3D.');
