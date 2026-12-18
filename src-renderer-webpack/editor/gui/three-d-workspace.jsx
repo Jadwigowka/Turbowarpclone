@@ -84,8 +84,8 @@ const parseOBJ = source => {
         if (positions.length > 180000) throw new Error('Model OBJ przekracza limit 20 000 trójkątów.');
     };
     lines.forEach(line => {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith('#')) return;
+        const trimmed = line.split('#')[0].trim();
+        if (!trimmed) return;
         const parts = trimmed.split(/\s+/);
         if (parts[0] === 'v') {
             const vertex = parts.slice(1, 4).map(Number);
@@ -108,6 +108,27 @@ const parseOBJ = source => {
         }
     });
     if (!positions.length) throw new Error('Plik OBJ nie zawiera obsługiwanej geometrii.');
+    const minimum = [Infinity, Infinity, Infinity];
+    const maximum = [-Infinity, -Infinity, -Infinity];
+    for (let index = 0; index < positions.length; index += 3) {
+        for (let axis = 0; axis < 3; axis++) {
+            minimum[axis] = Math.min(minimum[axis], positions[index + axis]);
+            maximum[axis] = Math.max(maximum[axis], positions[index + axis]);
+        }
+    }
+    const center = minimum.map((value, axis) => (value + maximum[axis]) * .5);
+    const largestExtent = Math.max(
+        maximum[0] - minimum[0],
+        maximum[1] - minimum[1],
+        maximum[2] - minimum[2],
+        .0001
+    );
+    const fitScale = 1.5 / largestExtent;
+    for (let index = 0; index < positions.length; index += 3) {
+        positions[index] = (positions[index] - center[0]) * fitScale;
+        positions[index + 1] = (positions[index + 1] - center[1]) * fitScale;
+        positions[index + 2] = (positions[index + 2] - center[2]) * fitScale;
+    }
     return {positions, normals};
 };
 
