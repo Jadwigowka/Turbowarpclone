@@ -691,7 +691,7 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                     {search.trim() ? <span>{matchingLines.length} matching lines</span> : null}
                     <span className={styles.statusSpacer} />
                     <span>{isDirty ? 'Unsaved changes' : 'Draft saved'}</span>
-                    <span>{diagnostics.length} warnings</span>
+                    <span>{diagnostics.filter(item => item.severity === 'error').length} errors · {diagnostics.filter(item => item.severity !== 'error').length} warnings</span>
                 </div>
             </div>
 
