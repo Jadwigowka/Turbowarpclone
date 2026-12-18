@@ -1,0 +1,609 @@
+import React, {useEffect, useRef, useState} from 'react';
+import {loadWorkspaceData, saveWorkspaceData, PROJECT_CHANGE_EVENT} from './project-store';
+import {createSceneRenderer} from './three-d-renderer';
+import styles from './three-d-workspace.css';
+
+const createDefaultScene = () => [{
+    id: 'cube-default',
+    name: 'Cube',
+    type: 'cube',
+    position: [0, .5, 0],
+    rotation: [0, 0, 0],
+    scale: [1, 1, 1],
+    color: '#7777dd'
+}];
+
+const createId = () => window.crypto && window.crypto.randomUUID
+    ? window.crypto.randomUUID()
+    : Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+const readVector = (value, fallback, minimum = -Infinity) => Array.isArray(value) && value.length === 3
+    ? value.map((item, index) => {
+        const number = Number(item);
+        return Number.isFinite(number) ? Math.max(minimum, number) : fallback[index];
+    })
+    : fallback;
+
+const normalizeScene = objects => {
+    const usedIds = new Set();
+    return objects.filter(object => {
+        if (!object) return false;
+        if (['cube', 'sphere', 'plane'].includes(object.type)) return true;
+        if (object.type !== 'mesh' || !object.meshData) return false;
+        const {positions, normals} = object.meshData;
+        return Array.isArray(positions) && Array.isArray(normals) &&
+            positions.length >= 9 && positions.length <= 180000 &&
+            positions.length % 9 === 0 && normals.length === positions.length &&
+            positions.every(Number.isFinite) && normals.every(Number.isFinite);
+    }).slice(0, 500).map(object => {
+        let id = typeof object.id === 'string' && object.id ? object.id : createId();
+        if (usedIds.has(id)) id = createId();
+        usedIds.add(id);
+        return {
+            id,
+            name: String(object.name || object.type || 'Object').slice(0, 60),
+            type: object.type,
+            position: readVector(object.position, [0, .5, 0]),
+            rotation: readVector(object.rotation, [0, 0, 0]),
+            scale: readVector(object.scale, [1, 1, 1], .01),
+            color: /^#[0-9a-f]{6}$/i.test(object.color || '') ? object.color : '#7777dd',
+            ...(object.type === 'mesh' ? {
+                meshData: {
+                    positions: object.meshData.positions.map(Number),
+                    normals: object.meshData.normals.map(Number)
+                }
+            } : {})
+        };
+    });
+};
+
+const parseOBJ = source => {
+    const vertices = [];
+    const positions = [];
+    const normals = [];
+    const lines = source.split(/\r?\n/);
+    const resolveIndex = (index, length) => {
+        const value = Number(index);
+        if (!Number.isInteger(value) || value === 0) return -1;
+        return value > 0 ? value - 1 : length + value;
+    };
+    const addTriangle = (a, b, c) => {
+        const edgeA = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const edgeB = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        const normal = [
+            edgeA[1] * edgeB[2] - edgeA[2] * edgeB[1],
+            edgeA[2] * edgeB[0] - edgeA[0] * edgeB[2],
+            edgeA[0] * edgeB[1] - edgeA[1] * edgeB[0]
+        ];
+        const length = Math.hypot(...normal) || 1;
+        const unitNormal = normal.map(value => value / length);
+        [a, b, c].forEach(vertex => {
+            positions.push(...vertex);
+            normals.push(...unitNormal);
+        });
+        if (positions.length > 180000) throw new Error('Model OBJ przekracza limit 20 000 trójkątów.');
+    };
+    lines.forEach(line => {
+        const trimmed = line.split('#')[0].trim();
+        if (!trimmed) return;
+        const parts = trimmed.split(/\s+/);
+        if (parts[0] === 'v') {
+            const vertex = parts.slice(1, 4).map(Number);
+            if (vertex.length !== 3 || !vertex.every(Number.isFinite)) {
+                throw new Error('Plik OBJ zawiera nieprawidłowy wierzchołek.');
+            }
+            vertices.push(vertex);
+        } else if (parts[0] === 'f') {
+            if (parts.length < 4) return;
+            const face = parts.slice(1).map(token => {
+                const index = resolveIndex(token.split('/')[0], vertices.length);
+                if (index < 0 || index >= vertices.length) {
+                    throw new Error('Plik OBJ zawiera nieprawidłowy indeks ściany.');
+                }
+                return vertices[index];
+            });
+            for (let index = 1; index < face.length - 1; index++) {
+                addTriangle(face[0], face[index], face[index + 1]);
+            }
+        }
+    });
+    if (!positions.length) throw new Error('Plik OBJ nie zawiera obsługiwanej geometrii.');
+    const minimum = [Infinity, Infinity, Infinity];
+    const maximum = [-Infinity, -Infinity, -Infinity];
+    for (let index = 0; index < positions.length; index += 3) {
+        for (let axis = 0; axis < 3; axis++) {
+            minimum[axis] = Math.min(minimum[axis], positions[index + axis]);
+            maximum[axis] = Math.max(maximum[axis], positions[index + axis]);
+        }
+    }
+    const center = minimum.map((value, axis) => (value + maximum[axis]) * .5);
+    const largestExtent = Math.max(
+        maximum[0] - minimum[0],
+        maximum[1] - minimum[1],
+        maximum[2] - minimum[2],
+        .0001
+    );
+    const fitScale = 1.5 / largestExtent;
+    for (let index = 0; index < positions.length; index += 3) {
+        positions[index] = (positions[index] - center[0]) * fitScale;
+        positions[index + 1] = (positions[index + 1] - center[1]) * fitScale;
+        positions[index + 2] = (positions[index + 2] - center[2]) * fitScale;
+    }
+    return {positions, normals};
+};
+
+
+const parseGLB = buffer => {
+    const view = new DataView(buffer);
+    if (buffer.byteLength < 20 || view.getUint32(0, true) !== 0x46546c67) {
+        throw new Error('Nieprawidłowy plik GLB.');
+    }
+    if (view.getUint32(4, true) !== 2 || view.getUint32(8, true) !== buffer.byteLength) {
+        throw new Error('Obsługiwany jest wyłącznie poprawny format GLB 2.0.');
+    }
+    let json = null;
+    let binaryChunk = null;
+    let offset = 12;
+    while (offset + 8 <= buffer.byteLength) {
+        const length = view.getUint32(offset, true);
+        const type = view.getUint32(offset + 4, true);
+        const start = offset + 8;
+        const end = start + length;
+        if (end > buffer.byteLength) throw new Error('Plik GLB ma uszkodzoną strukturę chunków.');
+        if (type === 0x4e4f534a) {
+            json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, start, length)).trim());
+        } else if (type === 0x004e4942) {
+            binaryChunk = new DataView(buffer, start, length);
+        }
+        offset = end;
+    }
+    if (!json || !binaryChunk || !json.meshes || !json.bufferViews || !json.accessors) {
+        throw new Error('GLB nie zawiera obsługiwanej geometrii osadzonej w pliku.');
+    }
+    if (json.buffers?.[0]?.uri) throw new Error('GLB z zewnętrznymi plikami binarnymi nie jest obsługiwany.');
+    const readAccessor = (accessorIndex, expectedType, allowedTypes) => {
+        const accessor = json.accessors[accessorIndex];
+        if (!accessor || accessor.type !== expectedType || !allowedTypes.includes(accessor.componentType)) {
+            throw new Error('GLB zawiera nieobsługiwany typ atrybutu.');
+        }
+        const bufferView = json.bufferViews[accessor.bufferView];
+        if (!bufferView || (bufferView.buffer || 0) !== 0) {
+            throw new Error('GLB odwołuje się do nieobsługiwanego bufora.');
+        }
+        const componentBytes = accessor.componentType === 5126 ? 4 :
+            accessor.componentType === 5125 ? 4 : accessor.componentType === 5123 ? 2 : 1;
+        const components = expectedType === 'VEC3' ? 3 : 1;
+        const stride = bufferView.byteStride || componentBytes * components;
+        const start = (bufferView.byteOffset || 0) + (accessor.byteOffset || 0);
+        const end = start + Math.max(0, accessor.count - 1) * stride + componentBytes * components;
+        if (!Number.isInteger(accessor.count) || accessor.count < 1 || end > binaryChunk.byteLength ||
+            stride < componentBytes * components) {
+            throw new Error('GLB zawiera nieprawidłowy zakres danych.');
+        }
+        const values = [];
+        for (let index = 0; index < accessor.count; index++) {
+            const item = [];
+            for (let component = 0; component < components; component++) {
+                const address = start + index * stride + component * componentBytes;
+                let value;
+                if (accessor.componentType === 5126) value = binaryChunk.getFloat32(address, true);
+                else if (accessor.componentType === 5125) value = binaryChunk.getUint32(address, true);
+                else if (accessor.componentType === 5123) value = binaryChunk.getUint16(address, true);
+                else value = binaryChunk.getUint8(address);
+                item.push(value);
+            }
+            values.push(components === 1 ? item[0] : item);
+        }
+        return values;
+    };
+    const positions = [];
+    const normals = [];
+    json.meshes.forEach(mesh => (mesh.primitives || []).forEach(primitive => {
+        if (primitive.mode !== undefined && primitive.mode !== 4) return;
+        if (primitive.extensions || primitive.targets) {
+            throw new Error('GLB z rozszerzeniami geometrii lub morph targetami nie jest obsługiwany.');
+        }
+        const positionAccessor = json.accessors[primitive.attributes?.POSITION];
+        if (!positionAccessor || positionAccessor.type !== 'VEC3' || positionAccessor.componentType !== 5126) {
+            throw new Error('GLB musi zawierać pozycje wierzchołków jako float32 VEC3.');
+        }
+        const vertices = readAccessor(primitive.attributes.POSITION, 'VEC3', [5126]);
+        const vertexNormals = primitive.attributes.NORMAL === undefined
+            ? null
+            : readAccessor(primitive.attributes.NORMAL, 'VEC3', [5126]);
+        if (vertexNormals && vertexNormals.length !== vertices.length) {
+            throw new Error('GLB zawiera niezgodną liczbę normalnych.');
+        }
+        const indices = primitive.indices === undefined
+            ? vertices.map((_, index) => index)
+            : readAccessor(primitive.indices, 'SCALAR', [5121, 5123, 5125]);
+        if (indices.length % 3 !== 0) throw new Error('GLB zawiera niepełne trójkąty.');
+        for (let index = 0; index < indices.length; index += 3) {
+            const triangle = indices.slice(index, index + 3);
+            if (triangle.some(vertex => !Number.isInteger(vertex) || vertex < 0 || vertex >= vertices.length)) {
+                throw new Error('GLB zawiera nieprawidłowy indeks wierzchołka.');
+            }
+            const a = vertices[triangle[0]], b = vertices[triangle[1]], c = vertices[triangle[2]];
+            const edgeA = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+            const edgeB = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+            const faceNormal = [
+                edgeA[1] * edgeB[2] - edgeA[2] * edgeB[1],
+                edgeA[2] * edgeB[0] - edgeA[0] * edgeB[2],
+                edgeA[0] * edgeB[1] - edgeA[1] * edgeB[0]
+            ];
+            const normalLength = Math.hypot(...faceNormal) || 1;
+            const flatNormal = faceNormal.map(value => value / normalLength);
+            triangle.forEach(vertexIndex => {
+                const vertex = vertices[vertexIndex];
+                if (!vertex.every(Number.isFinite)) throw new Error('GLB zawiera nieprawidłowe współrzędne.');
+                positions.push(...vertex);
+                const normal = vertexNormals ? vertexNormals[vertexIndex] : flatNormal;
+                if (!normal.every(Number.isFinite)) throw new Error('GLB zawiera nieprawidłowe normalne.');
+                const length = Math.hypot(...normal) || 1;
+                normals.push(...normal.map(value => value / length));
+            });
+            if (positions.length > 180000) throw new Error('Model GLB przekracza limit 20 000 trójkątów.');
+        }
+    }));
+    if (!positions.length) throw new Error('GLB nie zawiera obsługiwanych trójkątów.');
+    const minimum = [Infinity, Infinity, Infinity];
+    const maximum = [-Infinity, -Infinity, -Infinity];
+    for (let index = 0; index < positions.length; index += 3) {
+        for (let axis = 0; axis < 3; axis++) {
+            minimum[axis] = Math.min(minimum[axis], positions[index + axis]);
+            maximum[axis] = Math.max(maximum[axis], positions[index + axis]);
+        }
+    }
+    const center = minimum.map((value, axis) => (value + maximum[axis]) * .5);
+    const largestExtent = Math.max(maximum[0] - minimum[0], maximum[1] - minimum[1], maximum[2] - minimum[2], .0001);
+    const fitScale = 1.5 / largestExtent;
+    for (let index = 0; index < positions.length; index += 3) {
+        positions[index] = (positions[index] - center[0]) * fitScale;
+        positions[index + 1] = (positions[index + 1] - center[1]) * fitScale;
+        positions[index + 2] = (positions[index + 2] - center[2]) * fitScale;
+    }
+    return {positions, normals};
+};
+
+const ThreeDWorkspace = () => {
+    const canvasRef = useRef(null);
+    const rendererRef = useRef(null);
+    const importRef = useRef(null);
+    const [objects, setObjects] = useState(createDefaultScene);
+    const [selectedId, setSelectedId] = useState('cube-default');
+    const [projectHydrated, setProjectHydrated] = useState(false);
+    const hydratedOnce = useRef(false);
+    const [error, setError] = useState('');
+    const [sceneName, setSceneName] = useState('Scene');
+    const [transformMode, setTransformMode] = useState('move');
+    const [axisSpace, setAxisSpace] = useState('global');
+
+    const selectedObject = objects.find(object => object.id === selectedId) || null;
+
+    useEffect(() => {
+        let cancelled = false;
+        let loadVersion = 0;
+        const hydrate = async () => {
+            const version = ++loadVersion;
+            setProjectHydrated(false);
+            try {
+                const saved = await loadWorkspaceData('3d');
+                if (cancelled || version !== loadVersion) return;
+                if (saved && Array.isArray(saved.objects)) {
+                    const normalized = normalizeScene(saved.objects);
+                    setObjects(normalized);
+                    setSelectedId(normalized.some(object => object.id === saved.selectedId)
+                        ? saved.selectedId
+                        : (normalized[0] ? normalized[0].id : ''));
+                    setSceneName(String(saved.sceneName || 'Scene'));
+                } else if (hydratedOnce.current) {
+                    setObjects(createDefaultScene());
+                    setSelectedId('cube-default');
+                    setSceneName('Scene');
+                }
+                hydratedOnce.current = true;
+            } catch (loadError) {
+                if (!cancelled) setError('Nie można wczytać sceny: ' + loadError.message);
+            } finally {
+                if (!cancelled && version === loadVersion) setProjectHydrated(true);
+            }
+        };
+        hydrate();
+        const handleProjectChange = () => hydrate();
+        window.addEventListener(PROJECT_CHANGE_EVENT, handleProjectChange);
+        return () => {
+            cancelled = true;
+            window.removeEventListener(PROJECT_CHANGE_EVENT, handleProjectChange);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!projectHydrated) return undefined;
+        const timeout = window.setTimeout(() => {
+            saveWorkspaceData('3d', {sceneName, objects, selectedId}).catch(saveError => {
+                setError('Nie można zapisać sceny: ' + saveError.message);
+            });
+        }, 250);
+        return () => window.clearTimeout(timeout);
+    }, [objects, selectedId, sceneName, projectHydrated]);
+
+    useEffect(() => {
+        let renderer;
+        try {
+            renderer = createSceneRenderer(canvasRef.current);
+            rendererRef.current = renderer;
+            renderer.setObjects(objects);
+            renderer.setOnSelect(setSelectedId);
+            renderer.setOnTransformChange((id, property, vector) => {
+                setObjects(current => current.map(object => object.id === id ? {...object, [property]: vector} : object));
+            });
+            renderer.setSelectedId(selectedId);
+            setError('');
+        } catch (rendererError) {
+            setError(rendererError.message || 'Nie udało się uruchomić renderera 3D.');
+        }
+        return () => {
+            if (renderer) renderer.dispose();
+            rendererRef.current = null;
+        };
+    }, []);
+
+    useEffect(() => {
+        if (rendererRef.current) rendererRef.current.setObjects(objects);
+    }, [objects]);
+
+    useEffect(() => {
+        if (rendererRef.current) rendererRef.current.setSelectedId(selectedId);
+    }, [selectedId]);
+
+    const addObject = type => {
+        const labels = {cube: 'Cube', sphere: 'Sphere', plane: 'Plane'};
+        const object = {
+            id: createId(),
+            name: labels[type] || 'Object',
+            type,
+            position: [objects.length * .35, type === 'plane' ? .01 : .5, 0],
+            rotation: [0, 0, 0],
+            scale: type === 'plane' ? [2, 1, 2] : [1, 1, 1],
+            color: type === 'sphere' ? '#54b8a8' : type === 'plane' ? '#9a9eaa' : '#7777dd'
+        };
+        setObjects(current => [...current, object]);
+        setSelectedId(object.id);
+    };
+
+    const updateSelected = (property, axis, value) => {
+        const numericValue = Number(value);
+        if (!Number.isFinite(numericValue)) return;
+        setObjects(current => current.map(object => {
+            if (object.id !== selectedId) return object;
+            if (property === 'name' || property === 'color') return {...object, [property]: value};
+            const next = [...object[property]];
+            next[axis] = property === 'scale' ? Math.max(.01, numericValue) : numericValue;
+            return {...object, [property]: next};
+        }));
+    };
+
+    const duplicateSelected = () => {
+        if (!selectedObject) return;
+        const copy = {
+            ...selectedObject,
+            id: createId(),
+            name: selectedObject.name + ' Copy',
+            position: [selectedObject.position[0] + .75, selectedObject.position[1], selectedObject.position[2] + .5]
+        };
+        setObjects(current => [...current, copy]);
+        setSelectedId(copy.id);
+    };
+
+    const deleteSelected = () => {
+        if (!selectedObject) return;
+        const remaining = objects.filter(object => object.id !== selectedId);
+        setObjects(remaining);
+        setSelectedId(remaining[0] ? remaining[0].id : '');
+    };
+
+    const exportScene = () => {
+        const blob = new Blob([JSON.stringify({version: 1, sceneName, objects}, null, 2)], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = (sceneName.replace(/[^a-z0-9_-]+/gi, '-') || 'scene') + '.tw3d.json';
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    const importScene = async event => {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+        try {
+            if (file.size > 10 * 1024 * 1024) throw new Error('Plik przekracza limit 10 MB.');
+            if (file.name.toLowerCase().endsWith('.obj') || file.name.toLowerCase().endsWith('.glb')) {
+                const isGLB = file.name.toLowerCase().endsWith('.glb');
+                const meshData = isGLB ? parseGLB(await file.arrayBuffer()) : parseOBJ(await file.text());
+                const importedObject = {
+                    id: createId(),
+                    name: file.name.replace(/\.(obj|glb)$/i, '').slice(0, 60) || (isGLB ? 'GLB Model' : 'OBJ Model'),
+                    type: 'mesh',
+                    position: [0, .5, 0],
+                    rotation: [0, 0, 0],
+                    scale: [1, 1, 1],
+                    color: '#a8a8b8',
+                    meshData
+                };
+                setObjects(current => [...current, importedObject]);
+                setSelectedId(importedObject.id);
+                setError('');
+                return;
+            }
+            const parsed = JSON.parse(await file.text());
+            if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.objects)) {
+                throw new Error('Nieobsługiwany format sceny 3D.');
+            }
+            const imported = normalizeScene(parsed.objects);
+            setObjects(imported);
+            setSelectedId(imported[0] ? imported[0].id : '');
+            setSceneName(String(parsed.sceneName || 'Imported Scene').slice(0, 60));
+            setError('');
+        } catch (importError) {
+            setError('Nie udało się zaimportować sceny: ' + importError.message);
+        }
+    };
+
+    return (
+        <div className={styles.workspace3d}>
+            <aside className={styles.scenePanel}>
+                <div className={styles.panelHeading}>SCENE</div>
+                <label className={styles.sceneNameLabel}>
+                    Scene name
+                    <input value={sceneName} maxLength={60} onChange={event => setSceneName(event.target.value)} />
+                </label>
+                <div className={styles.panelHeading}>ADD OBJECT</div>
+                <div className={styles.addButtons}>
+                    <button type="button" onClick={() => addObject('cube')}>+ Cube</button>
+                    <button type="button" onClick={() => addObject('sphere')}>+ Sphere</button>
+                    <button type="button" onClick={() => addObject('plane')}>+ Plane</button>
+                </div>
+                <div className={styles.panelHeading}>OBJECTS <span>{objects.length}</span></div>
+                <div className={styles.objectList}>
+                    {objects.map(object => (
+                        <button
+                            key={object.id}
+                            type="button"
+                            className={object.id === selectedId ? styles.objectSelected : styles.objectItem}
+                            onClick={() => setSelectedId(object.id)}
+                        >
+                            <span className={styles.objectGlyph}>{object.type === 'sphere' ? '●' : object.type === 'plane' ? '▱' : object.type === 'mesh' ? '△' : '■'}</span>
+                            <span>{object.name}</span>
+                        </button>
+                    ))}
+                    {!objects.length ? <div className={styles.emptyObjects}>Scene is empty.</div> : null}
+                </div>
+                <div className={styles.sceneActions}>
+                    <button type="button" onClick={duplicateSelected} disabled={!selectedObject}>Duplicate</button>
+                    <button type="button" onClick={deleteSelected} disabled={!selectedObject}>Delete</button>
+                </div>
+                <div className={styles.panelFootnote}>Scene data is saved in the current project.</div>
+            </aside>
+
+            <section className={styles.viewportColumn}>
+                <div className={styles.viewportToolbar}>
+                    <div><strong>3D VIEWPORT</strong><span>WebGL 2 · Perspective</span></div>
+                    <div className={styles.viewportActions}>
+                        <div className={styles.transformModes} role="group" aria-label="Transform mode">
+                            {['move', 'rotate', 'scale'].map(mode => (
+                                <button
+                                    key={mode}
+                                    type="button"
+                                    className={transformMode === mode ? styles.modeActive : ''}
+                                    aria-pressed={transformMode === mode}
+                                    onClick={() => {
+                                        setTransformMode(mode);
+                                        if (rendererRef.current) rendererRef.current.setTransformMode(mode);
+                                    }}
+                                >{mode === 'move' ? 'Move (G)' : mode === 'rotate' ? 'Rotate (R)' : 'Scale (S)'}</button>
+                            ))}
+                        </div>
+                        <div className={styles.transformModes} role="group" aria-label="Camera view">
+                            {[
+                                ['front', 'Front'],
+                                ['right', 'Right'],
+                                ['top', 'Top'],
+                                ['perspective', '3D']
+                            ].map(([view, label]) => (
+                                <button
+                                    key={view}
+                                    type="button"
+                                    onClick={() => rendererRef.current && rendererRef.current.setCameraView(view)}
+                                >{label}</button>
+                            ))}
+                        </div>
+                        <div className={styles.transformModes} role="group" aria-label="Transform axis space">
+                            {['global', 'local'].map(space => (
+                                <button
+                                    key={space}
+                                    type="button"
+                                    className={axisSpace === space ? styles.modeActive : ''}
+                                    aria-pressed={axisSpace === space}
+                                    onClick={() => {
+                                        setAxisSpace(space);
+                                        if (rendererRef.current) rendererRef.current.setAxisSpace(space);
+                                    }}
+                                >{space === 'global' ? 'Global' : 'Local'}</button>
+                            ))}
+                        </div>
+                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
+                        <button type="button" onClick={exportScene}>Export scene</button>
+                        <button type="button" onClick={() => importRef.current && importRef.current.click()}>Import scene</button>
+                        <input ref={importRef} type="file" accept=".obj,.glb,.json,.tw3d.json,model/obj,model/gltf-binary,application/json" onChange={importScene} />
+                    </div>
+                </div>
+                <div className={styles.viewport}>
+                    <canvas
+                        ref={canvasRef}
+                        tabIndex={0}
+                        aria-label="Interactive 3D scene viewport. Drag colored axis handles to transform the selected object."
+                        onKeyDown={event => {
+                            const modes = {g: 'move', r: 'rotate', s: 'scale'};
+                            const mode = modes[event.key.toLowerCase()];
+                            if (mode) {
+                                event.preventDefault();
+                                setTransformMode(mode);
+                                if (rendererRef.current) rendererRef.current.setTransformMode(mode);
+                            } else if (event.key === 'Escape') {
+                                setTransformMode('move');
+                                if (rendererRef.current) rendererRef.current.setTransformMode('move');
+                            }
+                        }}
+                    />
+                    <div className={styles.viewportHint}>Drag to orbit · Shift/right/middle-drag to pan · Scroll to zoom · Shift + gizmo drag to snap</div>
+                    {error ? <div className={styles.viewportError}>{error}</div> : null}
+                </div>
+                <div className={styles.viewportStatus}>
+                    <span>{objects.length} object{objects.length === 1 ? '' : 's'}</span>
+                    <span>Grid: 1 unit</span>
+                    <span>Camera: orbit</span>
+                </div>
+            </section>
+
+            <aside className={styles.propertiesPanel}>
+                <div className={styles.panelHeading}>PROPERTIES</div>
+                {!selectedObject ? (
+                    <div className={styles.emptyProperties}>Select an object or add a new primitive.</div>
+                ) : (
+                    <>
+                        <label className={styles.propertyLabel}>Name
+                            <input value={selectedObject.name} onChange={event => updateSelected('name', 0, event.target.value)} />
+                        </label>
+                        <label className={styles.propertyLabel}>Type
+                            <input value={selectedObject.type} readOnly />
+                        </label>
+                        <label className={styles.propertyLabel}>Color
+                            <input className={styles.colorInput} type="color" value={selectedObject.color} onChange={event => updateSelected('color', 0, event.target.value)} />
+                        </label>
+                        {['position', 'rotation', 'scale'].map(property => (
+                            <div className={styles.transformGroup} key={property}>
+                                <div className={styles.transformHeading}>{property}</div>
+                                <div className={styles.axisInputs}>
+                                    {['X', 'Y', 'Z'].map((axis, index) => (
+                                        <label key={axis}><span>{axis}</span>
+                                            <input
+                                                type="number"
+                                                step={property === 'rotation' ? 5 : .1}
+                                                value={Number(selectedObject[property][index].toFixed(2))}
+                                                onChange={event => updateSelected(property, index, event.target.value)}
+                                            />
+                                        </label>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </>
+                )}
+                <div className={styles.propertiesFootnote}>Transforms are measured in scene units. Rotation values are degrees.</div>
+            </aside>
+        </div>
+    );
+};
+
+export default ThreeDWorkspace;

@@ -1,0 +1,380 @@
+.workspace3d {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    grid-template-columns: 210px minmax(0, 1fr) 250px;
+    background: #17191f;
+    color: #e7eaf0;
+    font-size: 11px;
+}
+
+.scenePanel,
+.propertiesPanel {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 12px;
+    overflow: auto;
+    background: #20232b;
+}
+
+.scenePanel {
+    border-right: 1px solid #303540;
+}
+
+.propertiesPanel {
+    border-left: 1px solid #303540;
+}
+
+.panelHeading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #929aaa;
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: .13em;
+}
+
+.panelHeading span {
+    color: #777f90;
+    font-variant-numeric: tabular-nums;
+}
+
+.sceneNameLabel,
+.propertyLabel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: #aab2c0;
+    font-size: 10px;
+}
+
+.sceneNameLabel input,
+.propertyLabel input,
+.axisInputs input {
+    width: 100%;
+    min-width: 0;
+    height: 29px;
+    border: 1px solid #3a414e;
+    border-radius: 4px;
+    padding: 0 7px;
+    background: #171a21;
+    color: #e8ebf2;
+    font: inherit;
+    font-size: 10px;
+}
+
+.addButtons {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.addButtons button,
+.sceneActions button,
+.viewportActions button {
+    min-height: 29px;
+    border: 1px solid #444a59;
+    border-radius: 4px;
+    padding: 0 7px;
+    background: #2a2f3a;
+    color: #dce1ea;
+    font: inherit;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.addButtons button:hover,
+.sceneActions button:hover,
+.viewportActions button:hover {
+    border-color: #7771c9;
+    background: #35354f;
+}
+
+.objectList {
+    display: flex;
+    min-height: 70px;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.objectItem,
+.objectSelected {
+    display: flex;
+    width: 100%;
+    min-height: 30px;
+    align-items: center;
+    gap: 9px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 0 8px;
+    background: transparent;
+    color: #b7bfcc;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.objectItem:hover {
+    background: #292e39;
+}
+
+.objectSelected {
+    border-color: #4a4b7a;
+    background: #33334d;
+    color: #fff;
+}
+
+.objectGlyph {
+    width: 15px;
+    color: #a6a0ff;
+    text-align: center;
+}
+
+.emptyObjects,
+.emptyProperties {
+    padding: 12px 4px;
+    color: #788292;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.sceneActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.sceneActions button:disabled {
+    cursor: not-allowed;
+    opacity: .4;
+}
+
+.panelFootnote,
+.propertiesFootnote {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid #343a46;
+    color: #778191;
+    font-size: 9px;
+    line-height: 1.6;
+}
+
+.viewportColumn {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+}
+
+.viewportToolbar {
+    display: flex;
+    min-height: 43px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 12px;
+    border-bottom: 1px solid #303540;
+    background: #1d2027;
+}
+
+.viewportToolbar > div:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    white-space: nowrap;
+}
+
+.viewportToolbar strong {
+    color: #dfe3eb;
+    font-size: 9px;
+    letter-spacing: .1em;
+}
+
+.viewportToolbar span {
+    color: #7f8999;
+    font-size: 9px;
+}
+
+ .transformModes {
+    display: flex;
+    gap: 3px;
+    margin-right: 5px;
+}
+
+.transformModes button {
+    min-height: 29px;
+    border: 1px solid #444a59;
+    border-radius: 4px;
+    padding: 0 7px;
+    background: #252a34;
+    color: #b8c0ce;
+    font: inherit;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.transformModes button.modeActive {
+    border-color: #7771c9;
+    background: #393653;
+    color: #fff;
+}
+
+.viewportActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 5px;
+}
+
+.viewportActions input {
+    display: none;
+}
+
+.viewport {
+    position: relative;
+    flex: 1;
+    min-height: 180px;
+    overflow: hidden;
+    background: #13161c;
+}
+
+.viewport canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+}
+
+.viewport canvas:active {
+    cursor: grabbing;
+}
+
+.viewportHint {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    padding: 6px 8px;
+    border: 1px solid #343a46;
+    border-radius: 4px;
+    background: rgba(25, 28, 35, .86);
+    color: #9ba4b3;
+    font-size: 9px;
+    pointer-events: none;
+}
+
+.viewportError {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    max-width: min(440px, calc(100% - 24px));
+    border: 1px solid #704747;
+    border-radius: 4px;
+    padding: 9px 11px;
+    background: rgba(56, 38, 41, .96);
+    color: #f2b8b8;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.viewportStatus {
+    display: flex;
+    min-height: 27px;
+    align-items: center;
+    gap: 18px;
+    padding: 0 12px;
+    border-top: 1px solid #303540;
+    background: #1d2027;
+    color: #7f8999;
+    font-size: 9px;
+}
+
+.propertyLabel {
+    margin-bottom: 2px;
+}
+
+.colorInput {
+    height: 32px !important;
+    padding: 3px !important;
+    cursor: pointer;
+}
+
+.transformGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.transformHeading {
+    color: #aab2c0;
+    font-size: 10px;
+    text-transform: capitalize;
+}
+
+.axisInputs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.axisInputs label {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+    color: #7f8999;
+    font-size: 9px;
+}
+
+.axisInputs input {
+    padding: 0 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1050px) {
+    .workspace3d {
+        grid-template-columns: 170px minmax(0, 1fr) 210px;
+    }
+
+    .viewportToolbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .viewportActions {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 760px) {
+    .workspace3d {
+        grid-template-columns: 125px minmax(0, 1fr);
+    }
+
+    .propertiesPanel {
+        display: none;
+    }
+
+    .scenePanel {
+        padding: 10px 7px;
+    }
+
+    .addButtons {
+        grid-template-columns: 1fr;
+    }
+
+    .viewportToolbar {
+        padding: 7px;
+    }
+
+    .viewportActions button {
+        min-height: 25px;
+        padding: 0 5px;
+        font-size: 9px;
+    }
+}

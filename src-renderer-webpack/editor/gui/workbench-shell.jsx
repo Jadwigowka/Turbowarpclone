@@ -3,6 +3,7 @@ import styles from './workbench-shell.css';
 import ScriptEditor from './script-editor.jsx';
 import SpikeWorkspace from './spike-workspace.jsx';
 import AssetsWorkspace from './assets-workspace.jsx';
+import ThreeDWorkspace from './three-d-workspace.jsx';
 import {createProject, exportActiveProject, getActiveProject, importProject, renameActiveProject, PROJECT_CHANGE_EVENT} from './project-store';
 
 const workspaces = [
@@ -225,6 +226,12 @@ const WorkbenchShell = ({children}) => {
                                         <span>Pybricks, połączenie z Hubem, kompilacja i wysyłanie programu.</span>
                                         <em>Podłącz Huba →</em>
                                     </button>
+                                    <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('3d')}>
+                                        <span className={styles.homeCardIcon}>◇</span>
+                                        <strong>Edytor 3D</strong>
+                                        <span>Twórz sceny, dodawaj bryły i edytuj ich pozycję, obrót oraz skalę.</span>
+                                        <em>Otwórz scenę →</em>
+                                    </button>
                                 </div>
                                 <div className={styles.homeFooter}>
                                     <strong>Gotowe do pracy</strong>
@@ -238,7 +245,8 @@ const WorkbenchShell = ({children}) => {
                         {activeWorkspace === 'script' ? <ScriptEditor projectName={projectName} setProjectName={setProjectName} /> : null}
                         {activeWorkspace === 'spike' ? <SpikeWorkspace /> : null}
                         {activeWorkspace === 'assets' ? <AssetsWorkspace /> : null}
-                        {activeWorkspace !== 'home' && activeWorkspace !== '2d' && activeWorkspace !== 'script' && activeWorkspace !== 'spike' && activeWorkspace !== 'assets' && (
+                        {activeWorkspace === '3d' ? <ThreeDWorkspace /> : null}
+                        {activeWorkspace !== 'home' && activeWorkspace !== '2d' && activeWorkspace !== 'script' && activeWorkspace !== 'spike' && activeWorkspace !== 'assets' && activeWorkspace !== '3d' && (
                             <div className={styles.comingSoon}>
                                 <div className={styles.comingSoonIcon}>
                                     {workspaces.find(item => item.id === activeWorkspace).icon}

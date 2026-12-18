@@ -45,9 +45,17 @@ The workbench now has a shared local project record. Use the top bar to create a
 
 **Current scope:** Scratch 2D's native project data and the Assets library are not yet embedded in the exported project file. The Assets library remains a separate local collection. Project files are local to the current application profile unless exported manually. Do not treat this as cloud sync or collaboration.
 
-## 3D status
+## 3D editor
 
-A 3D renderer, scene editor, camera controls, model import (OBJ/glTF), materials, lighting, and 3D animation are not implemented yet. The current Scratch stage is 2D. A dedicated 3D workspace is a future module.
+The first 3D editor foundation is now in development. It uses a native WebGL 2 renderer and currently provides:
+- Perspective viewport, orbit camera, zoom, Front / Right / Top / 3D camera presets, ground grid, and XYZ axes.
+- Cube, sphere, and plane primitives.
+- Wavefront OBJ import with polygon triangulation and generated flat normals (10 MB file and 20,000 triangle limits).
+- Scene object list, viewport picking, rename, duplicate, and delete.
+- Position, rotation, and scale controls, including colored X/Y/Z gizmos, rotation rings, Global / Local axis spaces, and Move / Rotate / Scale modes.
+- Local project persistence and `.tw3d.json` scene import/export.
+
+This is an early editor, not a complete 3D suite. glTF/GLB import, OBJ material support, mesh editing, hierarchy, textures, advanced materials, shadows, animation, and physics are still planned. Browser and GPU validation are pending. The Scratch stage remains 2D; the 3D editor is a separate workspace.
 
 ## Development
 
