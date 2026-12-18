@@ -369,6 +369,20 @@ const ThreeDWorkspace = () => {
                                 >{mode === 'move' ? 'Move (G)' : mode === 'rotate' ? 'Rotate (R)' : 'Scale (S)'}</button>
                             ))}
                         </div>
+                        <div className={styles.transformModes} role="group" aria-label="Camera view">
+                            {[
+                                ['front', 'Front'],
+                                ['right', 'Right'],
+                                ['top', 'Top'],
+                                ['perspective', '3D']
+                            ].map(([view, label]) => (
+                                <button
+                                    key={view}
+                                    type="button"
+                                    onClick={() => rendererRef.current && rendererRef.current.setCameraView(view)}
+                                >{label}</button>
+                            ))}
+                        </div>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
                         <button type="button" onClick={exportScene}>Export scene</button>
                         <button type="button" onClick={() => importRef.current && importRef.current.click()}>Import scene</button>
