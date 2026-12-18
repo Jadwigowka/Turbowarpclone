@@ -649,3 +649,10 @@ button:disabled {
     display: block;
     padding: 0 12px;
 }
+
+
+.mpyFileStatus {
+    color: #8d9bab;
+    font-size: 11px;
+    white-space: nowrap;
+}
