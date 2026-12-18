@@ -5,7 +5,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 ## Current foundation
 
 - WebGL 2 perspective renderer.
-- Orbit camera, scroll-wheel zoom, and pan (Shift + drag or middle/right mouse drag).
+- Orbit camera, scroll-wheel zoom, pan (Shift + drag or middle/right mouse drag), and fixed Front / Right / Top / 3D camera presets.
 - Ground grid and X/Z axis guides.
 - Cube, sphere, and plane primitives.
 - Import Wavefront OBJ models (triangulated polygon faces; generated flat normals; 10 MB file / 20,000 triangle limits).
@@ -31,6 +31,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Transform mode | Move (G), Rotate (R), Scale (S) toolbar buttons or keyboard shortcuts while the viewport is focused |
 | Reset transform mode | Escape |
 | Duplicate / delete | Scene panel buttons |
+| Fixed camera view | Front / Right / Top / 3D buttons |
 | Reset camera | Reset camera button |
 | Save scene to a file | Export scene |
 | Load a scene file | Import scene |
@@ -48,7 +49,7 @@ The workspace validates imported object types and transform vectors. Scene files
 2. glTF/GLB model import and OBJ material support.
 3. Hierarchy and parent-child transforms.
 4. Textures, material parameters, and lighting controls.
-5. Camera pan and orthographic view.
+5. Orthographic projection and additional camera controls.
 6. Animation timeline and keyframes.
 7. Physics and runtime preview.
 
