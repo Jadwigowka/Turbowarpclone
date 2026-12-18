@@ -227,7 +227,7 @@ const runScratchText = async (program, options = {}) => {
                 break;
             }
             case 'turn':
-                state.direction = (state.direction + node.value) % 360;
+                state.direction = ((state.direction + node.value) % 360 + 360) % 360;
                 emitState();
                 log('Turned ' + node.value + ' degrees.', node.line);
                 break;
@@ -245,7 +245,7 @@ const runScratchText = async (program, options = {}) => {
                 if (node.property === 'size') {
                     state.size = clamp(state.size + node.value, 10, 300);
                 } else if (node.property === 'direction') {
-                    state.direction = (state.direction + node.value) % 360;
+                    state.direction = ((state.direction + node.value) % 360 + 360) % 360;
                 } else {
                     const limit = node.property === 'x' ? 220 : 140;
                     state[node.property] = clamp(state[node.property] + node.value, -limit, limit);
