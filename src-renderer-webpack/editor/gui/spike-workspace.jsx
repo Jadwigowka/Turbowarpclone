@@ -305,9 +305,13 @@ const SpikeWorkspace = () => {
         }
         const reader = new FileReader();
         reader.onload = () => {
-            const name = files.some(item => item.name.toLowerCase() === file.name.toLowerCase())
-                ? file.name.replace(/\.py$/i, '') + '-imported.py'
-                : file.name;
+            const baseName = file.name.replace(/\.py$/i, '');
+            let name = file.name;
+            let suffix = 1;
+            while (files.some(item => item.name.toLowerCase() === name.toLowerCase())) {
+                name = baseName + '-imported-' + suffix + '.py';
+                suffix += 1;
+            }
             const id = 'file-' + Date.now().toString(36);
             setFiles(current => [...current, {id, name, code: String(reader.result || '')}]);
             setActiveFileId(id);
