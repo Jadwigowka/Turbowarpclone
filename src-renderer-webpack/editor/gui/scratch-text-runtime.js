@@ -42,20 +42,32 @@ const parseCommand = (source, line) => {
     if (match) return {type: 'change', property: 'size', value: Number(match[1]), line};
 
     match = source.match(/^POWIEDZ\s+"([^"]*)"(?:\s+PRZEZ\s+(\d+(?:\.\d+)?)\s+SEKUND(?:Ę|Y)?)?$/i);
-    if (match) return {
-        type: 'say',
-        value: match[1],
-        duration: match[2] === undefined ? 0 : Number(match[2]),
-        line
-    };
+    if (match) {
+        const duration = match[2] === undefined ? 0 : Number(match[2]);
+        if (duration > MAX_WAIT_MS / 1000) fail(line, 'Speech duration cannot exceed 30 seconds.');
+        return {type: 'say', value: match[1], duration, line};
+    }
 
     match = source.match(/^CZEKAJ\s+(\d+(?:\.\d+)?)\s+SEKUND(?:Ę|Y)?$/i);
-    if (match) return {type: 'wait', value: Number(match[1]), line};
+    if (match) {
+        const duration = Number(match[1]);
+        if (duration > MAX_WAIT_MS / 1000) fail(line, 'Wait duration cannot exceed 30 seconds.');
+        return {type: 'wait', value: duration, line};
+    }
 
     if (/^POKAŻ$/i.test(source)) return {type: 'show', line};
     if (/^UKRYJ$/i.test(source)) return {type: 'hide', line};
 
     fail(line, 'Unknown instruction: ' + source);
+};
+
+const stripComment = line => {
+    let inString = false;
+    for (let index = 0; index < line.length; index += 1) {
+        if (line[index] === '"') inString = !inString;
+        if (line[index] === '#' && !inString) return line.slice(0, index);
+    }
+    return line;
 };
 
 const parseScratchText = source => {
@@ -67,12 +79,14 @@ const parseScratchText = source => {
         while (index < lines.length) {
             const raw = lines[index];
             const line = index + 1;
-            const instruction = raw.replace(/#.*/, '').trim();
+            const instruction = stripComment(raw).trim();
             index += 1;
 
             if (!instruction) continue;
             if (/^KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ$/i.test(instruction)) continue;
-            if (/^KIEDY KLAWISZ\s+.+$/i.test(instruction)) continue;
+            if (/^KIEDY KLAWISZ\s+.+$/i.test(instruction)) {
+                fail(line, 'Keyboard event scripts are not supported in this preview runtime yet.');
+            }
 
             if (/^KONIEC$/i.test(instruction)) {
                 if (!nested) fail(line, 'KONIEC has no matching block.');
