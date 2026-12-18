@@ -17,15 +17,22 @@ const createId = () => window.crypto && window.crypto.randomUUID
     ? window.crypto.randomUUID()
     : Date.now().toString(36) + Math.random().toString(36).slice(2);
 
+const readVector = (value, fallback, minimum = -Infinity) => Array.isArray(value) && value.length === 3
+    ? value.map((item, index) => {
+        const number = Number(item);
+        return Number.isFinite(number) ? Math.max(minimum, number) : fallback[index];
+    })
+    : fallback;
+
 const normalizeScene = objects => objects.filter(object =>
     object && ['cube', 'sphere', 'plane'].includes(object.type)
 ).map((object, index) => ({
     id: typeof object.id === 'string' ? object.id : createId(),
     name: String(object.name || object.type || 'Object').slice(0, 60),
     type: object.type,
-    position: Array.isArray(object.position) && object.position.length === 3 ? object.position.map(Number) : [0, .5, 0],
-    rotation: Array.isArray(object.rotation) && object.rotation.length === 3 ? object.rotation.map(Number) : [0, 0, 0],
-    scale: Array.isArray(object.scale) && object.scale.length === 3 ? object.scale.map(value => Math.max(.01, Number(value) || 1)) : [1, 1, 1],
+    position: readVector(object.position, [0, .5, 0]),
+    rotation: readVector(object.rotation, [0, 0, 0]),
+    scale: readVector(object.scale, [1, 1, 1], .01),
     color: /^#[0-9a-f]{6}$/i.test(object.color || '') ? object.color : '#7777dd'
 }));
 
@@ -115,7 +122,7 @@ const ThreeDWorkspace = () => {
             id: createId(),
             name: labels[type] || 'Object',
             type,
-            position: [objects.length * .35, type === 'plane' ? 0 : .5, 0],
+            position: [objects.length * .35, type === 'plane' ? .01 : .5, 0],
             rotation: [0, 0, 0],
             scale: type === 'plane' ? [2, 1, 2] : [1, 1, 1],
             color: type === 'sphere' ? '#54b8a8' : type === 'plane' ? '#9a9eaa' : '#7777dd'
@@ -162,7 +169,7 @@ const ThreeDWorkspace = () => {
         link.href = url;
         link.download = (sceneName.replace(/[^a-z0-9_-]+/gi, '-') || 'scene') + '.tw3d.json';
         link.click();
-        URL.revokeObjectURL(url);
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
 
     const importScene = async event => {
