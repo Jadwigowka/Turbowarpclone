@@ -8,8 +8,8 @@ require('prismjs/components/prism-python');
 
 const scratchTextGrammar = {
     comment: /#.*/,
-    keyword: /KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ|POWTÓRZ|RAZY|KONIEC|JEŻELI|W PRZECIWNYM RAZIE|KIEDY OTRZYMAM|KIEDY KLAWISZ/gi,
-    function: /PRZESUŃ|OBRÓĆ|USTAW|POKAŻ|UKRYJ|ZAGRAJ|CZEKAJ/gi,
+    keyword: /KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ|POWTÓRZ|RAZY|KONIEC|JEŻELI|W PRZECIWNYM RAZIE|SEKUND(?:Ę|Y)?/gi,
+    function: /PRZESUŃ|OBRÓĆ|USTAW|ZMIENIAJ|POKAŻ|UKRYJ|POWIEDZ|CZEKAJ/gi,
     number: /\b\d+(?:\.\d+)?\b/g
 };
 
@@ -427,13 +427,23 @@ const ScriptEditor = ({projectName, setProjectName}) => {
         }
     };
 
-    useEffect(() => () => {
+    useEffect(() => {
         const control = runtimeControl.current;
         if (control) {
             control.cancelled = true;
             if (control.cancelWait) control.cancelWait();
+            runtimeControl.current = null;
+            setRuntimeStatus('stopped');
         }
-    }, []);
+        return () => {
+            const runningControl = runtimeControl.current;
+            if (runningControl) {
+                runningControl.cancelled = true;
+                if (runningControl.cancelWait) runningControl.cancelWait();
+                runtimeControl.current = null;
+            }
+        };
+    }, [activeId, activeFile.content]);
 
     const exportFile = () => {
         const blob = new Blob([activeFile.content], {type: 'text/plain;charset=utf-8'});
@@ -664,7 +674,7 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                                         opacity: runtimeState.visible ? 1 : 0
                                     }}
                                 >
-                                    ◆
+                                    🐱
                                 </div>
                             </div>
                             <div className={styles.stageCoordinates}>
