@@ -15,7 +15,7 @@ const workspaces = [
 const workspaceInfo = {
     script: {
         title: 'Script Editor',
-        description: 'Edytor Python i Scratch Text z parserem, podglądem duszka, konsolą i obsługą plików projektu.'
+        description: 'Edytor Python i Scratch Text z interpreterem, podglądem duszka, konsolą i sterowaniem projektem Scratch.'
     },
     visual: {
         title: 'Visual Scripting',
