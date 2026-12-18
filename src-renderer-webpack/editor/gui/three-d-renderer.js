@@ -424,7 +424,7 @@ export const createSceneRenderer = canvas => {
         objects.forEach(object => {
             const position = object.position || [0, 0, 0];
             const scale = object.scale || [1, 1, 1];
-            const baseRadius = object.type === 'plane' ? Math.SQRT1_2 * .5 : object.type === 'sphere' ? .5 : Math.sqrt(3) * .5;
+            const baseRadius = object.type === 'plane' ? Math.SQRT1_2 * .5 : object.type === 'sphere' ? .5 : object.type === 'mesh' ? Math.sqrt(3) * .75 : Math.sqrt(3) * .5;
             const radius = baseRadius * Math.max(Math.abs(scale[0]), Math.abs(scale[1]), Math.abs(scale[2]));
             const hitDistance = raySphereDistance(eye, direction, position, radius);
             if (hitDistance < nearestDistance) {
