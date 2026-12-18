@@ -146,7 +146,7 @@ const parseScratchText = source => {
                 continue;
             }
 
-            let match = instruction.match(/^POWTÓRZ\s+(\d+)\s+RAZY$/i);
+            match = instruction.match(/^POWTÓRZ\s+(\d+)\s+RAZY$/i);
             if (match) {
                 const count = Number(match[1]);
                 if (count > MAX_REPEAT) fail(line, 'A loop cannot repeat more than ' + MAX_REPEAT + ' times.');
