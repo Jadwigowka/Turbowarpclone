@@ -184,6 +184,19 @@ const createPlane = () => ({
     indices: [0,2,1, 0,3,2]
 });
 
+const createRotationRing = (axis, segments = 64) => {
+    const positions = [];
+    const normals = [];
+    for (let index = 0; index <= segments; index++) {
+        const angle = index / segments * Math.PI * 2;
+        const a = Math.cos(angle), b = Math.sin(angle);
+        const point = axis === 'x' ? [0, a, b] : axis === 'y' ? [a, 0, b] : [a, b, 0];
+        positions.push(...point);
+        normals.push(0, 1, 0);
+    }
+    return {positions, normals};
+};
+
 const createSphere = (segments = 24, rings = 16) => {
     const positions = [], normals = [], indices = [];
     for (let ring = 0; ring <= rings; ring++) {
@@ -354,6 +367,11 @@ export const createSceneRenderer = canvas => {
         plane: createMesh(gl, planeData.positions, planeData.normals, planeData.indices),
         sphere: createMesh(gl, sphereData.positions, sphereData.normals, sphereData.indices)
     };
+    const rotationRings = {
+        x: createMesh(gl, createRotationRing('x').positions, createRotationRing('x').normals, null, gl.LINE_STRIP),
+        y: createMesh(gl, createRotationRing('y').positions, createRotationRing('y').normals, null, gl.LINE_STRIP),
+        z: createMesh(gl, createRotationRing('z').positions, createRotationRing('z').normals, null, gl.LINE_STRIP)
+    };
     const customMeshes = new Map();
     const gridPositions = [];
     const gridNormals = [];
@@ -472,9 +490,15 @@ export const createSceneRenderer = canvas => {
             model = multiply(model, rotationX(rotation[0]));
         }
         model = multiply(model, scaling(size, size, size));
-        getGizmoAxes(selected).forEach(axis => {
-            drawMesh(gizmoAxes[axis.key], model, axis.color, viewProjection, false);
-        });
+        if (transformMode === 'rotate') {
+            getGizmoAxes(selected).forEach(axis => {
+                drawMesh(rotationRings[axis.key], model, axis.color, viewProjection, false);
+            });
+        } else {
+            getGizmoAxes(selected).forEach(axis => {
+                drawMesh(gizmoAxes[axis.key], model, axis.color, viewProjection, false);
+            });
+        }
     };
 
     const getAxisAtPointer = (clientX, clientY) => {
@@ -733,7 +757,8 @@ export const createSceneRenderer = canvas => {
                 gl.deleteBuffer(mesh.normalBuffer);
             });
             customMeshes.clear();
-            [grid, axes.x, axes.z, gizmoAxes.x, gizmoAxes.y, gizmoAxes.z].forEach(mesh => {
+            [grid, axes.x, axes.z, gizmoAxes.x, gizmoAxes.y, gizmoAxes.z,
+                rotationRings.x, rotationRings.y, rotationRings.z].forEach(mesh => {
                 gl.deleteBuffer(mesh.positionBuffer);
                 gl.deleteBuffer(mesh.normalBuffer);
             });
