@@ -183,6 +183,7 @@ class PybricksUsbTransport {
                 vendorId: device.vendorId,
                 productId: device.productId,
                 productName: device.productName || 'Pybricks Hub',
+                hubType: device.productId === 0x000d ? 'EssentialHub' : 'PrimeHub',
                 capabilities: parseCapabilities(capabilitiesData)
             };
 
@@ -389,6 +390,7 @@ const PYBRICKS_CAPABILITIES_UUID = 'c5f50003-8280-46da-89f4-6d8051e4aeef';
 const DEVICE_INFORMATION_UUID = 0x180a;
 const FIRMWARE_REVISION_UUID = 0x2a26;
 const SOFTWARE_REVISION_UUID = 0x2a28;
+const PNP_ID_UUID = 0x2a50;
 
 class PybricksBleTransport {
     constructor(options = {}) {
@@ -429,6 +431,21 @@ class PybricksBleTransport {
             const softwareCharacteristic = await infoService.getCharacteristic(SOFTWARE_REVISION_UUID);
             const firmwareVersion = decodeText(await firmwareCharacteristic.readValue());
             const softwareVersion = decodeText(await softwareCharacteristic.readValue());
+            let hubType = 'PrimeHub';
+            try {
+                const pnpCharacteristic = await infoService.getCharacteristic(PNP_ID_UUID);
+                const pnp = await pnpCharacteristic.readValue();
+                const vendorIdSource = pnp.getUint8(0);
+                const vendorId = pnp.getUint16(1, true);
+                const productId = pnp.getUint16(3, true);
+                const productVersion = pnp.getUint16(5, true);
+                if (vendorIdSource === 1 && vendorId === 0x0397) {
+                    if (productId === 0x81 && productVersion === 0) hubType = 'PrimeHub';
+                    if (productId === 0x83 && productVersion === 0) hubType = 'EssentialHub';
+                }
+            } catch (error) {
+                // Older Pybricks firmware may not expose the PnP ID characteristic.
+            }
 
             const pybricksService = await server.getPrimaryService(PYBRICKS_SERVICE_UUID);
             const controlCharacteristic = await pybricksService.getCharacteristic(PYBRICKS_CONTROL_UUID);
@@ -457,6 +474,7 @@ class PybricksBleTransport {
                 softwareVersion,
                 productId: null,
                 vendorId: null,
+                hubType,
                 capabilities
             };
             this.lastInfo = info;
