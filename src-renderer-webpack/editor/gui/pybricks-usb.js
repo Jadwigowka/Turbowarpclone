@@ -2,7 +2,7 @@
 // Pybricks USB protocol integration adapted from pybricks/pybricks-code.
 // Copyright (c) 2020-2026 The Pybricks Authors.
 // https://github.com/pybricks/pybricks-code
-// See THIRD_PARTY_NOTICES.md for license information.
+// See licenses/PYBRICKS-CODE-MIT.txt for license information.
 
 const USB_CLASS = 0xff;
 const USB_SUBCLASS = 0xc5;
@@ -209,6 +209,16 @@ class PybricksUsbTransport {
         } catch (error) {
             this.connected = false;
             this.stopping = true;
+            if (this.usb && this.disconnectListener) {
+                this.usb.removeEventListener('disconnect', this.disconnectListener);
+            }
+            if (device && device.opened && this.interfaceNumber !== null) {
+                try {
+                    await device.releaseInterface(this.interfaceNumber);
+                } catch (releaseError) {
+                    // The device may already have released its interface.
+                }
+            }
             if (device) {
                 try {
                     if (device.opened) await device.close();
@@ -220,6 +230,8 @@ class PybricksUsbTransport {
             this.interfaceNumber = null;
             this.inEndpoint = null;
             this.outEndpoint = null;
+            this.disconnectListener = null;
+            this.lastInfo = null;
             throw toError(error);
         }
     }
@@ -247,6 +259,7 @@ class PybricksUsbTransport {
             } catch (error) {
                 if (this.connected && !this.stopping) {
                     this.onEvent({type: 'error', error: toError(error).message});
+                    this.handlePhysicalDisconnect();
                 }
                 break;
             }
@@ -355,6 +368,13 @@ class PybricksUsbTransport {
             this.pendingResponse = null;
         }
         try {
+            if (device.opened && this.interfaceNumber !== null) {
+                try {
+                    await device.releaseInterface(this.interfaceNumber);
+                } catch (releaseError) {
+                    // Closing the device below also releases claimed interfaces.
+                }
+            }
             if (device.opened) await device.close();
         } finally {
             this.reset();
@@ -365,6 +385,9 @@ class PybricksUsbTransport {
     handlePhysicalDisconnect() {
         this.connected = false;
         this.stopping = true;
+        if (this.usb && this.disconnectListener) {
+            this.usb.removeEventListener('disconnect', this.disconnectListener);
+        }
         if (this.pendingResponse) {
             this.pendingResponse.reject(new Error('Hub disconnected.'));
             this.pendingResponse = null;
@@ -431,7 +454,7 @@ class PybricksBleTransport {
             const softwareCharacteristic = await infoService.getCharacteristic(SOFTWARE_REVISION_UUID);
             const firmwareVersion = decodeText(await firmwareCharacteristic.readValue());
             const softwareVersion = decodeText(await softwareCharacteristic.readValue());
-            let hubType = 'PrimeHub';
+            let hubType = null;
             try {
                 const pnpCharacteristic = await infoService.getCharacteristic(PNP_ID_UUID);
                 const pnp = await pnpCharacteristic.readValue();
