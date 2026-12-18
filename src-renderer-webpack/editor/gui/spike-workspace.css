@@ -1,0 +1,356 @@
+.spikeWorkspace,
+.spikeWorkspace * {
+    box-sizing: border-box;
+}
+
+.spikeWorkspace {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: #17191f;
+    color: #e7eaf0;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid #303540;
+    background: #20232b;
+}
+
+.header h1 {
+    margin: 3px 0 4px;
+    font-size: 19px;
+    font-weight: 650;
+}
+
+.header p {
+    margin: 0;
+    color: #929baa;
+    font-size: 11px;
+}
+
+.eyebrow,
+.panelTitle {
+    color: #858d9d;
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: .13em;
+}
+
+.runtimeBadge {
+    padding: 7px 10px;
+    border: 1px solid #45416f;
+    border-radius: 4px;
+    background: #2b2940;
+    color: #bcb7ff;
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: .08em;
+    white-space: nowrap;
+}
+
+.configuration {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid #303540;
+    background: #1c1f26;
+}
+
+.setting {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 125px;
+    color: #8f99a9;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .05em;
+}
+
+.setting select {
+    height: 29px;
+    padding: 0 8px;
+    border: 1px solid #3b424f;
+    border-radius: 4px;
+    background: #252a33;
+    color: #e0e5ee;
+    font: inherit;
+    font-size: 11px;
+}
+
+.main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.templates {
+    display: flex;
+    flex: 0 0 190px;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 9px;
+    overflow-y: auto;
+    border-right: 1px solid #303540;
+    background: #20232b;
+}
+
+.panelTitle {
+    padding: 4px 7px 9px;
+}
+
+.templateButton {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    padding: 9px 8px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: #cbd1dc;
+    text-align: left;
+    cursor: pointer;
+}
+
+.templateButton:hover {
+    background: #2a2f39;
+}
+
+.templateActive {
+    border-color: #494a78;
+    background: #303044;
+}
+
+.templateButton strong {
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.templateButton span {
+    color: #858e9e;
+    font-size: 9px;
+    line-height: 1.4;
+}
+
+.templateHint {
+    margin-top: auto;
+    padding: 12px 7px 4px;
+    color: #778191;
+    font-size: 9px;
+    line-height: 1.6;
+}
+
+.editorPanel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: #17191f;
+}
+
+.editorToolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 42px;
+    padding: 0 12px;
+    border-bottom: 1px solid #303540;
+    background: #1c1f26;
+    color: #aeb6c5;
+    font-size: 10px;
+}
+
+.editorToolbar > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.editorToolbar button {
+    height: 26px;
+    padding: 0 9px;
+    border: 1px solid #3b424f;
+    border-radius: 4px;
+    background: #292e39;
+    color: #d5dbe5;
+    font: inherit;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.editorToolbar button:hover {
+    border-color: #66618e;
+    color: #fff;
+}
+
+.codeEditor {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    padding: 16px;
+    resize: none;
+    outline: none;
+    border: 0;
+    background: #17191f;
+    color: #d8deea;
+    font: 12px/1.65 "SFMono-Regular", Consolas, monospace;
+    tab-size: 4;
+    white-space: pre;
+}
+
+.codeEditor:focus {
+    box-shadow: inset 0 0 0 1px #494a78;
+}
+
+.warning {
+    padding: 7px 12px;
+    border-bottom: 1px solid #6c4b35;
+    background: rgba(165, 87, 4, .14);
+    color: #e6b879;
+    font-size: 10px;
+}
+
+.editorFooter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    min-height: 26px;
+    align-items: center;
+    padding: 0 10px;
+    border-top: 1px solid #303540;
+    background: #20232b;
+    color: #7f8999;
+    font-size: 9px;
+}
+
+.connectionPanel {
+    display: flex;
+    flex: 0 0 210px;
+    flex-direction: column;
+    gap: 11px;
+    padding: 14px 12px;
+    border-left: 1px solid #303540;
+    background: #20232b;
+}
+
+.connectionState {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #d4d9e2;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.connectionState span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #d7a64b;
+}
+
+.connectionPanel p {
+    margin: 0;
+    color: #8d97a7;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
+.connectionDivider {
+    height: 1px;
+    margin: 3px 0;
+    background: #343a45;
+}
+
+.connectionPanel > strong {
+    color: #bfc6d2;
+    font-size: 10px;
+}
+
+.portGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.portCell {
+    display: grid;
+    place-items: center;
+    height: 29px;
+    border: 1px solid #3b424f;
+    border-radius: 4px;
+    background: #252a33;
+    color: #aeb8c8;
+    font: 11px "SFMono-Regular", Consolas, monospace;
+}
+
+.connectionNote {
+    margin-top: auto;
+    color: #778191;
+    font-size: 9px;
+    line-height: 1.6;
+}
+
+.statusBar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 27px;
+    padding: 0 11px;
+    border-top: 1px solid #303540;
+    background: #252a33;
+    color: #8992a2;
+    font-size: 9px;
+}
+
+.statusSpacer {
+    flex: 1;
+}
+
+@media (max-width: 1000px) {
+    .connectionPanel {
+        flex-basis: 175px;
+    }
+
+    .templates {
+        flex-basis: 165px;
+    }
+}
+
+@media (max-width: 760px) {
+    .connectionPanel {
+        display: none;
+    }
+
+    .templates {
+        flex-basis: 145px;
+    }
+}
+
+@media (max-width: 560px) {
+    .templates {
+        flex-basis: 115px;
+        padding-right: 5px;
+        padding-left: 5px;
+    }
+
+    .editorToolbar {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 8px;
+    }
+}
