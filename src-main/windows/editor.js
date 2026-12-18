@@ -437,6 +437,79 @@ class EditorWindow extends ProjectRunningWindow {
       };
     });
 
+    this.ipc.handle('open-script-project', async () => {
+      const result = await dialog.showOpenDialog(this.window, {
+        properties: ['openFile'],
+        defaultPath: settings.lastDirectory,
+        filters: [
+          {
+            name: 'TurboWarp Studio Project',
+            extensions: ['twproj']
+          }
+        ]
+      });
+      if (result.canceled || !result.filePaths[0]) {
+        return null;
+      }
+
+      const filePath = result.filePaths[0];
+      const data = await fsPromises.readFile(filePath, 'utf-8');
+      if (Buffer.byteLength(data, 'utf-8') > 5 * 1024 * 1024) {
+        throw new Error('Project file exceeds the 5 MB limit.');
+      }
+
+      settings.lastDirectory = path.dirname(filePath);
+      await settings.save();
+
+      return {
+        name: path.basename(filePath),
+        content: data
+      };
+    });
+
+    this.ipc.handle('save-script-project', async (event, suggestedName, content) => {
+      if (typeof content !== 'string' || Buffer.byteLength(content, 'utf-8') > 5 * 1024 * 1024) {
+        throw new Error('Invalid project content or project exceeds the 5 MB limit.');
+      }
+
+      const project = JSON.parse(content);
+      if (
+        !project ||
+        project.format !== 'turbowarp-studio-project' ||
+        project.version !== 1 ||
+        !Array.isArray(project.files) ||
+        project.files.length === 0 ||
+        project.files.length > 200
+      ) {
+        throw new Error('Unsupported or invalid TurboWarp Studio project.');
+      }
+
+      const requestedName = typeof suggestedName === 'string' ? path.basename(suggestedName) : 'project.twproj';
+      const baseName = requestedName.toLowerCase().endsWith('.twproj')
+        ? requestedName
+        : `${requestedName}.twproj`;
+      const result = await dialog.showSaveDialog(this.window, {
+        defaultPath: path.join(settings.lastDirectory, baseName),
+        filters: [
+          {
+            name: 'TurboWarp Studio Project',
+            extensions: ['twproj']
+          }
+        ]
+      });
+      if (result.canceled || !result.filePath) {
+        return null;
+      }
+
+      await fsPromises.writeFile(result.filePath, content, 'utf-8');
+      settings.lastDirectory = path.dirname(result.filePath);
+      await settings.save();
+
+      return {
+        name: path.basename(result.filePath)
+      };
+    });
+
     this.ipc.handle('get-preferred-media-devices', () => {
       return {
         microphone: settings.microphone,
