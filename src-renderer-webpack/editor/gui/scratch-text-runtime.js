@@ -232,9 +232,13 @@ const runScratchText = async (program, options = {}) => {
                 log('Turned ' + node.value + ' degrees.', node.line);
                 break;
             case 'set':
-                state[node.property] = node.property === 'size'
-                    ? clamp(node.value, 10, 300)
-                    : clamp(node.value, node.property === 'x' ? -220 : -140, node.property === 'x' ? 220 : 140);
+                if (node.property === 'size') {
+                    state.size = clamp(node.value, 10, 300);
+                } else if (node.property === 'direction') {
+                    state.direction = ((node.value % 360) + 360) % 360;
+                } else {
+                    state[node.property] = clamp(node.value, node.property === 'x' ? -220 : -140, node.property === 'x' ? 220 : 140);
+                }
                 emitState();
                 break;
             case 'change':
@@ -243,7 +247,8 @@ const runScratchText = async (program, options = {}) => {
                 } else if (node.property === 'direction') {
                     state.direction = (state.direction + node.value) % 360;
                 } else {
-                    state[node.property] = clamp(state[node.property] + node.value, -220, 220);
+                    const limit = node.property === 'x' ? 220 : 140;
+                    state[node.property] = clamp(state[node.property] + node.value, -limit, limit);
                 }
                 emitState();
                 break;
