@@ -50,19 +50,7 @@ git submodule init
 git submodule update
 ```
 
-Install dependencies using:
-
-```bash
-npm ci
-```
-
-Then fetch extra library, packager, and extension files using:
-
-```bash
-npm run fetch
-```
-
-Repeat the three previous sets of commands every time you pull changes from GitHub.
+The recommended `npm start` launcher performs dependency installation, asset preparation, and renderer compilation when required. If you prefer to manage each step manually, use `npm ci`, `npm run fetch`, and `npm run webpack:compile` as described below.
 
 Due to the security requirements mandated by custom extensions existing, our desktop app is significantly more complicated than Scratch's.
 
