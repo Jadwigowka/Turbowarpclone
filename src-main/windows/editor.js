@@ -225,12 +225,13 @@ class EditorWindow extends ProjectRunningWindow {
     // The Web Bluetooth request already filters for the Pybricks GATT service.
     this.window.webContents.on('select-bluetooth-device', (event, deviceList, callback) => {
       event.preventDefault();
-      if (!deviceList.length) {
+      const devices = Array.isArray(deviceList) ? deviceList : [];
+      if (!devices.length) {
         callback('');
         return;
       }
 
-      const buttons = deviceList.map((device, index) => (
+      const buttons = devices.map((device, index) => (
         device.deviceName || `Pybricks Hub ${index + 1}`
       ));
       buttons.push('Anuluj');
@@ -244,7 +245,7 @@ class EditorWindow extends ProjectRunningWindow {
         defaultId: 0,
         noLink: true
       }).then(({response}) => {
-        callback(deviceList[response] ? deviceList[response].deviceId : '');
+        callback(devices[response] ? devices[response].deviceId : '');
       }).catch(() => callback(''));
     });
 
