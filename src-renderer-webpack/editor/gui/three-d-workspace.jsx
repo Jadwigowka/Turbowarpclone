@@ -54,6 +54,7 @@ const ThreeDWorkspace = () => {
     const hydratedOnce = useRef(false);
     const [error, setError] = useState('');
     const [sceneName, setSceneName] = useState('Scene');
+    const [transformMode, setTransformMode] = useState('move');
 
     const selectedObject = objects.find(object => object.id === selectedId) || null;
 
@@ -111,6 +112,10 @@ const ThreeDWorkspace = () => {
             rendererRef.current = renderer;
             renderer.setObjects(objects);
             renderer.setOnSelect(setSelectedId);
+            renderer.setOnTransformChange((id, property, vector) => {
+                setObjects(current => current.map(object => object.id === id ? {...object, [property]: vector} : object));
+            });
+            renderer.setSelectedId(selectedId);
             setError('');
         } catch (rendererError) {
             setError(rendererError.message || 'Nie udało się uruchomić renderera 3D.');
@@ -124,6 +129,10 @@ const ThreeDWorkspace = () => {
     useEffect(() => {
         if (rendererRef.current) rendererRef.current.setObjects(objects);
     }, [objects]);
+
+    useEffect(() => {
+        if (rendererRef.current) rendererRef.current.setSelectedId(selectedId);
+    }, [selectedId]);
 
     const addObject = type => {
         const labels = {cube: 'Cube', sphere: 'Sphere', plane: 'Plane'};
@@ -241,6 +250,20 @@ const ThreeDWorkspace = () => {
                 <div className={styles.viewportToolbar}>
                     <div><strong>3D VIEWPORT</strong><span>WebGL 2 · Perspective</span></div>
                     <div className={styles.viewportActions}>
+                        <div className={styles.transformModes} role="group" aria-label="Transform mode">
+                            {['move', 'rotate', 'scale'].map(mode => (
+                                <button
+                                    key={mode}
+                                    type="button"
+                                    className={transformMode === mode ? styles.modeActive : ''}
+                                    aria-pressed={transformMode === mode}
+                                    onClick={() => {
+                                        setTransformMode(mode);
+                                        if (rendererRef.current) rendererRef.current.setTransformMode(mode);
+                                    }}
+                                >{mode === 'move' ? 'Move (G)' : mode === 'rotate' ? 'Rotate (R)' : 'Scale (S)'}</button>
+                            ))}
+                        </div>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
                         <button type="button" onClick={exportScene}>Export scene</button>
                         <button type="button" onClick={() => importRef.current && importRef.current.click()}>Import scene</button>
@@ -248,8 +271,8 @@ const ThreeDWorkspace = () => {
                     </div>
                 </div>
                 <div className={styles.viewport}>
-                    <canvas ref={canvasRef} aria-label="Interactive 3D scene viewport" />
-                    <div className={styles.viewportHint}>Drag to orbit · Scroll to zoom</div>
+                    <canvas ref={canvasRef} tabIndex={0} aria-label="Interactive 3D scene viewport. Drag colored axis handles to transform the selected object." />
+                    <div className={styles.viewportHint}>Drag to orbit · Scroll to zoom · Drag colored axes to transform</div>
                     {error ? <div className={styles.viewportError}>{error}</div> : null}
                 </div>
                 <div className={styles.viewportStatus}>
