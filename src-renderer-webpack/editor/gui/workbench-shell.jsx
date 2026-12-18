@@ -2,6 +2,7 @@ import React, {useEffect, useState} from 'react';
 import styles from './workbench-shell.css';
 import ScriptEditor from './script-editor.jsx';
 import SpikeWorkspace from './spike-workspace.jsx';
+import AssetsWorkspace from './assets-workspace.jsx';
 
 const workspaces = [
     {id: 'home', label: 'Home', icon: '⌂'},
@@ -25,7 +26,7 @@ const workspaceInfo = {
     },
     assets: {
         title: 'Assets',
-        description: 'Przeglądarka zasobów projektu: grafiki, dźwięki, skrypty i pliki.'
+        description: 'Lokalna biblioteka plików projektu z podglądem, wyszukiwaniem, importem i eksportem.'
     },
     animation: {
         title: 'Animation',
@@ -158,7 +159,8 @@ const WorkbenchShell = ({children}) => {
                         </div>
                         {activeWorkspace === 'script' ? <ScriptEditor projectName={projectName} setProjectName={setProjectName} /> : null}
                         {activeWorkspace === 'spike' ? <SpikeWorkspace /> : null}
-                        {activeWorkspace !== 'home' && activeWorkspace !== '2d' && activeWorkspace !== 'script' && activeWorkspace !== 'spike' && (
+                        {activeWorkspace === 'assets' ? <AssetsWorkspace /> : null}
+                        {activeWorkspace !== 'home' && activeWorkspace !== '2d' && activeWorkspace !== 'script' && activeWorkspace !== 'spike' && activeWorkspace !== 'assets' && (
                             <div className={styles.comingSoon}>
                                 <div className={styles.comingSoonIcon}>
                                     {workspaces.find(item => item.id === activeWorkspace).icon}
