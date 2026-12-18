@@ -173,6 +173,9 @@ const makeMockUsb = () => {
     assert.ok(events.some(event => event.type === 'upload-progress' && event.loaded === 130));
     assert.ok(events.some(event => event.type === 'upload-complete' && event.slot === 2));
     await assert.rejects(transport.uploadProgram(uploadBytes, 10), /slot/);
+    const writesBeforeOversize = mock.writes.length;
+    await assert.rejects(transport.uploadProgram(new Uint8Array(12001), 0), /limit/);
+    assert.strictEqual(mock.writes.length, writesBeforeOversize);
     assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 0));
 
     mock.pushRead(makeView([2, 1, 79, 75]));
