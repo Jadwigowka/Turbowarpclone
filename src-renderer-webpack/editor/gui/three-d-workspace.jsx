@@ -24,17 +24,25 @@ const readVector = (value, fallback, minimum = -Infinity) => Array.isArray(value
     })
     : fallback;
 
-const normalizeScene = objects => objects.filter(object =>
-    object && ['cube', 'sphere', 'plane'].includes(object.type)
-).map((object, index) => ({
-    id: typeof object.id === 'string' ? object.id : createId(),
-    name: String(object.name || object.type || 'Object').slice(0, 60),
-    type: object.type,
-    position: readVector(object.position, [0, .5, 0]),
-    rotation: readVector(object.rotation, [0, 0, 0]),
-    scale: readVector(object.scale, [1, 1, 1], .01),
-    color: /^#[0-9a-f]{6}$/i.test(object.color || '') ? object.color : '#7777dd'
-}));
+const normalizeScene = objects => {
+    const usedIds = new Set();
+    return objects.filter(object =>
+        object && ['cube', 'sphere', 'plane'].includes(object.type)
+    ).slice(0, 500).map(object => {
+        let id = typeof object.id === 'string' && object.id ? object.id : createId();
+        if (usedIds.has(id)) id = createId();
+        usedIds.add(id);
+        return {
+            id,
+            name: String(object.name || object.type || 'Object').slice(0, 60),
+            type: object.type,
+            position: readVector(object.position, [0, .5, 0]),
+            rotation: readVector(object.rotation, [0, 0, 0]),
+            scale: readVector(object.scale, [1, 1, 1], .01),
+            color: /^#[0-9a-f]{6}$/i.test(object.color || '') ? object.color : '#7777dd'
+        };
+    });
+};
 
 const ThreeDWorkspace = () => {
     const canvasRef = useRef(null);
