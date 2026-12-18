@@ -230,6 +230,7 @@ class EditorWindow extends ProjectRunningWindow {
      */
     this.openedFiles = new Map();
     this.activeFileId = null;
+    this.scriptProjectPath = null;
 
     if (initialFile !== null) {
       this.activeFileId = generateFileId();
@@ -463,6 +464,7 @@ class EditorWindow extends ProjectRunningWindow {
       }
 
       settings.lastDirectory = path.dirname(filePath);
+      this.scriptProjectPath = filePath;
       await settings.save();
 
       return {
@@ -471,7 +473,7 @@ class EditorWindow extends ProjectRunningWindow {
       };
     });
 
-    this.ipc.handle('save-script-project', async (event, suggestedName, content) => {
+    this.ipc.handle('save-script-project', async (event, suggestedName, content, saveAs) => {
       if (typeof content !== 'string' || Buffer.byteLength(content, 'utf-8') > 5 * 1024 * 1024) {
         throw new Error('Invalid project content or project exceeds the 5 MB limit.');
       }
@@ -506,6 +508,17 @@ class EditorWindow extends ProjectRunningWindow {
         projectFileNames.add(normalizedName);
       }
 
+      if (this.scriptProjectPath && !saveAs) {
+        const unsafePath = getUnsafePaths().find(i => isChildPath(i.path, this.scriptProjectPath));
+        if (unsafePath) {
+          throw new Error('The project path is not safe to overwrite.');
+        }
+        await writeFileAtomic(this.scriptProjectPath, content);
+        return {
+          name: path.basename(this.scriptProjectPath)
+        };
+      }
+
       const requestedName = typeof suggestedName === 'string' ? path.basename(suggestedName) : 'project.twproj';
       const baseName = requestedName.toLowerCase().endsWith('.twproj')
         ? requestedName
@@ -538,6 +551,7 @@ class EditorWindow extends ProjectRunningWindow {
       }
 
       await writeFileAtomic(result.filePath, content);
+      this.scriptProjectPath = result.filePath;
       settings.lastDirectory = path.dirname(result.filePath);
       await settings.save();
 
