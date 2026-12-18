@@ -28,7 +28,7 @@ const invalidPrograms = [
     ['CZEKAJ 31 SEKUND', 1],
     ['USTAW ZMIENNĄ X NA 1', 1],
     ['POWTARZAJ AŻ X >= 10', 1],
-    ['CZEKAJ AŻ nieznana == 0', 1]
+    ['CZEKAJ AŻ x === 2', 1]
 ];
 
 for (const [source, line] of invalidPrograms) {
