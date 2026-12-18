@@ -81,8 +81,12 @@ const SpikeWorkspace = () => {
                 return;
             }
         }
-        setCode(createTemplate(selectedTemplate, settings));
-        setMessage('Wczytano przykład: ' + templates.find(item => item.id === selectedTemplate).name + '.');
+        try {
+            setCode(createTemplate(selectedTemplate, settings));
+            setMessage('Wczytano przykład: ' + templates.find(item => item.id === selectedTemplate).name + '.');
+        } catch (error) {
+            setMessage(error.message);
+        }
     };
 
     const copyCode = async () => {
