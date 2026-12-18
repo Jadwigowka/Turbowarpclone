@@ -220,14 +220,19 @@ for (const [source, line] of invalidPrograms) {
     assert.strictEqual(readExistingVariable.state.variables.odczyt, 21);
 
     sharedVariable.value = 0;
+    const liveVariableStates = [];
     const waitForExternalVariable = runScratchText(parseScratchText(
         'CZEKAJ AŻ wspolnyWynik >= 3'
-    ), {target: projectTarget});
+    ), {
+        target: projectTarget,
+        onState: state => liveVariableStates.push(state)
+    });
     setTimeout(() => {
         sharedVariable.value = 3;
     }, 10);
     const externalVariableResult = await waitForExternalVariable;
     assert.strictEqual(externalVariableResult.state.variables.wspolnyWynik, 3);
+    assert.strictEqual(liveVariableStates[liveVariableStates.length - 1].variables.wspolnyWynik, 3);
 
     const externalPositionTarget = {...projectTarget, x: 0};
     const waitForExternalPosition = runScratchText(parseScratchText('CZEKAJ AŻ X >= 15'), {
