@@ -1,0 +1,161 @@
+const assert = require('assert');
+const {
+    PybricksUsbTransport,
+    parseCapabilities,
+    parseUsbMessage,
+    uuid16
+} = require('../src-renderer-webpack/editor/gui/pybricks-usb');
+
+const makeView = bytes => new DataView(Uint8Array.from(bytes).buffer);
+const textView = text => new DataView(new TextEncoder().encode(text).buffer);
+
+assert.strictEqual(uuid16('c5f50003-8280-46da-89f4-6d8051e4aeef'), 3);
+
+const capabilitiesBytes = new Uint8Array(11);
+const capabilitiesView = new DataView(capabilitiesBytes.buffer);
+capabilitiesView.setUint16(0, 64, true);
+capabilitiesView.setUint32(2, 3, true);
+capabilitiesView.setUint32(6, 12000, true);
+capabilitiesView.setUint8(10, 10);
+const capabilities = parseCapabilities(new DataView(capabilitiesBytes.buffer));
+assert.strictEqual(capabilities.maxWriteSize, 64);
+assert.strictEqual(capabilities.hasRepl, true);
+assert.strictEqual(capabilities.supportsMultiMpy6, true);
+assert.strictEqual(capabilities.maxUserProgramSize, 12000);
+assert.strictEqual(capabilities.numberOfSlots, 10);
+
+const response = parseUsbMessage(makeView([1, 0, 0, 0, 0]));
+assert.deepStrictEqual(response, {type: 'response', statusCode: 0});
+
+const status = parseUsbMessage(makeView([2, 0, 5, 0, 0, 0, 128, 2]));
+assert.deepStrictEqual(status, {
+    type: 'status',
+    flags: 5,
+    runningProgramId: 128,
+    selectedSlot: 2
+});
+
+const stdout = parseUsbMessage(makeView([2, 1, 72, 105, 10]));
+assert.strictEqual(stdout.type, 'stdout');
+assert.strictEqual(stdout.text, 'Hi\n');
+
+assert.throws(
+    () => parseCapabilities(makeView([1, 2, 3])),
+    error => error.message.includes('incomplete capabilities')
+);
+assert.throws(
+    () => parseUsbMessage(makeView([1, 0])),
+    error => error.message.includes('Malformed')
+);
+
+const wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+
+const makeMockUsb = () => {
+    const queue = [];
+    const waiters = [];
+    const writes = [];
+    const listeners = new Map();
+
+    const pushRead = data => {
+        if (waiters.length) waiters.shift()({status: 'ok', data});
+        else queue.push(data);
+    };
+
+    const device = {
+        vendorId: 0x0694,
+        productId: 0x0009,
+        productName: 'SPIKE Prime',
+        opened: false,
+        configuration: {
+            interfaces: [{
+                interfaceNumber: 0,
+                alternate: {
+                    interfaceClass: 0xff,
+                    interfaceSubclass: 0xc5,
+                    interfaceProtocol: 0xf5,
+                    endpoints: [
+                        {direction: 'in', type: 'bulk', endpointNumber: 1, packetSize: 64},
+                        {direction: 'out', type: 'bulk', endpointNumber: 2, packetSize: 64}
+                    ]
+                }
+            }]
+        },
+        async open() {
+            this.opened = true;
+        },
+        async selectConfiguration() {},
+        async claimInterface() {},
+        async controlTransferIn(setup) {
+            if (setup.value === 0x2a00) return textView('Test SPIKE');
+            if (setup.value === 0x2a26) return textView('3.6.0');
+            if (setup.value === 0x2a28) return textView('3.6.0');
+            if (setup.request === 2) return new DataView(capabilitiesBytes.buffer);
+            throw new Error('Unexpected control request');
+        },
+        async transferOut(endpoint, data) {
+            const bytes = Array.from(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+            writes.push(bytes);
+            if (bytes[0] === 2) pushRead(makeView([1, 0, 0, 0, 0]));
+            return {status: 'ok'};
+        },
+        async transferIn() {
+            if (queue.length) return {status: 'ok', data: queue.shift()};
+            return new Promise(resolve => waiters.push(resolve));
+        },
+        async close() {
+            this.opened = false;
+            while (waiters.length) waiters.shift()({status: 'stall'});
+        }
+    };
+
+    const usb = {
+        async requestDevice(options) {
+            assert.strictEqual(options.filters[0].classCode, 0xff);
+            return device;
+        },
+        addEventListener(name, callback) {
+            listeners.set(name, callback);
+        },
+        removeEventListener(name) {
+            listeners.delete(name);
+        }
+    };
+
+    return {usb, device, writes, pushRead};
+};
+
+(async () => {
+    const mock = makeMockUsb();
+    const events = [];
+    const transport = new PybricksUsbTransport({
+        usb: mock.usb,
+        onEvent: event => events.push(event)
+    });
+
+    const info = await transport.connect();
+    assert.strictEqual(info.name, 'Test SPIKE');
+    assert.strictEqual(info.firmwareVersion, '3.6.0');
+    assert.strictEqual(info.capabilities.hasRepl, true);
+    assert.strictEqual(transport.connected, true);
+
+    await transport.startRepl();
+    await transport.writeStdin('print("hello")\r\n');
+    await transport.stopProgram();
+
+    assert.ok(mock.writes.some(write => write[0] === 1 && write[1] === 1));
+    assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 1 && write[2] === 0x80));
+    assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 6));
+    assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 0));
+
+    mock.pushRead(makeView([2, 1, 79, 75]));
+    await wait(10);
+    assert.ok(events.some(event => event.type === 'stdout' && event.text === 'OK'));
+
+    await transport.disconnect();
+    assert.strictEqual(transport.connected, false);
+    assert.ok(events.some(event => event.type === 'disconnected'));
+    process.stdout.write('Pybricks USB transport tests passed.\n');
+})().catch(error => {
+    process.stderr.write((error.stack || String(error)) + '\n');
+    process.exitCode = 1;
+});
