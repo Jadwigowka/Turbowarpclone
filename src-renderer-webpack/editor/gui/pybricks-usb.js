@@ -32,6 +32,54 @@ const EVENT_STATUS_REPORT = 0x00;
 const EVENT_WRITE_STDOUT = 0x01;
 
 const decoder = new TextDecoder('utf-8');
+const {
+    createWriteUserProgramMetaCommand,
+    createWriteUserRamCommand,
+    createStartUserProgramCommand
+} = require('./pybricks-program');
+
+const uploadProgramToHub = async (transport, programBytes, slot) => {
+    if (!transport.connected || !transport.lastInfo) {
+        throw new Error('Najpierw połącz Hub.');
+    }
+    const info = transport.lastInfo;
+    const capabilities = info.capabilities;
+    if (!capabilities.supportsMultiMpy6) {
+        throw new Error('Ten Hub nie obsługuje programów Multi-MPY6.');
+    }
+    if (!Number.isInteger(slot) || slot < 0 || slot >= capabilities.numberOfSlots || slot > 127) {
+        throw new Error('Wybrany slot programu nie istnieje na tym Hubie.');
+    }
+    const bytes = programBytes instanceof Uint8Array
+        ? programBytes
+        : new Uint8Array(programBytes);
+    if (!bytes.byteLength) throw new Error('Pakiet MPY jest pusty.');
+    if (bytes.byteLength > capabilities.maxUserProgramSize) {
+        throw new Error(
+            'Program ma ' + bytes.byteLength + ' B, a limit Huba wynosi ' +
+            capabilities.maxUserProgramSize + ' B.'
+        );
+    }
+    const chunkSize = capabilities.maxWriteSize - 5;
+    if (!Number.isInteger(chunkSize) || chunkSize < 1) {
+        throw new Error('Hub zgłosił nieprawidłowy maksymalny rozmiar zapisu.');
+    }
+
+    transport.onEvent({type: 'upload-progress', loaded: 0, total: bytes.byteLength});
+    await transport.sendCommand(createWriteUserProgramMetaCommand(0));
+    for (let offset = 0; offset < bytes.byteLength; offset += chunkSize) {
+        const chunk = bytes.slice(offset, Math.min(offset + chunkSize, bytes.byteLength));
+        await transport.sendCommand(createWriteUserRamCommand(offset, chunk));
+        transport.onEvent({
+            type: 'upload-progress',
+            loaded: offset + chunk.byteLength,
+            total: bytes.byteLength
+        });
+    }
+    await transport.sendCommand(createWriteUserProgramMetaCommand(bytes.byteLength));
+    await transport.sendCommand(createStartUserProgramCommand(slot));
+    transport.onEvent({type: 'upload-complete', size: bytes.byteLength, slot});
+};
 
 const toError = value => value instanceof Error ? value : new Error(String(value));
 
@@ -328,6 +376,10 @@ class PybricksUsbTransport {
         return responsePromise;
     }
 
+    async uploadProgram(programBytes, slot = 0) {
+        return uploadProgramToHub(this, programBytes, slot);
+    }
+
     async startRepl() {
         if (!this.connected) throw new Error('Connect a Hub first.');
         const info = await this.getInfo();
@@ -554,6 +606,10 @@ class PybricksBleTransport {
         }
         const payload = Uint8Array.from(commandBytes);
         await this.controlCharacteristic.writeValueWithResponse(payload);
+    }
+
+    async uploadProgram(programBytes, slot = 0) {
+        return uploadProgramToHub(this, programBytes, slot);
     }
 
     async startRepl() {

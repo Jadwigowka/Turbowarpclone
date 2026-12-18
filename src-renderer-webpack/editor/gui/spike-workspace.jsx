@@ -2,6 +2,10 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import styles from './spike-workspace.css';
 import spikeTemplates from './spike-templates';
 import pybricksUsb from './pybricks-usb';
+import pybricksProgram from './pybricks-program';
+import pybricksCompiler from './pybricks-compiler';
+import {compile as compileMpyV6} from '@pybricks/mpy-cross-v6';
+import mpyCrossWasm from '@pybricks/mpy-cross-v6/build/mpy-cross-v6.wasm';
 
 const Prism = require('prismjs');
 require('prismjs/components/prism-clike');
@@ -9,6 +13,8 @@ require('prismjs/components/prism-python');
 
 const {createTemplate, ports, templates} = spikeTemplates;
 const {PybricksUsbTransport, PybricksBleTransport} = pybricksUsb;
+const {createMultiMpy6} = pybricksProgram;
+const {compileProject} = pybricksCompiler;
 
 const STORAGE_KEY = 'turbowarp-studio:spike-workspace';
 const initialSettings = {
@@ -93,11 +99,17 @@ const SpikeWorkspace = () => {
     const [terminalVisible, setTerminalVisible] = useState(true);
     const [showConfiguration, setShowConfiguration] = useState(false);
     const [isRunning, setIsRunning] = useState(false);
+    const [compiledFiles, setCompiledFiles] = useState([]);
+    const [uploadSlot, setUploadSlot] = useState(0);
+    const [uploadProgress, setUploadProgress] = useState(null);
+    const [uploading, setUploading] = useState(false);
+    const [compiling, setCompiling] = useState(false);
     const editorRef = useRef(null);
     const highlightRef = useRef(null);
     const lineNumberRef = useRef(null);
     const fileInputRef = useRef(null);
     const projectInputRef = useRef(null);
+    const mpyInputRef = useRef(null);
     const transportRef = useRef(null);
 
     const activeFile = files.find(file => file.id === activeFileId) || files[0];
@@ -135,8 +147,14 @@ const SpikeWorkspace = () => {
         setSettings(current => ({...current, [key]: value}));
     };
 
+    const updateSourceFiles = updater => {
+        setFiles(updater);
+        setCompiledFiles([]);
+        setUploadProgress(null);
+    };
+
     const updateCode = value => {
-        setFiles(current => current.map(file =>
+        updateSourceFiles(current => current.map(file =>
             file.id === activeFileId ? {...file, code: value} : file
         ));
     };
@@ -172,7 +190,7 @@ const SpikeWorkspace = () => {
             return;
         }
         const id = 'file-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-        setFiles(current => [...current, {id, name, code: ''}]);
+        updateSourceFiles(current => [...current, {id, name, code: ''}]);
         setActiveFileId(id);
         setMessage('Utworzono ' + name + '.');
     };
@@ -189,7 +207,7 @@ const SpikeWorkspace = () => {
             setMessage('Plik o takiej nazwie już istnieje.');
             return;
         }
-        setFiles(current => current.map(item => item.id === file.id ? {...item, name} : item));
+        updateSourceFiles(current => current.map(item => item.id === file.id ? {...item, name} : item));
     };
 
     const deleteFile = file => {
@@ -199,7 +217,7 @@ const SpikeWorkspace = () => {
         }
         if (!window.confirm('Usunąć plik ' + file.name + '?')) return;
         const next = files.filter(item => item.id !== file.id);
-        setFiles(next);
+        updateSourceFiles(next);
         if (activeFileId === file.id) setActiveFileId(next[0].id);
     };
 
@@ -274,7 +292,7 @@ const SpikeWorkspace = () => {
                 });
                 const nextActive = imported[project.files.findIndex(file => file.id === project.activeFileId)] ||
                     imported[0];
-                setFiles(imported);
+                updateSourceFiles(imported);
                 setActiveFileId(nextActive.id);
                 setSettings(normalizeSettings(project.settings || initialSettings));
                 setSelectedTemplate(templates.some(template => template.id === project.selectedTemplate)
@@ -313,12 +331,40 @@ const SpikeWorkspace = () => {
                 suffix += 1;
             }
             const id = 'file-' + Date.now().toString(36);
-            setFiles(current => [...current, {id, name, code: String(reader.result || '')}]);
+            updateSourceFiles(current => [...current, {id, name, code: String(reader.result || '')}]);
             setActiveFileId(id);
             setMessage('Zaimportowano ' + name + '.');
         };
         reader.onerror = () => setMessage('Nie udało się odczytać pliku.');
         reader.readAsText(file);
+        event.target.value = '';
+    };
+
+    const importMpyFiles = async event => {
+        const selected = Array.from(event.target.files || []);
+        if (!selected.length) return;
+        if (selected.length > 200) {
+            setMessage('Można wczytać maksymalnie 200 plików MPY.');
+            event.target.value = '';
+            return;
+        }
+        if (selected.reduce((total, file) => total + file.size, 0) > 5 * 1024 * 1024) {
+            setMessage('Łączny rozmiar plików MPY nie może przekraczać 5 MB.');
+            event.target.value = '';
+            return;
+        }
+        try {
+            const imported = await Promise.all(selected.map(async file => ({
+                name: file.name,
+                bytes: new Uint8Array(await file.arrayBuffer())
+            })));
+            createMultiMpy6(imported);
+            setCompiledFiles(imported);
+            setMessage('Wczytano ' + imported.length + ' plików MPY ABI 6. Wymagany jest main.mpy.');
+        } catch (error) {
+            setCompiledFiles([]);
+            setMessage(error.message || 'Nie udało się wczytać plików MPY.');
+        }
         event.target.value = '';
     };
 
@@ -340,6 +386,12 @@ const SpikeWorkspace = () => {
         const transport = new Transport({
             onEvent: event => {
                 if (event.type === 'stdout') appendOutput(setOutput, event.text);
+                if (event.type === 'upload-progress') setUploadProgress(event);
+                if (event.type === 'upload-complete') {
+                    setUploadProgress({loaded: event.size, total: event.size});
+                    setIsRunning(true);
+                    setMessage('Wysłano i uruchomiono program w slocie ' + event.slot + '.');
+                }
                 if (event.type === 'status') {
                     setHubStatus(event);
                     setIsRunning(Boolean(event.flags & (1 << 6)));
@@ -350,9 +402,11 @@ const SpikeWorkspace = () => {
                     setDeviceInfo(null);
                     setHubStatus(null);
                     setIsRunning(false);
+                    setUploading(false);
+                    setUploadProgress(null);
                     appendOutput(setOutput, '\n[Hub odłączony]\n');
                 }
-                if (event.type === 'error') appendOutput(setOutput, '\n[USB] ' + event.error + '\n');
+                if (event.type === 'error') appendOutput(setOutput, '\n[HUB] ' + event.error + '\n');
             }
         });
         transportRef.current = transport;
@@ -391,7 +445,7 @@ const SpikeWorkspace = () => {
 
     const startRepl = async () => {
         if (!transportRef.current || connectionState !== 'connected') {
-            setMessage('Najpierw połącz Hub przez USB.');
+            setMessage('Najpierw połącz Hub.');
             return;
         }
         try {
@@ -420,6 +474,48 @@ const SpikeWorkspace = () => {
         } catch (error) {
             setMessage(error.message);
             appendOutput(setOutput, '\n[Błąd uruchamiania] ' + error.message + '\n');
+        }
+    };
+
+    const compileAndUploadProgram = async () => {
+        if (!transportRef.current || connectionState !== 'connected') { setMessage('Najpierw połącz Hub.'); return; }
+        if (compiling || uploading) return;
+        setCompiling(true);
+        setMessage('Kompilowanie projektu do MPY ABI 6...');
+        appendOutput(setOutput, '\n[Kompilacja MPY ABI 6 rozpoczęta]\n');
+        try {
+            const result = await compileProject(files, activeFileId, compileMpyV6, mpyCrossWasm);
+            const packageBytes = createMultiMpy6(result);
+            setCompiledFiles(result);
+            setCompiling(false);
+            setUploading(true);
+            setUploadProgress({loaded:0,total:packageBytes.byteLength});
+            setMessage('Kompilacja zakończona. Wysyłanie programu...');
+            await transportRef.current.uploadProgram(packageBytes, Number(uploadSlot));
+        } catch (error) { setMessage(error.message || 'Błąd kompilacji lub wysyłania.'); appendOutput(setOutput, '\n[Błąd] '+(error.message || error)+'\n'); }
+        finally { setCompiling(false); setUploading(false); }
+    };
+    const uploadCompiledProgram = async () => {
+        if (!transportRef.current || connectionState !== 'connected') {
+            setMessage('Najpierw połącz Hub.');
+            return;
+        }
+        if (!compiledFiles.length) {
+            setMessage('Wczytaj skompilowane pliki .mpy.');
+            return;
+        }
+        try {
+            const packageBytes = createMultiMpy6(compiledFiles);
+            setUploading(true);
+            setUploadProgress({loaded: 0, total: packageBytes.byteLength});
+            setMessage('Wysyłanie programu do Huba...');
+            appendOutput(setOutput, '\n[Pakiet Multi-MPY6: ' + packageBytes.byteLength + ' B]\n');
+            await transportRef.current.uploadProgram(packageBytes, Number(uploadSlot));
+        } catch (error) {
+            setMessage(error.message || 'Nie udało się wysłać programu.');
+            appendOutput(setOutput, '\n[Błąd wysyłania programu] ' + (error.message || error) + '\n');
+        } finally {
+            setUploading(false);
         }
     };
 
@@ -552,8 +648,20 @@ const SpikeWorkspace = () => {
                     <button type="button" onClick={() => setTerminalVisible(value => !value)}>{terminalVisible ? 'Ukryj terminal' : 'Pokaż terminal'}</button>
                 </div>
                 <div className={styles.toolbarGroup}>
-                    <button type="button" className={styles.runButton} onClick={runProgram} disabled={connectionState !== 'connected'}>Uruchom program</button>
-                    <button type="button" className={styles.stopButton} onClick={stopProgram} disabled={connectionState !== 'connected'}>STOP</button>
+                    <button type="button" className={styles.runButton} onClick={runProgram} disabled={connectionState !== 'connected' || uploading || compiling}>Uruchom przez REPL</button>
+                    <button type="button" className={styles.runButton} onClick={compileAndUploadProgram} disabled={connectionState !== 'connected' || !deviceInfo || !deviceInfo.capabilities.supportsMultiMpy6 || !deviceInfo.capabilities.numberOfSlots || uploading || compiling}>{compiling ? 'Kompilowanie...' : 'Kompiluj .py i wyślij'}</button>
+                    <input ref={mpyInputRef} className={styles.hiddenInput} type="file" accept=".mpy,application/octet-stream" multiple onChange={importMpyFiles}/>
+                    <button type="button" onClick={() => mpyInputRef.current && mpyInputRef.current.click()}>Wczytaj MPY</button>
+                    <span className={styles.mpyFileStatus}>{compiledFiles.length ? compiledFiles.length + ' plików MPY6' : 'Brak skompilowanych plików'}</span>
+                    <select className={styles.slotSelect} value={uploadSlot} onChange={event => setUploadSlot(Number(event.target.value))} disabled={!deviceInfo || uploading}>
+                        {Array.from({length: deviceInfo ? deviceInfo.capabilities.numberOfSlots : 0}, (_, index) => (
+                            <option key={index} value={index}>Slot {index}</option>
+                        ))}
+                    </select>
+                    <button type="button" className={styles.runButton} onClick={uploadCompiledProgram} disabled={connectionState !== 'connected' || !compiledFiles.length || !deviceInfo || !deviceInfo.capabilities.supportsMultiMpy6 || !deviceInfo.capabilities.numberOfSlots || uploading}>
+                        {uploading ? 'Wysyłanie...' : 'Wyślij MPY i uruchom'}
+                    </button>
+                    <button type="button" className={styles.stopButton} onClick={stopProgram} disabled={connectionState !== 'connected' || uploading}>STOP</button>
                 </div>
             </section>
 
@@ -681,9 +789,9 @@ const SpikeWorkspace = () => {
                             <div className={styles.terminalHeader}>
                                 <span>TERMINAL / REPL</span>
                                 <div>
-                                    <button type="button" onClick={startRepl} disabled={connectionState !== 'connected'}>Start REPL</button>
-                                    <button type="button" onClick={startPortView} disabled={connectionState !== 'connected' || !deviceInfo || !deviceInfo.capabilities.hasPortView}>Port View</button>
-                                    <button type="button" onClick={calibrateImu} disabled={connectionState !== 'connected' || !deviceInfo || !deviceInfo.capabilities.hasImuCalibration}>Kalibracja IMU</button>
+                                    <button type="button" onClick={startRepl} disabled={connectionState !== 'connected' || uploading}>Start REPL</button>
+                                    <button type="button" onClick={startPortView} disabled={connectionState !== 'connected' || uploading || !deviceInfo || !deviceInfo.capabilities.hasPortView}>Port View</button>
+                                    <button type="button" onClick={calibrateImu} disabled={connectionState !== 'connected' || uploading || !deviceInfo || !deviceInfo.capabilities.hasImuCalibration}>Kalibracja IMU</button>
                                     <button type="button" onClick={() => setOutput('Pybricks Console\n')}>Wyczyść</button>
                                 </div>
                             </div>
@@ -694,23 +802,29 @@ const SpikeWorkspace = () => {
                                     value={terminalInput}
                                     onChange={event => setTerminalInput(event.target.value)}
                                     placeholder={connectionState === 'connected' ? 'Wpisz polecenie MicroPython...' : 'Połącz Hub, aby używać terminala'}
-                                    disabled={connectionState !== 'connected'}
+                                    disabled={connectionState !== 'connected' || uploading}
                                     aria-label="Polecenie terminala"
                                 />
-                                <button type="submit" disabled={connectionState !== 'connected' || !terminalInput.trim()}>Wyślij</button>
+                                <button type="submit" disabled={connectionState !== 'connected' || uploading || !terminalInput.trim()}>Wyślij</button>
                             </form>
                         </section>
                     ) : null}
                 </section>
             </div>
 
+            {uploadProgress ? (
+                <div className={styles.uploadProgress} role="status" aria-label="Postęp wysyłania programu">
+                    <div style={{width: (uploadProgress.total ? Math.min(100, uploadProgress.loaded / uploadProgress.total * 100) : 0) + '%'}} />
+                    <span>{uploadProgress.total ? Math.round(uploadProgress.loaded / uploadProgress.total * 100) : 0}% · {uploadProgress.loaded}/{uploadProgress.total} B</span>
+                </div>
+            ) : null}
             <footer className={styles.statusBar}>
                 <span>{message}</span>
                 <span className={styles.statusSpacer}/>
                 {hubStatus ? <span>HUB FLAGS: 0x{hubStatus.flags.toString(16).toUpperCase()}</span> : null}
                 <span>{savedStatus ? 'SAVED' : 'SAVE ERROR'}</span>
                 <span>{code.split('\n').length} LINES</span>
-                <span>{isRunning ? 'REPL ACTIVE' : 'PYBRICKS'}</span>
+                <span>{isRunning ? 'PROGRAM ACTIVE' : 'PYBRICKS'}</span>
             </footer>
         </div>
     );

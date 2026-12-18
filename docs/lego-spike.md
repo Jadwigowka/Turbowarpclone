@@ -26,6 +26,16 @@ The workspace implements the Pybricks USB and Bluetooth Low Energy protocols.
 
 The hub must already have compatible Pybricks firmware installed. The workspace does not install or flash firmware.
 
+## Uploading a compiled program
+
+- Use **Wczytaj MPY** to select one or more `.mpy` files compiled for MPY ABI 6.
+- Include `main.mpy` as the entry point. Additional files are packaged as importable modules using their filename without the `.mpy` extension.
+- Choose a Hub program slot and select **Wyślij MPY i uruchom**.
+- The workspace creates the Pybricks Multi-MPY6 container, checks the Hub's advertised capabilities and memory limit, invalidates the previous program metadata, transfers the payload in acknowledged chunks, finalizes the new program metadata, and starts the selected slot.
+- Upload progress is shown in the workspace. A failed transfer leaves the program metadata invalidated rather than marking a partial upload as a complete program.
+
+The workspace includes the official `@pybricks/mpy-cross-v6` WebAssembly compiler. Use **Kompiluj .py i wyślij** to compile the project files, package them as Multi-MPY6, and upload the program to the selected Hub slot. If the project has no `main.py`, the active file becomes `main.mpy`. Precompiled MPY ABI 6 import remains available.
+
 ## Running code
 
 Connect over USB or Bluetooth, start the REPL, and use **Uruchom program** to send the active file as a Python \`exec(...)\` command. The terminal can also send individual MicroPython commands and displays output received from the Hub.
