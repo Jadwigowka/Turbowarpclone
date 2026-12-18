@@ -4,6 +4,7 @@ import spikeTemplates from './spike-templates';
 import pybricksUsb from './pybricks-usb';
 import pybricksProgram from './pybricks-program';
 import pybricksCompiler from './pybricks-compiler';
+import {loadWorkspaceData, saveWorkspaceData, PROJECT_CHANGE_EVENT} from './project-store';
 import {compile as compileMpyV6} from '@pybricks/mpy-cross-v6';
 import mpyCrossWasm from '@pybricks/mpy-cross-v6/build/mpy-cross-v6.wasm';
 
@@ -82,6 +83,8 @@ const SpikeWorkspace = () => {
             : 'motors'
     );
     const [files, setFiles] = useState(saved && saved.files ? saved.files : defaultFiles());
+    const [projectHydrated, setProjectHydrated] = useState(false);
+    const initialProjectLoad = useRef(true);
     const [activeFileId, setActiveFileId] = useState(
         saved && saved.files && saved.files.some(file => file.id === saved.activeFileId)
             ? saved.activeFileId
@@ -125,19 +128,61 @@ const SpikeWorkspace = () => {
     );
 
     useEffect(() => {
+        let cancelled = false;
+        const hydrateProject = async () => {
+            try {
+                const workspace = await loadWorkspaceData('spike');
+                if (cancelled) return;
+                if (workspace && Array.isArray(workspace.files) && workspace.files.length) {
+                    setSettings(normalizeSettings(workspace.settings || initialSettings));
+                    setSelectedTemplate(templates.some(template => template.id === workspace.selectedTemplate)
+                        ? workspace.selectedTemplate
+                        : 'motors');
+                    setFiles(workspace.files);
+                    setActiveFileId(workspace.files.some(file => file.id === workspace.activeFileId)
+                        ? workspace.activeFileId
+                        : workspace.files[0].id);
+                } else if (!initialProjectLoad.current) {
+                    setSettings(initialSettings);
+                    setSelectedTemplate('motors');
+                    setFiles(defaultFiles());
+                    setActiveFileId('main');
+                }
+                initialProjectLoad.current = false;
+            } catch (error) {
+                setSavedStatus(false);
+                setMessage('Nie można wczytać projektu: ' + error.message);
+            } finally {
+                if (!cancelled) setProjectHydrated(true);
+            }
+        };
+        hydrateProject();
+        const handleProjectChange = () => {
+            setProjectHydrated(false);
+            hydrateProject();
+        };
+        window.addEventListener(PROJECT_CHANGE_EVENT, handleProjectChange);
+        return () => {
+            cancelled = true;
+            window.removeEventListener(PROJECT_CHANGE_EVENT, handleProjectChange);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!projectHydrated) return;
+        const snapshot = {settings, selectedTemplate, files, activeFileId};
         try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                settings,
-                selectedTemplate,
-                files,
-                activeFileId
-            }));
-            setSavedStatus(true);
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
         } catch (error) {
-            setSavedStatus(false);
-            setMessage('Nie można zapisać projektu w pamięci przeglądarki.');
+            // IndexedDB is the primary project store.
         }
-    }, [settings, selectedTemplate, files, activeFileId]);
+        saveWorkspaceData('spike', snapshot).then(() => {
+            setSavedStatus(true);
+        }).catch(error => {
+            setSavedStatus(false);
+            setMessage('Nie można zapisać projektu: ' + error.message);
+        });
+    }, [settings, selectedTemplate, files, activeFileId, projectHydrated]);
 
     useEffect(() => () => {
         if (transportRef.current) transportRef.current.disconnect().catch(() => {});
