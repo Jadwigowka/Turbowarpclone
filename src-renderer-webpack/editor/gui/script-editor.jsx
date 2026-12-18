@@ -31,10 +31,18 @@ const initialFiles = [
 
 const languageLabels = {
     python: 'Python',
-    scratchtext: 'Scratch Text'
+    scratchtext: 'Scratch Text',
+    plaintext: 'Plain Text'
 };
 
-const getLanguage = name => name.toLowerCase().endsWith('.tw') ? 'scratchtext' : 'python';
+const getLanguage = name => {
+    const normalized = name.toLowerCase();
+    if (normalized.endsWith('.tw')) return 'scratchtext';
+    if (normalized.endsWith('.py')) return 'python';
+    return 'plaintext';
+};
+
+const getFileType = language => language === 'python' ? 'Py' : language === 'scratchtext' ? 'Tw' : 'Txt';
 
 const ScriptEditor = () => {
     const [files, setFiles] = useState(() => {
@@ -70,7 +78,9 @@ const ScriptEditor = () => {
     };
 
     const highlightedCode = useMemo(() => {
-        const grammar = activeFile.language === 'python' ? Prism.languages.python : scratchTextGrammar;
+        const grammar = activeFile.language === 'python'
+            ? Prism.languages.python
+            : activeFile.language === 'scratchtext' ? scratchTextGrammar : {};
         return Prism.highlight(activeFile.content, grammar, activeFile.language);
     }, [activeFile.content, activeFile.language]);
 
@@ -94,6 +104,10 @@ const ScriptEditor = () => {
     }, [activeFile.content, search]);
 
     const createFile = () => {
+        if (files.length >= 200) {
+            window.alert('A project can contain up to 200 files.');
+            return;
+        }
         const id = Math.max(0, ...files.map(file => file.id)) + 1;
         const file = {
             id,
@@ -159,6 +173,11 @@ const ScriptEditor = () => {
     const importFile = event => {
         const selected = event.target.files && event.target.files[0];
         if (!selected) return;
+        if (files.length >= 200) {
+            window.alert('A project can contain up to 200 files.');
+            event.target.value = '';
+            return;
+        }
         if (files.some(file => file.name.toLowerCase() === selected.name.toLowerCase())) {
             window.alert('A file with this name already exists in the project.');
             event.target.value = '';
@@ -193,7 +212,12 @@ const ScriptEditor = () => {
             activeFileId: activeId,
             files: files.map(({id, name, language, content}) => ({id, name, language, content}))
         };
-        const blob = new Blob([JSON.stringify(project, null, 2)], {type: 'application/json;charset=utf-8'});
+        const projectContent = JSON.stringify(project, null, 2);
+        if (projectContent.length > 5 * 1024 * 1024) {
+            window.alert('Project files are limited to 5 MB. Remove some content before exporting.');
+            return;
+        }
+        const blob = new Blob([projectContent], {type: 'application/json;charset=utf-8'});
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
@@ -247,9 +271,9 @@ const ScriptEditor = () => {
                     return {
                         id: index + 1,
                         name,
-                        language: file.language === 'scratchtext' || name.toLowerCase().endsWith('.tw')
-                            ? 'scratchtext'
-                            : 'python',
+                        language: ['python', 'scratchtext', 'plaintext'].includes(file.language)
+                            ? file.language
+                            : getLanguage(name),
                         content: file.content
                     };
                 });
@@ -375,7 +399,7 @@ const ScriptEditor = () => {
                             className={`${styles.fileItem} ${file.id === activeId ? styles.fileItemActive : ''}`}
                             onClick={() => setActiveId(file.id)}
                         >
-                            <span className={styles.fileType}>{file.language === 'python' ? 'Py' : 'Tw'}</span>
+                            <span className={styles.fileType}>{getFileType(file.language)}</span>
                             <span className={styles.fileName}>{file.name}</span>
                             {dirtyIds.includes(file.id) ? <span className={styles.unsavedDot} /> : null}
                         </button>
