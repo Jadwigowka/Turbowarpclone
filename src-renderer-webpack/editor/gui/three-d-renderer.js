@@ -448,14 +448,31 @@ export const createSceneRenderer = canvas => {
         {key: 'y', vector: [0, 1, 0], color: [.25, .9, .35]},
         {key: 'z', vector: [0, 0, 1], color: [.25, .5, 1]}
     ];
+    let axisSpace = 'global';
+    const getGizmoAxes = selected => {
+        if (axisSpace !== 'local' || !selected) return axisDefinitions;
+        const rotation = (selected.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
+        const rotate = vector => rotateVectorZ(
+            rotateVectorY(rotateVectorX(vector, rotation[0]), rotation[1]),
+            rotation[2]
+        );
+        return axisDefinitions.map(axis => ({...axis, vector: normalize(rotate(axis.vector))}));
+    };
 
     const drawTransformGizmo = (viewProjection) => {
         const selected = objects.find(object => object.id === selectedId);
         if (!selected) return;
         const position = selected.position || [0, 0, 0];
         const size = Math.max(.65, Math.min(2.2, distance * .22));
-        const model = multiply(translation(position[0], position[1], position[2]), scaling(size, size, size));
-        axisDefinitions.forEach(axis => {
+        let model = translation(position[0], position[1], position[2]);
+        if (axisSpace === 'local') {
+            const rotation = (selected.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
+            model = multiply(model, rotationZ(rotation[2]));
+            model = multiply(model, rotationY(rotation[1]));
+            model = multiply(model, rotationX(rotation[0]));
+        }
+        model = multiply(model, scaling(size, size, size));
+        getGizmoAxes(selected).forEach(axis => {
             drawMesh(gizmoAxes[axis.key], model, axis.color, viewProjection, false);
         });
     };
@@ -469,7 +486,7 @@ export const createSceneRenderer = canvas => {
         if (!origin) return null;
         const size = Math.max(.65, Math.min(2.2, distance * .22));
         let best = null;
-        axisDefinitions.forEach(axis => {
+        getGizmoAxes(selected).forEach(axis => {
             const endpointWorld = [
                 selected.position[0] + axis.vector[0] * size,
                 selected.position[1] + axis.vector[1] * size,
@@ -676,6 +693,9 @@ export const createSceneRenderer = canvas => {
         },
         setTransformMode(mode) {
             if (['move', 'rotate', 'scale'].includes(mode)) transformMode = mode;
+        },
+        setAxisSpace(space) {
+            if (space === 'local' || space === 'global') axisSpace = space;
         },
         setCameraView(view) {
             const views = {
