@@ -44,7 +44,7 @@ const getLanguage = name => {
 
 const getFileType = language => language === 'python' ? 'Py' : language === 'scratchtext' ? 'Tw' : 'Txt';
 
-const ScriptEditor = () => {
+const ScriptEditor = ({projectName, setProjectName}) => {
     const [files, setFiles] = useState(() => {
         try {
             const stored = localStorage.getItem(STORAGE_KEY);
@@ -55,7 +55,6 @@ const ScriptEditor = () => {
         }
     });
     const [activeId, setActiveId] = useState(() => files[0] ? files[0].id : 1);
-    const [projectName, setProjectName] = useState('Untitled Project');
     const [dirtyIds, setDirtyIds] = useState([]);
     const [search, setSearch] = useState('');
     const [searchIndex, setSearchIndex] = useState(-1);
