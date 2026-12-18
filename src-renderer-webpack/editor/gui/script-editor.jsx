@@ -2,6 +2,7 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import styles from './script-editor.css';
 import {createInitialState, parseScratchText, runScratchText} from './scratch-text-runtime';
 import {getScratchVM} from './scratch-vm-bridge';
+import {loadWorkspaceData, saveWorkspaceData, PROJECT_CHANGE_EVENT} from './project-store';
 
 const Prism = require('prismjs');
 require('prismjs/components/prism-clike');
@@ -58,6 +59,7 @@ const ScriptEditor = ({projectName, setProjectName}) => {
         }
     });
     const [activeId, setActiveId] = useState(() => files[0] ? files[0].id : 1);
+    const [projectHydrated, setProjectHydrated] = useState(false);
     const [dirtyIds, setDirtyIds] = useState([]);
     const [search, setSearch] = useState('');
     const [searchIndex, setSearchIndex] = useState(-1);
@@ -75,6 +77,49 @@ const ScriptEditor = ({projectName, setProjectName}) => {
     const lineNumberInput = useRef(null);
     const runtimeControl = useRef(null);
     const activeFile = files.find(file => file.id === activeId) || files[0];
+    useEffect(() => {
+        let cancelled = false;
+        const hydrateProject = async () => {
+            try {
+                const saved = await loadWorkspaceData('script');
+                if (cancelled) return;
+                if (saved && Array.isArray(saved.files) && saved.files.length) {
+                    setFiles(saved.files);
+                    setActiveId(saved.files.some(file => file.id === saved.activeId) ? saved.activeId : saved.files[0].id);
+                } else {
+                    setFiles(initialFiles);
+                    setActiveId(initialFiles[0].id);
+                }
+            } catch (error) {
+                console.error('Could not load script workspace from project storage:', error);
+            } finally {
+                if (!cancelled) setProjectHydrated(true);
+            }
+        };
+        hydrateProject();
+        const handleProjectChange = () => {
+            setProjectHydrated(false);
+            hydrateProject();
+        };
+        window.addEventListener(PROJECT_CHANGE_EVENT, handleProjectChange);
+        return () => {
+            cancelled = true;
+            window.removeEventListener(PROJECT_CHANGE_EVENT, handleProjectChange);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!projectHydrated) return;
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+        } catch (error) {
+            // IndexedDB remains the primary project store.
+        }
+        saveWorkspaceData('script', {files, activeId}).catch(error => {
+            console.error('Could not save script workspace:', error);
+        });
+    }, [files, activeId, projectHydrated]);
+
 
     const markDirty = id => {
         setDirtyIds(current => current.includes(id) ? current : [...current, id]);
@@ -157,12 +202,13 @@ const ScriptEditor = ({projectName, setProjectName}) => {
         markDirty(activeId);
     };
 
-    const saveDraft = () => {
+    const saveDraft = async () => {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+            await saveWorkspaceData('script', {files, activeId});
             setDirtyIds([]);
         } catch (error) {
-            // Keep the dirty indicators visible when browser storage is unavailable.
+            window.alert('Nie udało się zapisać projektu: ' + error.message);
         }
     };
 
