@@ -518,7 +518,14 @@ export const createSceneRenderer = canvas => {
                     const angle = index / 64 * Math.PI * 2;
                     const a = Math.cos(angle) * size;
                     const b = Math.sin(angle) * size;
-                    const offset = axis.key === 'x' ? [0, a, b] : axis.key === 'y' ? [a, 0, b] : [a, b, 0];
+                    let offset = axis.key === 'x' ? [0, a, b] : axis.key === 'y' ? [a, 0, b] : [a, b, 0];
+                    if (axisSpace === 'local') {
+                        const rotation = (selected.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
+                        offset = rotateVectorZ(
+                            rotateVectorY(rotateVectorX(offset, rotation[0]), rotation[1]),
+                            rotation[2]
+                        );
+                    }
                     const point = projectPoint([
                         selected.position[0] + offset[0],
                         selected.position[1] + offset[1],
