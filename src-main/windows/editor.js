@@ -10,7 +10,7 @@ const DesktopSettingsWindow = require('./desktop-settings');
 const PrivacyWindow = require('./privacy');
 const AboutWindow = require('./about');
 const PackagerWindow = require('./packager');
-const {createAtomicWriteStream} = require('../atomic-write-stream');
+const {createAtomicWriteStream, writeFileAtomic} = require('../atomic-write-stream');
 const {translate, updateLocale, getStrings} = require('../l10n');
 const {APP_NAME} = require('../brand');
 const prompts = require('../prompts');
@@ -523,7 +523,21 @@ class EditorWindow extends ProjectRunningWindow {
         return null;
       }
 
-      await fsPromises.writeFile(result.filePath, content, 'utf-8');
+      const unsafePath = getUnsafePaths().find(i => isChildPath(i.path, result.filePath));
+      if (unsafePath) {
+        dialog.showMessageBox(this.window, {
+          type: 'error',
+          title: APP_NAME,
+          message: translate('unsafe-path.title'),
+          detail: translate('unsafe-path.details')
+            .replace('{APP_NAME}', unsafePath.app)
+            .replace('{file}', result.filePath),
+          noLink: true
+        });
+        return null;
+      }
+
+      await writeFileAtomic(result.filePath, content);
       settings.lastDirectory = path.dirname(result.filePath);
       await settings.save();
 
