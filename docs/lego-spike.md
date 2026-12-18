@@ -21,6 +21,7 @@ The workspace implements the Pybricks USB and Bluetooth Low Energy protocols.
 - Hub capability detection, including REPL support and program memory limits.
 - Status notifications and REPL stdout output.
 - Start the built-in REPL, send MicroPython input, and stop the running program.
+- Launch the Hub's built-in Port View and IMU calibration tools when the firmware advertises support.
 - USB device selection and Bluetooth selection use native Electron dialogs.
 
 The hub must already have compatible Pybricks firmware installed. The workspace does not install or flash firmware.
