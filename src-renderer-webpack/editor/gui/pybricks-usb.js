@@ -101,7 +101,7 @@ class PybricksUsbTransport {
         this.disconnectListener = null;
     }
 
-    async readCharacteristic(request, value, length = 64) {
+    async readCharacteristic(request, value, length = 20) {
         const result = await this.device.controlTransferIn({
             requestType: 'class',
             recipient: 'interface',
@@ -282,6 +282,7 @@ class PybricksUsbTransport {
                 }
             };
         });
+        responsePromise.catch(() => {});
 
         try {
             const result = await this.device.transferOut(this.outEndpoint.endpointNumber, payload);
