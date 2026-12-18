@@ -188,7 +188,7 @@ const AssetsWorkspace = () => {
         if (assetKind === 'video') {
             return <video className={styles.videoPreview} src={previewUrl} controls />;
         }
-        if (assetKind === 'text' || selectedAsset.type.includes('json') || /\\.(txt|md|json|xml|csv|py|js|css|html)$/i.test(selectedAsset.name)) {
+        if (assetKind === 'text' || selectedAsset.type.includes('json') || /\.(txt|md|json|xml|csv|py|js|css|html)$/i.test(selectedAsset.name)) {
             return <div className={styles.textPreview}>Plik tekstowy. Pobierz go, aby otworzyć w odpowiednim edytorze.</div>;
         }
         return <div className={styles.filePreview}>Podgląd tego formatu nie jest dostępny. Możesz pobrać oryginalny plik.</div>;
