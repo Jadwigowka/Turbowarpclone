@@ -595,3 +595,40 @@
         display: none;
     }
 }
+
+.variablesSection {
+    margin-top: 16px;
+    border-top: 1px solid #343a45;
+}
+
+.variablesSection > .panelHeading {
+    padding: 12px 0 8px;
+}
+
+.variableList {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.variableRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 7px;
+    border: 1px solid #343a45;
+    border-radius: 4px;
+    background: #252a33;
+    font: 10px "SFMono-Regular", Consolas, monospace;
+}
+
+.variableName {
+    overflow: hidden;
+    color: #aeb8c8;
+    text-overflow: ellipsis;
+}
+
+.variableValue {
+    color: #e6b879;
+}
