@@ -19,7 +19,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 |---|---|
 | Orbit the camera | Drag inside the viewport |
 | Zoom | Mouse wheel |
-| Select an object | Click it in the Scene list |
+| Select an object | Click it in the viewport or Scene list |
 | Add geometry | Cube, Sphere, or Plane in the Scene panel |
 | Edit transforms | Properties panel |
 | Duplicate / delete | Scene panel buttons |
@@ -46,4 +46,4 @@ The workspace validates imported object types and transform vectors. Scene files
 
 ## Current limitations
 
-This is an early editor foundation. It has no mesh editing, external model import, textures, shadows, animation, physics, or viewport picking yet. WebGL 2 support is required. Browser and GPU validation are still pending.
+This is an early editor foundation. It has no mesh editing, external model import, textures, shadows, animation, physics, or transform gizmos yet. WebGL 2 support is required. Browser and GPU validation are still pending.
