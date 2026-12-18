@@ -656,3 +656,26 @@ button:disabled {
     font-size: 11px;
     white-space: nowrap;
 }
+
+.plugPlayButton {
+    min-height: 30px;
+    padding: 0 14px;
+    border: 1px solid #4d9b70;
+    border-radius: 5px;
+    background: #245c3b;
+    color: #e2ffeb;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+.plugPlayButton:hover {
+    border-color: #75c997;
+    background: #2d7049;
+}
+
+.plugPlayButton:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
