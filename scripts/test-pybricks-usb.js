@@ -123,8 +123,11 @@ const makeMockUsb = () => {
         }
     };
 
+    let requestDeviceCalls = 0;
     const usb = {
+        async getDevices() { return [device]; },
         async requestDevice(options) {
+            requestDeviceCalls++;
             assert.strictEqual(options.filters[0].classCode, 0xff);
             return device;
         },
@@ -136,7 +139,7 @@ const makeMockUsb = () => {
         }
     };
 
-    return {usb, device, writes, pushRead};
+    return {usb, device, writes, pushRead, getRequestDeviceCalls: () => requestDeviceCalls};
 };
 
 (async () => {
@@ -197,6 +200,13 @@ const makeMockUsb = () => {
     await transport.disconnect();
     assert.strictEqual(transport.connected, false);
     assert.ok(events.some(event => event.type === 'disconnected'));
+
+    const reconnectTransport = new PybricksUsbTransport({usb: mock.usb});
+    const reconnectInfo = await reconnectTransport.connectKnownDevice();
+    assert.strictEqual(reconnectInfo.name, 'Test SPIKE');
+    assert.strictEqual(reconnectTransport.connected, true);
+    assert.strictEqual(mock.getRequestDeviceCalls(), 1, 'Known USB device reconnect must not open the chooser.');
+    await reconnectTransport.disconnect();
     process.stdout.write('Pybricks USB transport tests passed.\n');
     const bleWrites = [];
     const bleEvents = [];
@@ -248,6 +258,7 @@ const makeMockUsb = () => {
     };
     const ble = new PybricksBleTransport({
         bluetooth: {
+            async getDevices() { return [bleDevice]; },
             async requestDevice(options) {
                 assert.ok(options.filters[0].services.includes('c5f50001-8280-46da-89f4-6d8051e4aeef'));
                 return bleDevice;
@@ -289,6 +300,15 @@ const makeMockUsb = () => {
     assert.ok(bleEvents.some(event => event.type === 'stdout' && event.text === 'BLE'));
     await ble.disconnect();
     assert.ok(bleEvents.some(event => event.type === 'disconnected'));
+
+    const bleReconnect = new PybricksBleTransport({bluetooth: {
+        async getDevices() { return [bleDevice]; },
+        async requestDevice() { throw new Error('Chooser must not open for a paired Hub.'); }
+    }});
+    const bleReconnectInfo = await bleReconnect.connectKnownDevice();
+    assert.strictEqual(bleReconnectInfo.name, 'Pybricks SPIKE Prime');
+    assert.strictEqual(bleReconnect.connected, true);
+    await bleReconnect.disconnect();
 
     process.stdout.write('Pybricks USB and Bluetooth transport tests passed.\n');
 })().catch(error => {

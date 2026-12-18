@@ -181,7 +181,7 @@ class PybricksUsbTransport {
             throw new Error('Automatyczne wykrywanie USB nie jest dostępne. Użyj przycisku Połącz USB.');
         }
         const devices = await this.usb.getDevices();
-        const candidates = devices.filter(device => device.vendorId === 0x0397);
+        const candidates = devices.filter(device => device.vendorId === 0x0694);
         if (!candidates.length) throw new Error('Nie znaleziono wcześniej autoryzowanego Huba USB.');
         let lastError = null;
         for (const device of candidates) {
