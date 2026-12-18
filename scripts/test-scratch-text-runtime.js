@@ -121,11 +121,11 @@ for (const [source, line] of invalidPrograms) {
         'POWTARZAJ AŻ licznik >= 5',
         '    ZMIENIAJ ZMIENNĄ licznik O 1',
         'KONIEC'
-    ].join('\\n'));
+    ].join('\n'));
     const repeatUntilResult = await runScratchText(repeatUntil);
     assert.strictEqual(repeatUntilResult.state.variables.licznik, 5);
 
-    const immediateWait = await runScratchText(parseScratchText('USTAW X NA 10\\nCZEKAJ AŻ X >= 10'));
+    const immediateWait = await runScratchText(parseScratchText('USTAW X NA 10\nCZEKAJ AŻ X >= 10'));
     assert.strictEqual(immediateWait.state.x, 10);
 
     const waitingControl = {cancelled: false, cancelWait: null};
