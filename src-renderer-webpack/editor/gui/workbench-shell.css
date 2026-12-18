@@ -288,3 +288,133 @@
         display: none;
     }
 }
+
+
+.homeDashboard {
+    width: min(1050px, 100%);
+    height: 100%;
+    margin: 0 auto;
+    padding: clamp(24px, 5vw, 64px);
+    overflow: auto;
+}
+
+.homeHero {
+    margin-bottom: 32px;
+}
+
+.homeEyebrow {
+    margin-bottom: 12px;
+    color: #a6a0ff;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .16em;
+}
+
+.homeHero h1 {
+    margin: 0 0 12px;
+    color: #f3f4f8;
+    font-size: clamp(25px, 4vw, 36px);
+    font-weight: 650;
+    letter-spacing: -.04em;
+}
+
+.homeHero p {
+    max-width: 620px;
+    margin: 0;
+    color: #9da5b3;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.homeCards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.homeCard {
+    display: flex;
+    min-height: 220px;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+    border: 1px solid #363c49;
+    border-radius: 9px;
+    background: #20242d;
+    color: #e8ebf2;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+}
+
+.homeCard:hover {
+    transform: translateY(-2px);
+    border-color: #7771c9;
+    background: #272b38;
+}
+
+.homeCardIcon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    margin-bottom: 18px;
+    border: 1px solid #48456f;
+    border-radius: 8px;
+    background: #302f4b;
+    color: #b6b0ff;
+    font-size: 20px;
+}
+
+.homeCard strong {
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.homeCard > span:not(.homeCardIcon) {
+    color: #9ca5b5;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.homeCard em {
+    margin-top: auto;
+    padding-top: 20px;
+    color: #b6b0ff;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 700;
+}
+
+.homeFooter {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 24px;
+    padding: 14px 16px;
+    border: 1px solid #343a46;
+    border-radius: 7px;
+    background: #1d2129;
+}
+
+.homeFooter strong {
+    color: #dce2eb;
+    font-size: 11px;
+}
+
+.homeFooter span {
+    color: #929bab;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+@media (max-width: 850px) {
+    .homeCards {
+        grid-template-columns: 1fr;
+    }
+
+    .homeCard {
+        min-height: 170px;
+    }
+}
