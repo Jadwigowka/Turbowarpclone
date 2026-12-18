@@ -183,7 +183,7 @@ for (const [source, line] of invalidPrograms) {
     await runScratchText(parseScratchText([
         'USTAW ZMIENNĄ wspolnyWynik NA 7',
         'ZMIENIAJ ZMIENNĄ wspolnyWynik O 5'
-    ].join('\\n')), {target: projectTarget});
+    ].join('\n')), {target: projectTarget});
     assert.strictEqual(Object.values(projectVariables).length, 1);
     assert.strictEqual(Object.values(projectVariables)[0].value, 12);
 
