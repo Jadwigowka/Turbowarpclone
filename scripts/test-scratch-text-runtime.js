@@ -102,7 +102,7 @@ for (const [source, line] of invalidPrograms) {
     const tooManyVariables = Array.from(
         {length: 101},
         (_, index) => 'USTAW ZMIENNĄ var' + index + ' NA ' + index
-    ).join('\\n');
+    ).join('\n');
     await assert.rejects(
         runScratchText(parseScratchText(tooManyVariables)),
         error => error.message.includes('100 local variables')
