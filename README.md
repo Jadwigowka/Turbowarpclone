@@ -12,6 +12,43 @@ Parts of this repository are based on [LLK/scratch-desktop](https://github.com/L
 
 The website source code is in the `docs` folder.
 
+## Quick start
+
+If you are working from a source checkout, install the prerequisites once:
+
+- Node.js 24 or newer
+- Git (for the upstream GitHub dependencies)
+
+Then run:
+
+```bash
+npm start
+```
+
+The launcher prepares the development environment automatically when needed:
+- installs locked npm dependencies if they are missing or the lockfile has changed;
+- downloads and prepares the library, packager, extension, and documentation assets if needed;
+- compiles the renderer when its source is newer than the compiled output;
+- starts the Electron application.
+
+To prepare everything without opening the app, run `npm run setup`.
+
+For an already packaged Windows, macOS, or Linux release, no Node.js or npm setup is needed: install and launch the application normally.
+
+## Local asset library
+
+The Assets workspace can import images, audio, video, text, and other files. Files are stored in the application's local IndexedDB database, can be searched and previewed where the browser supports the format, and can be downloaded again. The current per-file import limit is 25 MB. This library is local to the current application profile and is not synchronized between devices.
+
+## Project files
+
+The workbench now has a shared local project record. Use the top bar to create a project, rename it, import a `.twstudio.json` project, or export the active project. Script Editor and LEGO SPIKE source/settings are saved into the active project in IndexedDB and restored when switching projects. Existing local Script and SPIKE drafts are retained during the first migration into the project store.
+
+**Current scope:** Scratch 2D's native project data and the Assets library are not yet embedded in the exported project file. The Assets library remains a separate local collection. Project files are local to the current application profile unless exported manually. Do not treat this as cloud sync or collaboration.
+
+## 3D status
+
+A 3D renderer, scene editor, camera controls, model import (OBJ/glTF), materials, lighting, and 3D animation are not implemented yet. The current Scratch stage is 2D. A dedicated 3D workspace is a future module.
+
 ## Development
 
 We use submodules, so clone using:
@@ -27,19 +64,7 @@ git submodule init
 git submodule update
 ```
 
-Install dependencies using:
-
-```bash
-npm ci
-```
-
-Then fetch extra library, packager, and extension files using:
-
-```bash
-npm run fetch
-```
-
-Repeat the three previous sets of commands every time you pull changes from GitHub.
+The recommended `npm start` launcher performs dependency installation, asset preparation, and renderer compilation when required. If you prefer to manage each step manually, use `npm ci`, `npm run fetch`, and `npm run webpack:compile` as described below.
 
 Due to the security requirements mandated by custom extensions existing, our desktop app is significantly more complicated than Scratch's.
 
