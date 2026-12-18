@@ -3,6 +3,7 @@ const MAX_STEPS = 10000;
 const MAX_WAIT_MS = 30000;
 const MAX_VARIABLES = 100;
 const RESERVED_VARIABLES = ['x', 'y', 'rozmiar', 'kierunek'];
+let nextProjectVariableId = 0;
 
 const fail = (line, message) => {
     const error = new Error(message);
@@ -195,6 +196,22 @@ const createInitialState = target => ({
     variables: Object.create(null)
 });
 
+const syncProjectVariable = (target, name, value, line) => {
+    if (!target) return;
+    if (typeof target.lookupOrCreateVariable !== 'function') {
+        fail(line, 'The selected Scratch target cannot create project variables.');
+    }
+    let id;
+    do {
+        nextProjectVariableId += 1;
+        id = 'scratchtext_' + nextProjectVariableId;
+    } while (typeof target.lookupVariableById === 'function' && target.lookupVariableById(id));
+    const variable = target.lookupOrCreateVariable(id, name);
+    if (!variable) fail(line, 'Could not create or find Scratch variable "' + name + '".');
+    if (variable.isCloud) fail(line, 'Scratch Text does not write to cloud variables.');
+    variable.value = value;
+};
+
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 const evaluateCondition = (condition, state) => {
@@ -316,6 +333,7 @@ const runScratchText = async (program, options = {}) => {
                     fail(node.line, 'A script can use up to ' + MAX_VARIABLES + ' local variables.');
                 }
                 state.variables[node.name] = node.value;
+                syncProjectVariable(options.target, node.name, node.value, node.line);
                 emitState();
                 log(node.name + ' = ' + node.value, node.line);
                 break;
@@ -324,6 +342,7 @@ const runScratchText = async (program, options = {}) => {
                     fail(node.line, 'A script can use up to ' + MAX_VARIABLES + ' local variables.');
                 }
                 state.variables[node.name] = (state.variables[node.name] || 0) + node.value;
+                syncProjectVariable(options.target, node.name, state.variables[node.name], node.line);
                 emitState();
                 log(node.name + ' = ' + state.variables[node.name], node.line);
                 break;
