@@ -96,6 +96,45 @@ for (const [source, line] of invalidPrograms) {
     assert.strictEqual(conditionalResult.state.speech, 'OK');
     assert.deepStrictEqual(logs, ['OK']);
 
+    const target = {
+        x: 5,
+        y: 7,
+        direction: 90,
+        size: 100,
+        visible: true,
+        setXY(x, y) {
+            this.x = x;
+            this.y = y;
+        },
+        setDirection(direction) {
+            this.direction = direction;
+        },
+        setSize(size) {
+            this.size = size;
+        },
+        setVisible(visible) {
+            this.visible = visible;
+        }
+    };
+    const vmEvents = [];
+    const vm = {
+        runtime: {
+            emit: (...args) => vmEvents.push(args)
+        }
+    };
+    await runScratchText(parseScratchText([
+        'USTAW X NA 35',
+        'USTAW Y NA -15',
+        'USTAW ROZMIAR NA 125',
+        'POWIEDZ "Hello from Scratch Text"',
+        'UKRYJ'
+    ].join('\\n')), {target, vm});
+    assert.strictEqual(target.x, 35);
+    assert.strictEqual(target.y, -15);
+    assert.strictEqual(target.size, 125);
+    assert.strictEqual(target.visible, false);
+    assert.ok(vmEvents.some(event => event[0] === 'SAY' && event[3] === 'Hello from Scratch Text'));
+
     const hashInText = parseScratchText('POWIEDZ "tekst # nie jest komentarzem" # komentarz');
     const hashResult = await runScratchText(hashInText);
     assert.strictEqual(hashResult.state.speech, 'tekst # nie jest komentarzem');
