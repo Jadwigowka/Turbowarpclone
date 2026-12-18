@@ -324,7 +324,7 @@ const ScriptEditor = ({projectName, setProjectName}) => {
         }
     };
 
-    const saveProjectToDisk = async () => {
+    const saveProjectToDisk = async (saveAs = false) => {
         if (!window.EditorPreload || !window.EditorPreload.saveScriptProject) {
             exportProject();
             return;
@@ -341,7 +341,7 @@ const ScriptEditor = ({projectName, setProjectName}) => {
             return;
         }
         try {
-            const result = await window.EditorPreload.saveScriptProject(projectName, content);
+            const result = await window.EditorPreload.saveScriptProject(projectName, content, saveAs);
             if (result) {
                 setProjectName(result.name);
                 setDirtyIds([]);
@@ -506,7 +506,8 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                     <button type="button" className={styles.toolButton} disabled={!matchingLines.length} onClick={() => jumpToMatch(-1)}>↑</button>
                     <button type="button" className={styles.toolButton} disabled={!matchingLines.length} onClick={() => jumpToMatch(1)}>↓</button>
                     <button type="button" className={styles.toolButton} onClick={openProject}>Open project</button>
-                    <button type="button" className={styles.toolButton} onClick={saveProjectToDisk}>Save to disk</button>
+                    <button type="button" className={styles.toolButton} onClick={() => saveProjectToDisk(false)}>Save</button>
+                    <button type="button" className={styles.toolButton} onClick={() => saveProjectToDisk(true)}>Save As</button>
                     <button type="button" className={styles.toolButton} onClick={exportProject}>Export project</button>
                     <button type="button" className={styles.toolButton} onClick={exportFile}>Export file</button>
                     <button type="button" className={styles.saveButton} onClick={saveDraft}>Save draft</button>
