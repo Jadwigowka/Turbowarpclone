@@ -23,6 +23,8 @@ jobs:
     # Don't need to do a full library assets fetch, that would just cause a lot of unnecessary traffic
     - name: Test Scratch Text runtime
       run: npm run test:scratch-text
+    - name: Test Pybricks templates
+      run: npm run test:spike-templates
     - name: Prepare extensions
       run: node scripts/prepare-extensions.mjs
     - name: Prepare docs
