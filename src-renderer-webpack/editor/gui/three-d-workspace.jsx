@@ -132,6 +132,138 @@ const parseOBJ = source => {
     return {positions, normals};
 };
 
+
+const parseGLB = buffer => {
+    const view = new DataView(buffer);
+    if (buffer.byteLength < 20 || view.getUint32(0, true) !== 0x46546c67) {
+        throw new Error('Nieprawidłowy plik GLB.');
+    }
+    if (view.getUint32(4, true) !== 2 || view.getUint32(8, true) !== buffer.byteLength) {
+        throw new Error('Obsługiwany jest wyłącznie poprawny format GLB 2.0.');
+    }
+    let json = null;
+    let binaryChunk = null;
+    let offset = 12;
+    while (offset + 8 <= buffer.byteLength) {
+        const length = view.getUint32(offset, true);
+        const type = view.getUint32(offset + 4, true);
+        const start = offset + 8;
+        const end = start + length;
+        if (end > buffer.byteLength) throw new Error('Plik GLB ma uszkodzoną strukturę chunków.');
+        if (type === 0x4e4f534a) {
+            json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, start, length)).trim());
+        } else if (type === 0x004e4942) {
+            binaryChunk = new DataView(buffer, start, length);
+        }
+        offset = end;
+    }
+    if (!json || !binaryChunk || !json.meshes || !json.bufferViews || !json.accessors) {
+        throw new Error('GLB nie zawiera obsługiwanej geometrii osadzonej w pliku.');
+    }
+    if (json.buffers?.[0]?.uri) throw new Error('GLB z zewnętrznymi plikami binarnymi nie jest obsługiwany.');
+    const readAccessor = (accessorIndex, expectedType, allowedTypes) => {
+        const accessor = json.accessors[accessorIndex];
+        if (!accessor || accessor.type !== expectedType || !allowedTypes.includes(accessor.componentType)) {
+            throw new Error('GLB zawiera nieobsługiwany typ atrybutu.');
+        }
+        const bufferView = json.bufferViews[accessor.bufferView];
+        if (!bufferView || (bufferView.buffer || 0) !== 0) {
+            throw new Error('GLB odwołuje się do nieobsługiwanego bufora.');
+        }
+        const componentBytes = accessor.componentType === 5126 ? 4 :
+            accessor.componentType === 5125 ? 4 : accessor.componentType === 5123 ? 2 : 1;
+        const components = expectedType === 'VEC3' ? 3 : 1;
+        const stride = bufferView.byteStride || componentBytes * components;
+        const start = (bufferView.byteOffset || 0) + (accessor.byteOffset || 0);
+        const end = start + Math.max(0, accessor.count - 1) * stride + componentBytes * components;
+        if (!Number.isInteger(accessor.count) || accessor.count < 1 || end > binaryChunk.byteLength ||
+            stride < componentBytes * components) {
+            throw new Error('GLB zawiera nieprawidłowy zakres danych.');
+        }
+        const values = [];
+        for (let index = 0; index < accessor.count; index++) {
+            const item = [];
+            for (let component = 0; component < components; component++) {
+                const address = start + index * stride + component * componentBytes;
+                let value;
+                if (accessor.componentType === 5126) value = binaryChunk.getFloat32(address, true);
+                else if (accessor.componentType === 5125) value = binaryChunk.getUint32(address, true);
+                else if (accessor.componentType === 5123) value = binaryChunk.getUint16(address, true);
+                else value = binaryChunk.getUint8(address);
+                item.push(value);
+            }
+            values.push(components === 1 ? item[0] : item);
+        }
+        return values;
+    };
+    const positions = [];
+    const normals = [];
+    json.meshes.forEach(mesh => (mesh.primitives || []).forEach(primitive => {
+        if (primitive.mode !== undefined && primitive.mode !== 4) return;
+        if (primitive.extensions || primitive.targets) {
+            throw new Error('GLB z rozszerzeniami geometrii lub morph targetami nie jest obsługiwany.');
+        }
+        const positionAccessor = json.accessors[primitive.attributes?.POSITION];
+        if (!positionAccessor || positionAccessor.type !== 'VEC3' || positionAccessor.componentType !== 5126) {
+            throw new Error('GLB musi zawierać pozycje wierzchołków jako float32 VEC3.');
+        }
+        const vertices = readAccessor(primitive.attributes.POSITION, 'VEC3', [5126]);
+        const vertexNormals = primitive.attributes.NORMAL === undefined
+            ? null
+            : readAccessor(primitive.attributes.NORMAL, 'VEC3', [5126]);
+        if (vertexNormals && vertexNormals.length !== vertices.length) {
+            throw new Error('GLB zawiera niezgodną liczbę normalnych.');
+        }
+        const indices = primitive.indices === undefined
+            ? vertices.map((_, index) => index)
+            : readAccessor(primitive.indices, 'SCALAR', [5121, 5123, 5125]);
+        if (indices.length % 3 !== 0) throw new Error('GLB zawiera niepełne trójkąty.');
+        for (let index = 0; index < indices.length; index += 3) {
+            const triangle = indices.slice(index, index + 3);
+            if (triangle.some(vertex => !Number.isInteger(vertex) || vertex < 0 || vertex >= vertices.length)) {
+                throw new Error('GLB zawiera nieprawidłowy indeks wierzchołka.');
+            }
+            const a = vertices[triangle[0]], b = vertices[triangle[1]], c = vertices[triangle[2]];
+            const edgeA = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+            const edgeB = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+            const faceNormal = [
+                edgeA[1] * edgeB[2] - edgeA[2] * edgeB[1],
+                edgeA[2] * edgeB[0] - edgeA[0] * edgeB[2],
+                edgeA[0] * edgeA[1] - edgeA[1] * edgeB[0]
+            ];
+            const normalLength = Math.hypot(...faceNormal) || 1;
+            const flatNormal = faceNormal.map(value => value / normalLength);
+            triangle.forEach(vertexIndex => {
+                const vertex = vertices[vertexIndex];
+                if (!vertex.every(Number.isFinite)) throw new Error('GLB zawiera nieprawidłowe współrzędne.');
+                positions.push(...vertex);
+                const normal = vertexNormals ? vertexNormals[vertexIndex] : flatNormal;
+                const length = Math.hypot(...normal) || 1;
+                normals.push(...normal.map(value => value / length));
+            });
+            if (positions.length > 180000) throw new Error('Model GLB przekracza limit 20 000 trójkątów.');
+        }
+    }));
+    if (!positions.length) throw new Error('GLB nie zawiera obsługiwanych trójkątów.');
+    const minimum = [Infinity, Infinity, Infinity];
+    const maximum = [-Infinity, -Infinity, -Infinity];
+    for (let index = 0; index < positions.length; index += 3) {
+        for (let axis = 0; axis < 3; axis++) {
+            minimum[axis] = Math.min(minimum[axis], positions[index + axis]);
+            maximum[axis] = Math.max(maximum[axis], positions[index + axis]);
+        }
+    }
+    const center = minimum.map((value, axis) => (value + maximum[axis]) * .5);
+    const largestExtent = Math.max(maximum[0] - minimum[0], maximum[1] - minimum[1], maximum[2] - minimum[2], .0001);
+    const fitScale = 1.5 / largestExtent;
+    for (let index = 0; index < positions.length; index += 3) {
+        positions[index] = (positions[index] - center[0]) * fitScale;
+        positions[index + 1] = (positions[index + 1] - center[1]) * fitScale;
+        positions[index + 2] = (positions[index + 2] - center[2]) * fitScale;
+    }
+    return {positions, normals};
+};
+
 const ThreeDWorkspace = () => {
     const canvasRef = useRef(null);
     const rendererRef = useRef(null);
@@ -285,11 +417,12 @@ const ThreeDWorkspace = () => {
         if (!file) return;
         try {
             if (file.size > 10 * 1024 * 1024) throw new Error('Plik przekracza limit 10 MB.');
-            if (file.name.toLowerCase().endsWith('.obj')) {
-                const meshData = parseOBJ(await file.text());
+            if (file.name.toLowerCase().endsWith('.obj') || file.name.toLowerCase().endsWith('.glb')) {
+                const isGLB = file.name.toLowerCase().endsWith('.glb');
+                const meshData = isGLB ? parseGLB(await file.arrayBuffer()) : parseOBJ(await file.text());
                 const importedObject = {
                     id: createId(),
-                    name: file.name.replace(/\.obj$/i, '').slice(0, 60) || 'OBJ Model',
+                    name: file.name.replace(/\.(obj|glb)$/i, '').slice(0, 60) || (isGLB ? 'GLB Model' : 'OBJ Model'),
                     type: 'mesh',
                     position: [0, .5, 0],
                     rotation: [0, 0, 0],
@@ -401,7 +534,7 @@ const ThreeDWorkspace = () => {
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
                         <button type="button" onClick={exportScene}>Export scene</button>
                         <button type="button" onClick={() => importRef.current && importRef.current.click()}>Import scene</button>
-                        <input ref={importRef} type="file" accept=".obj,.json,.tw3d.json,model/obj,application/json" onChange={importScene} />
+                        <input ref={importRef} type="file" accept=".obj,.glb,.json,.tw3d.json,model/obj,model/gltf-binary,application/json" onChange={importScene} />
                     </div>
                 </div>
                 <div className={styles.viewport}>
