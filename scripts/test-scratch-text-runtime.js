@@ -89,12 +89,12 @@ for (const [source, line] of invalidPrograms) {
         'W PRZECIWNYM RAZIE',
         '    POWIEDZ "Za mało"',
         'KONIEC'
-    ].join('\\n'));
+    ].join('\n'));
     const variablesResult = await runScratchText(variablesProgram);
     assert.strictEqual(variablesResult.state.variables.punkty, 5);
     assert.strictEqual(variablesResult.state.speech, 'Wynik: 5');
 
-    const missingVariable = await runScratchText(parseScratchText('JEŻELI nieznana == 0\\nPOKAŻ\\nKONIEC'));
+    const missingVariable = await runScratchText(parseScratchText('JEŻELI nieznana == 0\nPOKAŻ\nKONIEC'));
     assert.strictEqual(missingVariable.state.visible, true);
     assert.strictEqual(missingVariable.state.variables.nieznana, undefined);
 
