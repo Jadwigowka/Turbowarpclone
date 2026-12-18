@@ -355,7 +355,7 @@ const runScratchText = async (program, options = {}) => {
                 await execute(evaluateCurrentCondition(node.condition) ? node.consequent : node.alternate);
                 break;
             case 'repeatUntil':
-                while (!evaluateCondition(node.condition, state)) {
+                while (!evaluateCurrentCondition(node.condition)) {
                     checkRunning(node.line);
                     await execute(node.body);
                 }
@@ -440,7 +440,7 @@ const runScratchText = async (program, options = {}) => {
                 break;
             case 'waitUntil': {
                 const startedAt = Date.now();
-                while (!evaluateCondition(node.condition, state)) {
+                while (!evaluateCurrentCondition(node.condition)) {
                     checkRunning(node.line);
                     const remaining = MAX_WAIT_MS - (Date.now() - startedAt);
                     if (remaining <= 0) fail(node.line, 'Wait until condition timed out after 30 seconds.');
