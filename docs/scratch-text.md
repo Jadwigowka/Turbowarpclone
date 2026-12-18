@@ -19,7 +19,9 @@ Select a `.tw` file and press **Run**. Use **Stop** to interrupt execution.
 | Instruction | Meaning |
 | --- | --- |
 | `PRZESUŃ O 10 KROKÓW` | Move forward |
-| `OBRÓĆ O 15 STOPNI` | Turn |
+| `OBRÓĆ O 15 STOPNI` | Turn clockwise |
+
+Direction follows Scratch conventions: 0° points up, 90° right, 180° down, and 270° left.
 | `USTAW X NA 50` | Set horizontal position |
 | `USTAW Y NA -20` | Set vertical position |
 | `IDŹ DO X 40 Y -25` | Set both coordinates |
