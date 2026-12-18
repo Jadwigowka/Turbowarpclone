@@ -436,7 +436,8 @@ const SpikeWorkspace = () => {
     const plugAndPlay = async () => {
         if (connectionState === 'connecting' || compiling || uploading) return;
         setMessage('Wyszukiwanie wcześniej połączonego Huba...');
-        let connectedTransport = await connectHub('usb', true);
+        let connectedTransport = connectionState === 'connected' ? transportRef.current : null;
+        if (!connectedTransport) connectedTransport = await connectHub('usb', true);
         if (!connectedTransport) connectedTransport = await connectHub('bluetooth', true);
         if (!connectedTransport) {
             setMessage('Wybierz Hub USB w oknie systemowym.');
@@ -447,7 +448,7 @@ const SpikeWorkspace = () => {
             setMessage('Hub jest połączony, ale jego firmware nie obsługuje programów Multi-MPY6.');
             return;
         }
-        await compileAndUploadProgram();
+        await compileAndUploadProgram(connectedTransport);
     };
 
     const disconnectHub = async () => {
@@ -498,8 +499,9 @@ const SpikeWorkspace = () => {
         }
     };
 
-    const compileAndUploadProgram = async () => {
-        if (!transportRef.current || connectionState !== 'connected') { setMessage('Najpierw połącz Hub.'); return; }
+    const compileAndUploadProgram = async (connectedTransport = null) => {
+        const transport = connectedTransport || transportRef.current;
+        if (!transport || !transport.connected) { setMessage('Najpierw połącz Hub.'); return; }
         if (compiling || uploading) return;
         setCompiling(true);
         setMessage('Kompilowanie projektu do MPY ABI 6...');
@@ -512,7 +514,7 @@ const SpikeWorkspace = () => {
             setUploading(true);
             setUploadProgress({loaded:0,total:packageBytes.byteLength});
             setMessage('Kompilacja zakończona. Wysyłanie programu...');
-            await transportRef.current.uploadProgram(packageBytes, Number(uploadSlot));
+            await transport.uploadProgram(packageBytes, Number(uploadSlot));
         } catch (error) { setMessage(error.message || 'Błąd kompilacji lub wysyłania.'); appendOutput(setOutput, '\n[Błąd] '+(error.message || error)+'\n'); }
         finally { setCompiling(false); setUploading(false); }
     };
