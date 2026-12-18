@@ -75,7 +75,9 @@ const SpikeWorkspace = () => {
     const [activeFileId, setActiveFileId] = useState(
         saved && saved.files && saved.files.some(file => file.id === saved.activeFileId)
             ? saved.activeFileId
-            : 'main'
+            : saved && saved.files && saved.files.length
+                ? saved.files[0].id
+                : 'main'
     );
     const [message, setMessage] = useState('Projekt zapisuje się lokalnie automatycznie.');
     const [savedStatus, setSavedStatus] = useState(true);
@@ -251,6 +253,10 @@ const SpikeWorkspace = () => {
         try {
             const info = await transport.connect();
             setDeviceInfo(info);
+            setSettings(current => ({
+                ...current,
+                hubType: info.productId === 0x000d ? 'EssentialHub' : 'PrimeHub'
+            }));
             setConnectionState('connected');
             setMessage('Połączono z ' + (info.name || info.productName) + '.');
             appendOutput(setOutput, '\n[Połączono] ' + (info.name || info.productName) +
