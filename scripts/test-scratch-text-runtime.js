@@ -23,7 +23,9 @@ const invalidPrograms = [
     ['POWTÓRZ 2 RAZY\nPRZESUŃ O 5 KROKÓW', 1],
     ['JEŻELI X > 0\nPOKAŻ', 1],
     ['NIEZNANA KOMENDA', 1],
-    ['POWTÓRZ 1001 RAZY\nKONIEC', 1]
+    ['POWTÓRZ 1001 RAZY\nKONIEC', 1],
+    ['KIEDY KLAWISZ SPACJA', 1],
+    ['CZEKAJ 31 SEKUND', 1]
 ];
 
 for (const [source, line] of invalidPrograms) {
