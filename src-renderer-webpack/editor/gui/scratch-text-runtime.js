@@ -31,6 +31,30 @@ const parseCondition = (source, line) => {
     };
 };
 
+const decodeString = (value, line) => {
+    let output = '';
+    for (let index = 0; index < value.length; index += 1) {
+        if (value[index] !== '\\') {
+            output += value[index];
+            continue;
+        }
+        index += 1;
+        const escaped = value[index];
+        const replacements = {
+            '"': '"',
+            '\\': '\\',
+            n: '\n',
+            r: '\r',
+            t: '\t'
+        };
+        if (!Object.prototype.hasOwnProperty.call(replacements, escaped)) {
+            fail(line, 'Supported string escapes are \\", \\\\, \\n, \\r, and \\t.');
+        }
+        output += replacements[escaped];
+    }
+    return output;
+};
+
 const parseCommand = (source, line) => {
     let match;
 
@@ -77,11 +101,11 @@ const parseCommand = (source, line) => {
     match = source.match(/^IDŹ\s+DO\s+X\s+(-?\d+(?:\.\d+)?)\s+Y\s+(-?\d+(?:\.\d+)?)$/i);
     if (match) return {type: 'goTo', x: Number(match[1]), y: Number(match[2]), line};
 
-    match = source.match(/^POWIEDZ\s+"([^"]*)"(?:\s+PRZEZ\s+(\d+(?:\.\d+)?)\s+SEKUND(?:Ę|Y)?)?$/i);
+    match = source.match(/^POWIEDZ\s+"((?:\\.|[^"\\])*)"(?:\s+PRZEZ\s+(\d+(?:\.\d+)?)\s+SEKUND(?:Ę|Y)?)?$/i);
     if (match) {
         const duration = match[2] === undefined ? 0 : Number(match[2]);
         if (duration > MAX_WAIT_MS / 1000) fail(line, 'Speech duration cannot exceed 30 seconds.');
-        return {type: 'say', value: match[1], duration, line};
+        return {type: 'say', value: decodeString(match[1], line), duration, line};
     }
 
     match = source.match(/^CZEKAJ\s+AŻ\s+(.+)$/i);
@@ -103,6 +127,10 @@ const parseCommand = (source, line) => {
 const stripComment = line => {
     let inString = false;
     for (let index = 0; index < line.length; index += 1) {
+        if (line[index] === '\\' && inString) {
+            index += 1;
+            continue;
+        }
         if (line[index] === '"') inString = !inString;
         if (line[index] === '#' && !inString) return line.slice(0, index);
     }
