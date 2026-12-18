@@ -38,7 +38,7 @@ const ScriptEditor = () => {
     const [activeId, setActiveId] = useState(1);
     const [dirtyIds, setDirtyIds] = useState([]);
     const [search, setSearch] = useState('');
-    const [searchIndex, setSearchIndex] = useState(0);
+    const [searchIndex, setSearchIndex] = useState(-1);
     const fileInput = useRef(null);
     const searchInput = useRef(null);
     const editorInput = useRef(null);
@@ -181,7 +181,9 @@ const ScriptEditor = () => {
 
     const jumpToMatch = direction => {
         if (matchingLines.length === 0) return;
-        const nextIndex = (searchIndex + direction + matchingLines.length) % matchingLines.length;
+        const nextIndex = searchIndex === -1
+            ? (direction > 0 ? 0 : matchingLines.length - 1)
+            : (searchIndex + direction + matchingLines.length) % matchingLines.length;
         setSearchIndex(nextIndex);
         const lineNumber = matchingLines[nextIndex].number;
         const editor = editorInput.current;
@@ -290,7 +292,7 @@ const ScriptEditor = () => {
                         value={search}
                         onChange={event => {
                             setSearch(event.target.value);
-                            setSearchIndex(0);
+                            setSearchIndex(-1);
                         }}
                         placeholder="Search in file..."
                         aria-label="Search in file"
