@@ -464,6 +464,12 @@ class PybricksBleTransport {
             this.onEvent({type: 'connected', info});
             return info;
         } catch (error) {
+            if (this.controlCharacteristic && this.valueListener) {
+                this.controlCharacteristic.removeEventListener('characteristicvaluechanged', this.valueListener);
+            }
+            if (device && this.disconnectListener) {
+                device.removeEventListener('gattserverdisconnected', this.disconnectListener);
+            }
             if (device && device.gatt && device.gatt.connected) {
                 try {
                     device.gatt.disconnect();
