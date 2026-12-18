@@ -2,6 +2,7 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import styles from './spike-workspace.css';
 import spikeTemplates from './spike-templates';
 import pybricksUsb from './pybricks-usb';
+import pybricksProgram from './pybricks-program';
 
 const Prism = require('prismjs');
 require('prismjs/components/prism-clike');
@@ -9,6 +10,7 @@ require('prismjs/components/prism-python');
 
 const {createTemplate, ports, templates} = spikeTemplates;
 const {PybricksUsbTransport, PybricksBleTransport} = pybricksUsb;
+const {createMultiMpy6} = pybricksProgram;
 
 const STORAGE_KEY = 'turbowarp-studio:spike-workspace';
 const initialSettings = {
@@ -93,11 +95,16 @@ const SpikeWorkspace = () => {
     const [terminalVisible, setTerminalVisible] = useState(true);
     const [showConfiguration, setShowConfiguration] = useState(false);
     const [isRunning, setIsRunning] = useState(false);
+    const [compiledFiles, setCompiledFiles] = useState([]);
+    const [uploadSlot, setUploadSlot] = useState(0);
+    const [uploadProgress, setUploadProgress] = useState(null);
+    const [uploading, setUploading] = useState(false);
     const editorRef = useRef(null);
     const highlightRef = useRef(null);
     const lineNumberRef = useRef(null);
     const fileInputRef = useRef(null);
     const projectInputRef = useRef(null);
+    const mpyInputRef = useRef(null);
     const transportRef = useRef(null);
 
     const activeFile = files.find(file => file.id === activeFileId) || files[0];
@@ -322,6 +329,29 @@ const SpikeWorkspace = () => {
         event.target.value = '';
     };
 
+    const importMpyFiles = async event => {
+        const selected = Array.from(event.target.files || []);
+        if (!selected.length) return;
+        if (selected.length > 200) {
+            setMessage('Można wczytać maksymalnie 200 plików MPY.');
+            event.target.value = '';
+            return;
+        }
+        try {
+            const imported = await Promise.all(selected.map(async file => ({
+                name: file.name,
+                bytes: new Uint8Array(await file.arrayBuffer())
+            })));
+            createMultiMpy6(imported);
+            setCompiledFiles(imported);
+            setMessage('Wczytano ' + imported.length + ' plików MPY ABI 6. Wymagany jest main.mpy.');
+        } catch (error) {
+            setCompiledFiles([]);
+            setMessage(error.message || 'Nie udało się wczytać plików MPY.');
+        }
+        event.target.value = '';
+    };
+
     const copyCode = async () => {
         try {
             if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('Clipboard API unavailable');
@@ -340,6 +370,12 @@ const SpikeWorkspace = () => {
         const transport = new Transport({
             onEvent: event => {
                 if (event.type === 'stdout') appendOutput(setOutput, event.text);
+                if (event.type === 'upload-progress') setUploadProgress(event);
+                if (event.type === 'upload-complete') {
+                    setUploadProgress({loaded: event.size, total: event.size});
+                    setIsRunning(true);
+                    setMessage('Wysłano i uruchomiono program w slocie ' + event.slot + '.');
+                }
                 if (event.type === 'status') {
                     setHubStatus(event);
                     setIsRunning(Boolean(event.flags & (1 << 6)));
@@ -350,6 +386,8 @@ const SpikeWorkspace = () => {
                     setDeviceInfo(null);
                     setHubStatus(null);
                     setIsRunning(false);
+                    setUploading(false);
+                    setUploadProgress(null);
                     appendOutput(setOutput, '\n[Hub odłączony]\n');
                 }
                 if (event.type === 'error') appendOutput(setOutput, '\n[USB] ' + event.error + '\n');
@@ -420,6 +458,30 @@ const SpikeWorkspace = () => {
         } catch (error) {
             setMessage(error.message);
             appendOutput(setOutput, '\n[Błąd uruchamiania] ' + error.message + '\n');
+        }
+    };
+
+    const uploadCompiledProgram = async () => {
+        if (!transportRef.current || connectionState !== 'connected') {
+            setMessage('Najpierw połącz Hub.');
+            return;
+        }
+        if (!compiledFiles.length) {
+            setMessage('Wczytaj skompilowane pliki .mpy.');
+            return;
+        }
+        try {
+            const packageBytes = createMultiMpy6(compiledFiles);
+            setUploading(true);
+            setUploadProgress({loaded: 0, total: packageBytes.byteLength});
+            setMessage('Wysyłanie programu do Huba...');
+            appendOutput(setOutput, '\n[Pakiet Multi-MPY6: ' + packageBytes.byteLength + ' B]\n');
+            await transportRef.current.uploadProgram(packageBytes, Number(uploadSlot));
+        } catch (error) {
+            setMessage(error.message || 'Nie udało się wysłać programu.');
+            appendOutput(setOutput, '\n[Błąd wysyłania programu] ' + (error.message || error) + '\n');
+        } finally {
+            setUploading(false);
         }
     };
 
@@ -552,7 +614,17 @@ const SpikeWorkspace = () => {
                     <button type="button" onClick={() => setTerminalVisible(value => !value)}>{terminalVisible ? 'Ukryj terminal' : 'Pokaż terminal'}</button>
                 </div>
                 <div className={styles.toolbarGroup}>
-                    <button type="button" className={styles.runButton} onClick={runProgram} disabled={connectionState !== 'connected'}>Uruchom program</button>
+                    <button type="button" className={styles.runButton} onClick={runProgram} disabled={connectionState !== 'connected'}>Uruchom przez REPL</button>
+                    <input ref={mpyInputRef} className={styles.hiddenInput} type="file" accept=".mpy,application/octet-stream" multiple onChange={importMpyFiles}/>
+                    <button type="button" onClick={() => mpyInputRef.current && mpyInputRef.current.click()}>Wczytaj MPY</button>
+                    <select className={styles.slotSelect} value={uploadSlot} onChange={event => setUploadSlot(Number(event.target.value))} disabled={!deviceInfo || uploading}>
+                        {Array.from({length: deviceInfo ? deviceInfo.capabilities.numberOfSlots : 0}, (_, index) => (
+                            <option key={index} value={index}>Slot {index}</option>
+                        ))}
+                    </select>
+                    <button type="button" className={styles.runButton} onClick={uploadCompiledProgram} disabled={connectionState !== 'connected' || !compiledFiles.length || !deviceInfo || !deviceInfo.capabilities.supportsMultiMpy6 || uploading}>
+                        {uploading ? 'Wysyłanie...' : 'Wyślij MPY i uruchom'}
+                    </button>
                     <button type="button" className={styles.stopButton} onClick={stopProgram} disabled={connectionState !== 'connected'}>STOP</button>
                 </div>
             </section>
@@ -704,6 +776,12 @@ const SpikeWorkspace = () => {
                 </section>
             </div>
 
+            {uploadProgress ? (
+                <div className={styles.uploadProgress} role="status" aria-label="Postęp wysyłania programu">
+                    <div style={{width: (uploadProgress.total ? Math.min(100, uploadProgress.loaded / uploadProgress.total * 100) : 0) + '%'}} />
+                    <span>{uploadProgress.total ? Math.round(uploadProgress.loaded / uploadProgress.total * 100) : 0}% · {uploadProgress.loaded}/{uploadProgress.total} B</span>
+                </div>
+            ) : null}
             <footer className={styles.statusBar}>
                 <span>{message}</span>
                 <span className={styles.statusSpacer}/>
