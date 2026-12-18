@@ -250,6 +250,7 @@ export const createSceneRenderer = canvas => {
         plane: createMesh(gl, planeData.positions, planeData.normals, planeData.indices),
         sphere: createMesh(gl, sphereData.positions, sphereData.normals, sphereData.indices)
     };
+    const customMeshes = new Map();
     const gridPositions = [];
     const gridNormals = [];
     for (let line = -10; line <= 10; line++) {
@@ -391,8 +392,8 @@ export const createSceneRenderer = canvas => {
         drawMesh(axes.z, identity(), [.28, .48, .82], viewProjection, false);
 
         objects.forEach(object => {
-            const mesh = meshes[object.type] || meshes.cube;
-            drawMesh(mesh, modelMatrix(object), hexToRgb(object.color), viewProjection, true);
+            const mesh = object.type === 'mesh' ? customMeshes.get(object.id) : meshes[object.type];
+            if (mesh) drawMesh(mesh, modelMatrix(object), hexToRgb(object.color), viewProjection, true);
         });
         drawTransformGizmo(viewProjection);
         animationFrame = window.requestAnimationFrame(render);
@@ -514,6 +515,20 @@ export const createSceneRenderer = canvas => {
     return {
         setObjects(nextObjects) {
             objects = Array.isArray(nextObjects) ? nextObjects : [];
+            const activeMeshIds = new Set();
+            objects.forEach(object => {
+                if (object.type !== 'mesh' || !object.meshData) return;
+                activeMeshIds.add(object.id);
+                if (!customMeshes.has(object.id)) {
+                    customMeshes.set(object.id, createMesh(gl, object.meshData.positions, object.meshData.normals, null));
+                }
+            });
+            for (const [id, mesh] of customMeshes) {
+                if (activeMeshIds.has(id)) continue;
+                gl.deleteBuffer(mesh.positionBuffer);
+                gl.deleteBuffer(mesh.normalBuffer);
+                customMeshes.delete(id);
+            }
         },
         setOnSelect(callback) {
             onSelect = typeof callback === 'function' ? callback : null;
@@ -546,6 +561,11 @@ export const createSceneRenderer = canvas => {
                 gl.deleteBuffer(mesh.normalBuffer);
                 gl.deleteBuffer(mesh.indexBuffer);
             });
+            customMeshes.forEach(mesh => {
+                gl.deleteBuffer(mesh.positionBuffer);
+                gl.deleteBuffer(mesh.normalBuffer);
+            });
+            customMeshes.clear();
             [grid, axes.x, axes.z, gizmoAxes.x, gizmoAxes.y, gizmoAxes.z].forEach(mesh => {
                 gl.deleteBuffer(mesh.positionBuffer);
                 gl.deleteBuffer(mesh.normalBuffer);
