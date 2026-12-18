@@ -271,7 +271,23 @@ const ThreeDWorkspace = () => {
                     </div>
                 </div>
                 <div className={styles.viewport}>
-                    <canvas ref={canvasRef} tabIndex={0} aria-label="Interactive 3D scene viewport. Drag colored axis handles to transform the selected object." />
+                    <canvas
+                        ref={canvasRef}
+                        tabIndex={0}
+                        aria-label="Interactive 3D scene viewport. Drag colored axis handles to transform the selected object."
+                        onKeyDown={event => {
+                            const modes = {g: 'move', r: 'rotate', s: 'scale'};
+                            const mode = modes[event.key.toLowerCase()];
+                            if (mode) {
+                                event.preventDefault();
+                                setTransformMode(mode);
+                                if (rendererRef.current) rendererRef.current.setTransformMode(mode);
+                            } else if (event.key === 'Escape') {
+                                setTransformMode('move');
+                                if (rendererRef.current) rendererRef.current.setTransformMode('move');
+                            }
+                        }}
+                    />
                     <div className={styles.viewportHint}>Drag to orbit · Scroll to zoom · Drag colored axes to transform</div>
                     {error ? <div className={styles.viewportError}>{error}</div> : null}
                 </div>
