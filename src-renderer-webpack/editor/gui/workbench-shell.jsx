@@ -41,6 +41,7 @@ const workspaceInfo = {
 
 const WorkbenchShell = ({children}) => {
     const [activeWorkspace, setActiveWorkspace] = useState('2d');
+    const [projectName, setProjectName] = useState('Untitled Project');
 
     return (
         <div className={styles.workbench}>
@@ -48,7 +49,7 @@ const WorkbenchShell = ({children}) => {
                 <div className={styles.brand}>
                     <span className={styles.brandMark}>T</span>
                     <span>TurboWarp Studio</span>
-                    <span className={styles.projectName}>Untitled Project</span>
+                    <span className={styles.projectName}>{projectName}</span>
                 </div>
                 <div className={styles.topbarActions}>
                     <span className={styles.status}>LOCAL PROJECT</span>
@@ -91,7 +92,7 @@ const WorkbenchShell = ({children}) => {
                         <div className={styles.editorHost} style={{display: activeWorkspace === '2d' ? 'block' : 'none'}}>
                             {children}
                         </div>
-                        {activeWorkspace === 'script' ? <ScriptEditor /> : null}
+                        {activeWorkspace === 'script' ? <ScriptEditor projectName={projectName} setProjectName={setProjectName} /> : null}
                         {activeWorkspace !== '2d' && activeWorkspace !== 'script' && (
                             <div className={styles.comingSoon}>
                                 <div className={styles.comingSoonIcon}>
