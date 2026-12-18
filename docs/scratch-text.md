@@ -63,7 +63,7 @@ CZEKAJ AŻ X >= 100
 
 Conditions support `X`, `Y`, `ROZMIAR`, `KIERUNEK`, and variables, with `>`, `<`, `>=`, `<=`, `==`, and `!=`. A variable first read without being set has the value `0`. In Preview mode, variables exist only for that run. In Scratch VM mode, each variable is created or reused as a scalar variable on the selected sprite (or an existing Stage variable with the same name is reused), so Scratch blocks can read and change it too. Cloud variables are not modified.
 
-Lines starting with `#` are comments. A hash inside a quoted speech string is treated as text.
+Lines starting with `#` are comments. A hash inside a quoted speech string is treated as text. Strings support `\\\"` for quotes, `\\\\` for backslashes, `\\n` for a new line, `\\r` for carriage return, and `\\t` for a tab.
 
 ## Runtime limits
 
