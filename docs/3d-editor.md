@@ -11,7 +11,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 - Import Wavefront OBJ models (triangulated polygon faces; generated flat normals; 10 MB file / 20,000 triangle limits).
 - Scene object list with selection, rename, duplicate, and delete. Viewport selection uses local-space ray intersections against primitive geometry and imported OBJ triangles.
 - Position, rotation (degrees), scale, and base-color properties.
-- Colored X/Y/Z gizmos for moving and scaling, plus selectable rotation rings in Rotate mode. Global and Local axis spaces are supported.
+- Colored X/Y/Z gizmos with visible endpoint handles for moving and scaling, plus selectable rotation rings in Rotate mode. Rotation drag tracks pointer angle around the gizmo center. Global and Local axis spaces are supported.
 - Hold Shift while dragging a gizmo to snap movement to 0.25 units, rotation to 15 degrees, or scale to 0.1 increments.
 - Move / Rotate / Scale modes, with G / R / S keyboard shortcuts while the viewport is focused.
 - Scene state saved to the active local project through IndexedDB.
@@ -46,7 +46,7 @@ The workspace validates imported object types and transform vectors. Scene files
 
 ## Planned work
 
-1. Add arrowheads, more precise drag-plane handling, and improved transform feedback.
+1. Add arrowheads, true 3D drag-plane handling, and improved transform feedback.
 2. glTF/GLB model import and OBJ material support.
 3. Hierarchy and parent-child transforms.
 4. Textures, material parameters, and lighting controls.
@@ -56,4 +56,4 @@ The workspace validates imported object types and transform vectors. Scene files
 
 ## Current limitations
 
-This is an early editor foundation. Move and scale use axis lines; Rotate mode displays and picks axis-aligned rings. Local axis space follows object rotation. Arrowheads and precision drag-plane handles are not implemented. Shift snapping is available for axis transforms. There is no mesh editing, additional external model format support beyond OBJ, OBJ material support, textures, shadows, animation, or physics yet. WebGL 2 support is required. Browser and GPU validation are still pending.
+This is an early editor foundation. Move and scale use axis lines with small endpoint handles; Rotate mode displays and picks axis-aligned rings with pointer-angle drag tracking. Local axis space follows object rotation. Arrowheads and precision drag-plane handles are not implemented. Shift snapping is available for axis transforms. There is no mesh editing, additional external model format support beyond OBJ, OBJ material support, textures, shadows, animation, or physics yet. WebGL 2 support is required. Browser and GPU validation are still pending.
