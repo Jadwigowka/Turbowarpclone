@@ -86,10 +86,10 @@ const makeMockUsb = () => {
         async selectConfiguration() {},
         async claimInterface() {},
         async controlTransferIn(setup) {
-            if (setup.value === 0x2a00) return textView('Test SPIKE');
-            if (setup.value === 0x2a26) return textView('3.6.0');
-            if (setup.value === 0x2a28) return textView('3.6.0');
-            if (setup.request === 2) return new DataView(capabilitiesBytes.buffer);
+            if (setup.value === 0x2a00) return {status: 'ok', data: textView('Test SPIKE')};
+            if (setup.value === 0x2a26) return {status: 'ok', data: textView('3.6.0')};
+            if (setup.value === 0x2a28) return {status: 'ok', data: textView('3.6.0')};
+            if (setup.request === 2) return {status: 'ok', data: new DataView(capabilitiesBytes.buffer)};
             throw new Error('Unexpected control request');
         },
         async transferOut(endpoint, data) {
