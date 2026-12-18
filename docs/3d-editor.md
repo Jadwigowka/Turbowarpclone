@@ -22,7 +22,8 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Select an object | Click it in the viewport or Scene list |
 | Add geometry | Cube, Sphere, or Plane in the Scene panel |
 | Edit transforms | Properties panel or colored viewport gizmo |
-| Transform mode | Move (G), Rotate (R), Scale (S) toolbar buttons |
+| Transform mode | Move (G), Rotate (R), Scale (S) toolbar buttons or keyboard shortcuts while the viewport is focused |
+| Reset transform mode | Escape |
 | Duplicate / delete | Scene panel buttons |
 | Reset camera | Reset camera button |
 | Save scene to a file | Export scene |
