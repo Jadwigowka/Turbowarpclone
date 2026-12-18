@@ -3,6 +3,9 @@ import styles from './spike-workspace.css';
 import spikeTemplates from './spike-templates';
 import pybricksUsb from './pybricks-usb';
 import pybricksProgram from './pybricks-program';
+import pybricksCompiler from './pybricks-compiler';
+import {compile as compileMpyV6} from '@pybricks/mpy-cross-v6';
+import mpyCrossWasm from '@pybricks/mpy-cross-v6/build/mpy-cross-v6.wasm';
 
 const Prism = require('prismjs');
 require('prismjs/components/prism-clike');
@@ -11,6 +14,7 @@ require('prismjs/components/prism-python');
 const {createTemplate, ports, templates} = spikeTemplates;
 const {PybricksUsbTransport, PybricksBleTransport} = pybricksUsb;
 const {createMultiMpy6} = pybricksProgram;
+const {compileProject} = pybricksCompiler;
 
 const STORAGE_KEY = 'turbowarp-studio:spike-workspace';
 const initialSettings = {
@@ -99,6 +103,7 @@ const SpikeWorkspace = () => {
     const [uploadSlot, setUploadSlot] = useState(0);
     const [uploadProgress, setUploadProgress] = useState(null);
     const [uploading, setUploading] = useState(false);
+    const [compiling, setCompiling] = useState(false);
     const editorRef = useRef(null);
     const highlightRef = useRef(null);
     const lineNumberRef = useRef(null);
@@ -472,6 +477,24 @@ const SpikeWorkspace = () => {
         }
     };
 
+    const compileAndUploadProgram = async () => {
+        if (!transportRef.current || connectionState !== 'connected') { setMessage('Najpierw połącz Hub.'); return; }
+        if (compiling || uploading) return;
+        setCompiling(true);
+        setMessage('Kompilowanie projektu do MPY ABI 6...');
+        appendOutput(setOutput, '\n[Kompilacja MPY ABI 6 rozpoczęta]\n');
+        try {
+            const result = await compileProject(files, activeFileId, compileMpyV6, mpyCrossWasm);
+            const packageBytes = createMultiMpy6(result);
+            setCompiledFiles(result);
+            setCompiling(false);
+            setUploading(true);
+            setUploadProgress({loaded:0,total:packageBytes.byteLength});
+            setMessage('Kompilacja zakończona. Wysyłanie programu...');
+            await transportRef.current.uploadProgram(packageBytes, Number(uploadSlot));
+        } catch (error) { setMessage(error.message || 'Błąd kompilacji lub wysyłania.'); appendOutput(setOutput, '\n[Błąd] '+(error.message || error)+'\n'); }
+        finally { setCompiling(false); setUploading(false); }
+    };
     const uploadCompiledProgram = async () => {
         if (!transportRef.current || connectionState !== 'connected') {
             setMessage('Najpierw połącz Hub.');
@@ -625,7 +648,8 @@ const SpikeWorkspace = () => {
                     <button type="button" onClick={() => setTerminalVisible(value => !value)}>{terminalVisible ? 'Ukryj terminal' : 'Pokaż terminal'}</button>
                 </div>
                 <div className={styles.toolbarGroup}>
-                    <button type="button" className={styles.runButton} onClick={runProgram} disabled={connectionState !== 'connected' || uploading}>Uruchom przez REPL</button>
+                    <button type="button" className={styles.runButton} onClick={runProgram} disabled={connectionState !== 'connected' || uploading || compiling}>Uruchom przez REPL</button>
+                    <button type="button" className={styles.runButton} onClick={compileAndUploadProgram} disabled={connectionState !== 'connected' || !deviceInfo || !deviceInfo.capabilities.supportsMultiMpy6 || !deviceInfo.capabilities.numberOfSlots || uploading || compiling}>{compiling ? 'Kompilowanie...' : 'Kompiluj .py i wyślij'}</button>
                     <input ref={mpyInputRef} className={styles.hiddenInput} type="file" accept=".mpy,application/octet-stream" multiple onChange={importMpyFiles}/>
                     <button type="button" onClick={() => mpyInputRef.current && mpyInputRef.current.click()}>Wczytaj MPY</button>
                     <span className={styles.mpyFileStatus}>{compiledFiles.length ? compiledFiles.length + ' plików MPY6' : 'Brak skompilowanych plików'}</span>
