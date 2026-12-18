@@ -177,6 +177,7 @@ class PybricksUsbTransport {
                 capabilities: parseCapabilities(capabilitiesData)
             };
 
+            this.lastInfo = info;
             this.connected = true;
             this.stopping = false;
             this.readerTask = this.readLoop();
