@@ -21,7 +21,6 @@ Select a `.tw` file, choose **Preview** or **Scratch VM** as the run target, and
 | `PRZESUŃ O 10 KROKÓW` | Move forward |
 | `OBRÓĆ O 15 STOPNI` | Turn clockwise |
 
-Direction follows Scratch conventions: 0° points up, 90° right, 180° down, and 270° left.
 | `USTAW X NA 50` | Set horizontal position |
 | `USTAW Y NA -20` | Set vertical position |
 | `IDŹ DO X 40 Y -25` | Set both coordinates |
@@ -37,6 +36,8 @@ Direction follows Scratch conventions: 0° points up, 90° right, 180° down, an
 | `POWIEDZ "Cześć"` | Display a speech bubble and log the text |
 | `POWIEDZ "Cześć" PRZEZ 2 SEKUNDY` | Display speech for two seconds |
 | `CZEKAJ 1 SEKUNDĘ` | Wait |
+
+Direction follows Scratch conventions: 0° points up, 90° right, 180° down, and 270° left.
 
 ## Blocks
 
@@ -62,6 +63,7 @@ Lines starting with `#` are comments. A hash inside a quoted speech string is tr
 
 - Up to 1,000 repetitions per loop.
 - Up to 10,000 executed instructions per run.
+- Up to 100 local variables per run; variable names are limited to 32 characters.
 - Wait and speech durations are limited to 30 seconds.
-- Keyboard event scripts, sound playback, variables, clones, and automatic conversion to Scratch blocks are not implemented yet.
+- Keyboard event scripts, sound playback, project-level Scratch variables, clones, and automatic conversion to Scratch blocks are not implemented yet.
 - Python files are editable but are not executed by this runtime.
