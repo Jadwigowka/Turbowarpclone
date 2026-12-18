@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import styles from './workbench-shell.css';
+import ScriptEditor from './script-editor.jsx';
 
 const workspaces = [
     {id: '2d', label: '2D', icon: '▧'},
@@ -90,7 +91,8 @@ const WorkbenchShell = ({children}) => {
                         <div className={styles.editorHost} style={{display: activeWorkspace === '2d' ? 'block' : 'none'}}>
                             {children}
                         </div>
-                        {activeWorkspace !== '2d' && (
+                        {activeWorkspace === 'script' ? <ScriptEditor /> : null}
+                        {activeWorkspace !== '2d' && activeWorkspace !== 'script' && (
                             <div className={styles.comingSoon}>
                                 <div className={styles.comingSoonIcon}>
                                     {workspaces.find(item => item.id === activeWorkspace).icon}
