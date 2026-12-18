@@ -16,13 +16,15 @@ assert.strictEqual(uuid16('c5f50003-8280-46da-89f4-6d8051e4aeef'), 3);
 const capabilitiesBytes = new Uint8Array(11);
 const capabilitiesView = new DataView(capabilitiesBytes.buffer);
 capabilitiesView.setUint16(0, 64, true);
-capabilitiesView.setUint32(2, 3, true);
+capabilitiesView.setUint32(2, 27, true);
 capabilitiesView.setUint32(6, 12000, true);
 capabilitiesView.setUint8(10, 10);
 const capabilities = parseCapabilities(new DataView(capabilitiesBytes.buffer));
 assert.strictEqual(capabilities.maxWriteSize, 64);
 assert.strictEqual(capabilities.hasRepl, true);
 assert.strictEqual(capabilities.supportsMultiMpy6, true);
+assert.strictEqual(capabilities.hasPortView, true);
+assert.strictEqual(capabilities.hasImuCalibration, true);
 assert.strictEqual(capabilities.maxUserProgramSize, 12000);
 assert.strictEqual(capabilities.numberOfSlots, 10);
 
@@ -152,11 +154,15 @@ const makeMockUsb = () => {
     assert.strictEqual(transport.connected, true);
 
     await transport.startRepl();
+    await transport.startPortView();
+    await transport.calibrateImu();
     await transport.writeStdin('print("hello")\r\n');
     await transport.stopProgram();
 
     assert.ok(mock.writes.some(write => write[0] === 1 && write[1] === 1));
     assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 1 && write[2] === 0x80));
+    assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 1 && write[2] === 0x81));
+    assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 1 && write[2] === 0x82));
     assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 6));
     assert.ok(mock.writes.some(write => write[0] === 2 && write[1] === 0));
 
@@ -230,9 +236,13 @@ const makeMockUsb = () => {
     assert.strictEqual(bleInfo.hubType, 'PrimeHub');
     assert.strictEqual(bleInfo.capabilities.hasRepl, true);
     await ble.startRepl();
+    await ble.startPortView();
+    await ble.calibrateImu();
     await ble.writeStdin('print("bluetooth")\r\n');
     await ble.stopProgram();
     assert.ok(bleWrites.some(write => write[0] === 1 && write[1] === 0x80));
+    assert.ok(bleWrites.some(write => write[0] === 1 && write[1] === 0x81));
+    assert.ok(bleWrites.some(write => write[0] === 1 && write[1] === 0x82));
     assert.ok(bleWrites.some(write => write[0] === 6));
     assert.ok(bleWrites.some(write => write[0] === 0));
     controlCharacteristic.listener({
