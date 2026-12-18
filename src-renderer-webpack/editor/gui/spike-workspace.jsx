@@ -142,8 +142,14 @@ const SpikeWorkspace = () => {
         setSettings(current => ({...current, [key]: value}));
     };
 
+    const updateSourceFiles = updater => {
+        setFiles(updater);
+        setCompiledFiles([]);
+        setUploadProgress(null);
+    };
+
     const updateCode = value => {
-        setFiles(current => current.map(file =>
+        updateSourceFiles(current => current.map(file =>
             file.id === activeFileId ? {...file, code: value} : file
         ));
     };
@@ -179,7 +185,7 @@ const SpikeWorkspace = () => {
             return;
         }
         const id = 'file-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-        setFiles(current => [...current, {id, name, code: ''}]);
+        updateSourceFiles(current => [...current, {id, name, code: ''}]);
         setActiveFileId(id);
         setMessage('Utworzono ' + name + '.');
     };
@@ -196,7 +202,7 @@ const SpikeWorkspace = () => {
             setMessage('Plik o takiej nazwie już istnieje.');
             return;
         }
-        setFiles(current => current.map(item => item.id === file.id ? {...item, name} : item));
+        updateSourceFiles(current => current.map(item => item.id === file.id ? {...item, name} : item));
     };
 
     const deleteFile = file => {
@@ -206,7 +212,7 @@ const SpikeWorkspace = () => {
         }
         if (!window.confirm('Usunąć plik ' + file.name + '?')) return;
         const next = files.filter(item => item.id !== file.id);
-        setFiles(next);
+        updateSourceFiles(next);
         if (activeFileId === file.id) setActiveFileId(next[0].id);
     };
 
@@ -281,7 +287,7 @@ const SpikeWorkspace = () => {
                 });
                 const nextActive = imported[project.files.findIndex(file => file.id === project.activeFileId)] ||
                     imported[0];
-                setFiles(imported);
+                updateSourceFiles(imported);
                 setActiveFileId(nextActive.id);
                 setSettings(normalizeSettings(project.settings || initialSettings));
                 setSelectedTemplate(templates.some(template => template.id === project.selectedTemplate)
@@ -320,7 +326,7 @@ const SpikeWorkspace = () => {
                 suffix += 1;
             }
             const id = 'file-' + Date.now().toString(36);
-            setFiles(current => [...current, {id, name, code: String(reader.result || '')}]);
+            updateSourceFiles(current => [...current, {id, name, code: String(reader.result || '')}]);
             setActiveFileId(id);
             setMessage('Zaimportowano ' + name + '.');
         };
