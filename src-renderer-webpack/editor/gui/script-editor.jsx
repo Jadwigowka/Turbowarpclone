@@ -743,8 +743,25 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                         </div>
                     ))}
                     <div className={styles.diagnosticNote}>
-                        Python is not executed here. Scratch Text runs in the built-in preview runtime.
+                        Python is editable but not executed. Scratch Text can run in the preview or control the selected sprite in the Scratch VM.
                     </div>
+                    {activeFile.language === 'scratchtext' ? (
+                        <section className={styles.variablesSection}>
+                            <div className={styles.panelHeading}>LOCAL VARIABLES</div>
+                            {Object.keys(runtimeState.variables || {}).length === 0 ? (
+                                <div className={styles.emptyDiagnostics}>No variables in this run.</div>
+                            ) : (
+                                <div className={styles.variableList}>
+                                    {Object.entries(runtimeState.variables).map(([name, value]) => (
+                                        <div className={styles.variableRow} key={name}>
+                                            <span className={styles.variableName}>{name}</span>
+                                            <strong className={styles.variableValue}>{value}</strong>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    ) : null}
                 </div>
             </aside>
         </div>
