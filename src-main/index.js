@@ -92,7 +92,7 @@ app.on('session-created', (session) => {
 
   session.on('select-usb-device', (event, details, callback) => {
     event.preventDefault();
-    const devices = details.deviceList.filter(isSupportedPybricksHub);
+    const devices = (details.deviceList || []).filter(isSupportedPybricksHub);
     if (!devices.length) {
       callback('');
       return;
