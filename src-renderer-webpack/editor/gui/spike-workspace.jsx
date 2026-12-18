@@ -6,7 +6,7 @@ import pybricksProgram from './pybricks-program';
 import pybricksCompiler from './pybricks-compiler';
 import {loadWorkspaceData, saveWorkspaceData, PROJECT_CHANGE_EVENT} from './project-store';
 import {compile as compileMpyV6} from '@pybricks/mpy-cross-v6';
-import mpyCrossWasm from '@pybricks/mpy-cross-v6/build/mpy-cross-v6.wasm';
+const mpyCrossWasm = 'static/assets/mpy-cross-v6.wasm';
 
 const Prism = require('prismjs');
 require('prismjs/components/prism-clike');
