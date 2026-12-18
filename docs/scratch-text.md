@@ -22,8 +22,12 @@ Select a `.tw` file and press **Run**. Use **Stop** to interrupt execution.
 | `OBRÓĆ O 15 STOPNI` | Turn |
 | `USTAW X NA 50` | Set horizontal position |
 | `USTAW Y NA -20` | Set vertical position |
+| `IDŹ DO X 40 Y -25` | Set both coordinates |
+| `USTAW KIERUNEK NA 90` | Set direction |
+| `ZMIENIAJ X O 10` / `ZMIENIAJ Y O 10` | Change coordinates |
 | `USTAW ROZMIAR NA 120` | Set size in percent |
 | `ZMIENIAJ ROZMIAR O 10` | Change size |
+| `ZMIENIAJ KIERUNEK O 15` | Change direction |
 | `POKAŻ` / `UKRYJ` | Show or hide the sprite |
 | `POWIEDZ "Cześć"` | Display a speech bubble and log the text |
 | `POWIEDZ "Cześć" PRZEZ 2 SEKUNDY` | Display speech for two seconds |
