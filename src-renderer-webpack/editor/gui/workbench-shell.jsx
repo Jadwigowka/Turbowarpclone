@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import styles from './workbench-shell.css';
 import ScriptEditor from './script-editor.jsx';
+import SpikeWorkspace from './spike-workspace.jsx';
 
 const workspaces = [
     {id: '2d', label: '2D', icon: '▧'},
@@ -15,7 +16,7 @@ const workspaces = [
 const workspaceInfo = {
     script: {
         title: 'Script Editor',
-        description: 'Edytor tekstowy z obsługą plików projektu, wyszukiwaniem, diagnostyką i zapisem wersji roboczej.'
+        description: 'Edytor Python i Scratch Text z interpreterem, podglądem duszka, konsolą i sterowaniem projektem Scratch.'
     },
     visual: {
         title: 'Visual Scripting',
@@ -35,7 +36,7 @@ const workspaceInfo = {
     },
     spike: {
         title: 'LEGO SPIKE',
-        description: 'Osobne środowiska Pybricks i LEGO SPIKE MicroPython, edytor blokowy oraz narzędzia połączenia z Hubem.'
+        description: 'Edytor Pybricks MicroPython, konfiguracja portów, przykłady silników i czujników oraz eksport programów.'
     }
 };
 
@@ -93,7 +94,8 @@ const WorkbenchShell = ({children}) => {
                             {children}
                         </div>
                         {activeWorkspace === 'script' ? <ScriptEditor projectName={projectName} setProjectName={setProjectName} /> : null}
-                        {activeWorkspace !== '2d' && activeWorkspace !== 'script' && (
+                        {activeWorkspace === 'spike' ? <SpikeWorkspace /> : null}
+                        {activeWorkspace !== '2d' && activeWorkspace !== 'script' && activeWorkspace !== 'spike' && (
                             <div className={styles.comingSoon}>
                                 <div className={styles.comingSoonIcon}>
                                     {workspaces.find(item => item.id === activeWorkspace).icon}

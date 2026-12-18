@@ -6,6 +6,7 @@ import ErrorContainerHOC from '../error/error-container-hoc.jsx';
 import DesktopHOC from './desktop-hoc.jsx';
 import CloudProviderHOC from './cloud-provider-hoc.jsx';
 import {showOpenFilePicker, showSaveFilePicker} from './filesystem-api.js';
+import {setScratchVM} from './scratch-vm-bridge.js';
 import './normalize.css';
 import './gui.css';
 
@@ -21,6 +22,7 @@ const GUIWithProps = () => (
     isScratchDesktop
     isFullScreen={EditorPreload.isInitiallyFullscreen()}
     canEditTitle
+    onVmInit={setScratchVM}
 
     // Cloud variables can be created, but not used.
     canModifyCloudData

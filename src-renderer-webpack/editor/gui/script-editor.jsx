@@ -1,14 +1,17 @@
-import React, {useMemo, useRef, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import styles from './script-editor.css';
+import {createInitialState, parseScratchText, runScratchText} from './scratch-text-runtime';
+import {getScratchVM} from './scratch-vm-bridge';
 
 const Prism = require('prismjs');
 require('prismjs/components/prism-clike');
 require('prismjs/components/prism-python');
 
 const scratchTextGrammar = {
+    string: /"(?:\\.|[^"\\])*"/,
     comment: /#.*/,
-    keyword: /KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ|POWTÓRZ|RAZY|KONIEC|JEŻELI|W PRZECIWNYM RAZIE|KIEDY OTRZYMAM|KIEDY KLAWISZ/gi,
-    function: /PRZESUŃ|OBRÓĆ|USTAW|POKAŻ|UKRYJ|ZAGRAJ|CZEKAJ/gi,
+    keyword: /KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ|POWTÓRZ|POWTARZAJ|AŻ|RAZY|KONIEC|JEŻELI|W PRZECIWNYM RAZIE|SEKUND(?:Ę|Y)?|NA|DO|KIERUNEK|ROZMIAR|ZMIENNĄ/gi,
+    function: /IDŹ|PRZESUŃ|OBRÓĆ|USTAW|ZMIENIAJ|POKAŻ|UKRYJ|POWIEDZ|CZEKAJ/gi,
     number: /\b\d+(?:\.\d+)?\b/g
 };
 
@@ -58,12 +61,19 @@ const ScriptEditor = ({projectName, setProjectName}) => {
     const [dirtyIds, setDirtyIds] = useState([]);
     const [search, setSearch] = useState('');
     const [searchIndex, setSearchIndex] = useState(-1);
+    const [runtimeState, setRuntimeState] = useState(createInitialState);
+    const [runtimeLogs, setRuntimeLogs] = useState([]);
+    const [runtimeStatus, setRuntimeStatus] = useState('idle');
+    const [runtimeMode, setRuntimeMode] = useState('preview');
+    const [runtimeTargetName, setRuntimeTargetName] = useState('Preview Sprite');
+    const [runtimeError, setRuntimeError] = useState(null);
     const fileInput = useRef(null);
     const projectInput = useRef(null);
     const searchInput = useRef(null);
     const editorInput = useRef(null);
     const highlightInput = useRef(null);
     const lineNumberInput = useRef(null);
+    const runtimeControl = useRef(null);
     const activeFile = files.find(file => file.id === activeId) || files[0];
 
     const markDirty = id => {
@@ -87,34 +97,29 @@ const ScriptEditor = ({projectName, setProjectName}) => {
     const diagnostics = useMemo(() => {
         const lines = activeFile.content.split('\n');
         const warnings = [];
-        const blockStack = [];
 
         lines.forEach((line, index) => {
             const lineNumber = index + 1;
             if (/[ \t]+$/.test(line)) {
-                warnings.push({line: lineNumber, message: 'Trailing whitespace'});
+                warnings.push({line: lineNumber, message: 'Trailing whitespace', severity: 'warning'});
             }
-
-            if (activeFile.language === 'scratchtext' && !/^\s*#/.test(line)) {
-                if (/^\s*(POWTÓRZ|JEŻELI)\b/i.test(line)) {
-                    blockStack.push(lineNumber);
-                } else if (/^\s*KONIEC\b/i.test(line)) {
-                    if (blockStack.length) {
-                        blockStack.pop();
-                    } else {
-                        warnings.push({line: lineNumber, message: 'KONIEC without an open block'});
-                    }
-                }
-            }
-
             if (activeFile.language === 'python' && /^\t+\S/.test(line)) {
-                warnings.push({line: lineNumber, message: 'Use spaces instead of tabs for indentation'});
+                warnings.push({line: lineNumber, message: 'Use spaces instead of tabs for indentation', severity: 'warning'});
             }
         });
 
-        blockStack.forEach(lineNumber => {
-            warnings.push({line: lineNumber, message: 'Block is missing KONIEC'});
-        });
+        if (activeFile.language === 'scratchtext') {
+            try {
+                parseScratchText(activeFile.content);
+            } catch (error) {
+                warnings.push({
+                    line: error.line || 1,
+                    message: error.message,
+                    severity: 'error'
+                });
+            }
+        }
+
         return warnings.sort((a, b) => a.line - b.line);
     }, [activeFile.content, activeFile.language]);
 
@@ -379,6 +384,96 @@ const ScriptEditor = ({projectName, setProjectName}) => {
         }
     };
 
+    const stopScratchText = () => {
+        const control = runtimeControl.current;
+        if (!control) return;
+        control.cancelled = true;
+        if (control.cancelWait) control.cancelWait();
+        setRuntimeStatus('stopped');
+    };
+
+    const runScratchTextFile = async () => {
+        if (activeFile.language !== 'scratchtext' || runtimeStatus === 'running') return;
+        let program;
+        try {
+            program = parseScratchText(activeFile.content);
+        } catch (error) {
+            setRuntimeError({line: error.line || 1, message: error.message});
+            setRuntimeStatus('error');
+            return;
+        }
+
+        let vm = null;
+        let target = null;
+        if (runtimeMode === 'scratch') {
+            vm = getScratchVM();
+            if (!vm || !vm.runtime) {
+                setRuntimeError({line: 1, message: 'The Scratch VM is not ready. Open a project in the 2D workspace first.'});
+                setRuntimeStatus('error');
+                return;
+            }
+            target = vm.editingTarget && !vm.editingTarget.isStage
+                ? vm.editingTarget
+                : vm.runtime.targets.find(item => !item.isStage);
+            if (!target) {
+                setRuntimeError({line: 1, message: 'The current Scratch project has no sprite to control.'});
+                setRuntimeStatus('error');
+                return;
+            }
+            setRuntimeTargetName(typeof target.getName === 'function' ? target.getName() : 'Sprite');
+        } else {
+            setRuntimeTargetName('Preview Sprite');
+        }
+
+        const control = {cancelled: false, cancelWait: null};
+        runtimeControl.current = control;
+        setRuntimeState(createInitialState(target));
+        setRuntimeLogs([]);
+        setRuntimeError(null);
+        setRuntimeStatus('running');
+
+        try {
+            await runScratchText(program, {
+                control,
+                target,
+                vm,
+                onState: setRuntimeState,
+                onLog: entry => setRuntimeLogs(current => [...current.slice(-29), entry])
+            });
+            setRuntimeStatus(control.cancelled ? 'stopped' : 'finished');
+        } catch (error) {
+            if (error.cancelled) {
+                setRuntimeStatus('stopped');
+            } else {
+                setRuntimeError({line: error.line || 1, message: error.message});
+                setRuntimeStatus('error');
+            }
+        } finally {
+            if (runtimeControl.current === control) {
+                runtimeControl.current = null;
+            }
+        }
+    };
+
+    useEffect(() => {
+        const control = runtimeControl.current;
+        if (control) {
+            control.cancelled = true;
+            if (control.cancelWait) control.cancelWait();
+            runtimeControl.current = null;
+            setRuntimeStatus('stopped');
+        }
+    }, [activeId, activeFile.content]);
+
+    useEffect(() => () => {
+        const control = runtimeControl.current;
+        if (control) {
+            control.cancelled = true;
+            if (control.cancelWait) control.cancelWait();
+            runtimeControl.current = null;
+        }
+    }, []);
+
     const exportFile = () => {
         const blob = new Blob([activeFile.content], {type: 'text/plain;charset=utf-8'});
         const url = URL.createObjectURL(blob);
@@ -514,6 +609,17 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                         <option value="scratchtext">Scratch Text</option>
                         <option value="plaintext">Plain Text</option>
                     </select>
+                    {activeFile.language === 'scratchtext' ? (
+                        <>
+                            <label className={styles.languageLabel} htmlFor="scratch-runtime-mode">RUN TARGET</label>
+                            <select id="scratch-runtime-mode" value={runtimeMode} onChange={event => setRuntimeMode(event.target.value)} disabled={runtimeStatus === 'running'}>
+                                <option value="preview">Preview</option>
+                                <option value="scratch">Scratch VM</option>
+                            </select>
+                            <button type="button" className={styles.runButton} onClick={runScratchTextFile} disabled={runtimeStatus === 'running'}>Run</button>
+                            <button type="button" className={styles.toolButton} onClick={stopScratchText} disabled={runtimeStatus !== 'running'}>Stop</button>
+                        </>
+                    ) : null}
                     <button type="button" className={styles.toolButton} onClick={renameFile}>Rename</button>
                     <button type="button" className={styles.toolButton} onClick={deleteFile}>Delete</button>
                     <div className={styles.toolbarSpacer} />
@@ -564,13 +670,61 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                     </div>
                 </div>
 
+                {activeFile.language === 'scratchtext' ? (
+                    <div className={styles.runtimePanel}>
+                        <div className={styles.runtimeConsole}>
+                            <div className={styles.runtimeHeading}>
+                                <span>OUTPUT</span>
+                                <span className={styles.runtimeStatus}>{runtimeStatus.toUpperCase()}</span>
+                            </div>
+                            <div className={styles.runtimeLogList}>
+                                {runtimeError ? (
+                                    <div className={styles.runtimeError}>
+                                        Line {runtimeError.line}: {runtimeError.message}
+                                    </div>
+                                ) : null}
+                                {runtimeLogs.length === 0 && !runtimeError ? (
+                                    <div className={styles.runtimeEmpty}>Run the script to see its output.</div>
+                                ) : runtimeLogs.map((entry, index) => (
+                                    <div className={styles.runtimeLog} key={index}>
+                                        <span>Ln {entry.line}</span>
+                                        {entry.message}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                        <div className={styles.stagePreview}>
+                            <div className={styles.runtimeHeading}>{runtimeMode === 'scratch' ? 'SCRATCH VM' : 'SPRITE PREVIEW'}</div>
+                            <div className={styles.stage}>
+                                {runtimeState.speech ? (
+                                    <div className={styles.speechBubble}>{runtimeState.speech}</div>
+                                ) : null}
+                                <div
+                                    className={styles.stageSprite}
+                                    style={{
+                                        left: 'calc(50% + ' + runtimeState.x + 'px)',
+                                        top: 'calc(50% - ' + runtimeState.y + 'px)',
+                                        transform: 'translate(-50%, -50%) rotate(' + runtimeState.direction + 'deg) scale(' + (runtimeState.size / 100) + ')',
+                                        opacity: runtimeState.visible ? 1 : 0
+                                    }}
+                                >
+                                    ▲
+                                </div>
+                            </div>
+                            <div className={styles.stageCoordinates}>
+                                {runtimeTargetName} · X: {Math.round(runtimeState.x)} · Y: {Math.round(runtimeState.y)} · Direction: {Math.round(runtimeState.direction)}°
+                            </div>
+                        </div>
+                    </div>
+                ) : null}
+
                 <div className={styles.statusBar}>
                     <span>{languageLabels[activeFile.language]}</span>
                     <span>{lineCount} lines</span>
                     {search.trim() ? <span>{matchingLines.length} matching lines</span> : null}
                     <span className={styles.statusSpacer} />
                     <span>{isDirty ? 'Unsaved changes' : 'Draft saved'}</span>
-                    <span>{diagnostics.length} warnings</span>
+                    <span>{diagnostics.filter(item => item.severity === 'error').length} errors · {diagnostics.filter(item => item.severity !== 'error').length} warnings</span>
                 </div>
             </div>
 
@@ -580,8 +734,8 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                     {diagnostics.length === 0 ? (
                         <div className={styles.emptyDiagnostics}>No basic style warnings.</div>
                     ) : diagnostics.map((warning, index) => (
-                        <div className={styles.warning} key={index}>
-                            <span>!</span>
+                        <div className={[styles.warning, warning.severity === 'error' ? styles.diagnosticError : ''].join(' ')} key={index}>
+                            <span>{warning.severity === 'error' ? '×' : '!'}</span>
                             <div>
                                 <strong>{warning.message}</strong>
                                 <small>Line {warning.line}</small>
@@ -589,8 +743,25 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                         </div>
                     ))}
                     <div className={styles.diagnosticNote}>
-                        Static checks only. This editor does not yet parse or execute Python or Scratch Text.
+                        Python is editable but not executed. Scratch Text can run in the preview or control the selected sprite in the Scratch VM.
                     </div>
+                    {activeFile.language === 'scratchtext' ? (
+                        <section className={styles.variablesSection}>
+                            <div className={styles.panelHeading}>LOCAL VARIABLES</div>
+                            {Object.keys(runtimeState.variables || {}).length === 0 ? (
+                                <div className={styles.emptyDiagnostics}>No variables in this run.</div>
+                            ) : (
+                                <div className={styles.variableList}>
+                                    {Object.entries(runtimeState.variables).map(([name, value]) => (
+                                        <div className={styles.variableRow} key={name}>
+                                            <span className={styles.variableName}>{name}</span>
+                                            <strong className={styles.variableValue}>{value}</strong>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    ) : null}
                 </div>
             </aside>
         </div>
