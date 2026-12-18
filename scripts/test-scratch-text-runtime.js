@@ -98,6 +98,27 @@ for (const [source, line] of invalidPrograms) {
     assert.strictEqual(variablesResult.state.variables.punkty, 5);
     assert.strictEqual(variablesResult.state.speech, 'Wynik: 5');
 
+    const variableReferences = await runScratchText(parseScratchText([
+        'USTAW ZMIENNĄ pierwsza NA 4',
+        'USTAW ZMIENNĄ druga NA pierwsza',
+        'ZMIENIAJ ZMIENNĄ druga O pierwsza',
+        'JEŻELI druga > pierwsza',
+        '    POWIEDZ "Dwie wartości"',
+        'KONIEC'
+    ].join('\n')));
+    assert.strictEqual(variableReferences.state.variables.druga, 8);
+    assert.strictEqual(variableReferences.state.speech, 'Dwie wartości');
+
+    const propertyReference = await runScratchText(parseScratchText([
+        'USTAW X NA 25',
+        'USTAW ZMIENNĄ zapisanaPozycja NA X',
+        'JEŻELI zapisanaPozycja == X',
+        '    POKAŻ',
+        'KONIEC'
+    ].join('\n')));
+    assert.strictEqual(propertyReference.state.variables.zapisanaPozycja, 25);
+    assert.strictEqual(propertyReference.state.visible, true);
+
     const unicodeVariable = await runScratchText(parseScratchText(
         'USTAW ZMIENNĄ żółwie NA 4\nPOWIEDZ "Liczba: {żółwie}"'
     ));
@@ -244,7 +265,7 @@ for (const [source, line] of invalidPrograms) {
     const escapedBackslash = await runScratchText(parseScratchText('POWIEDZ "C:\\\\folder"'));
     assert.strictEqual(escapedBackslash.state.speech, 'C:\\folder');
 
-    const escapedNewline = await runScratchText(parseScratchText('POWIEDZ "linia 1\\nlinia 2"'));
+    const escapedNewline = await runScratchText(parseScratchText('POWIEDZ "linia 1\nlinia 2"'));
     assert.strictEqual(escapedNewline.state.speech, 'linia 1\nlinia 2');
 
     const hashInText = parseScratchText('POWIEDZ "tekst # nie jest komentarzem" # komentarz');
