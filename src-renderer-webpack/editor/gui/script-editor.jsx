@@ -421,7 +421,7 @@ const ScriptEditor = ({projectName, setProjectName}) => {
     const onEditorKeyDown = event => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
             event.preventDefault();
-            saveDraft();
+            saveProjectToDisk(false);
         }
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
             event.preventDefault();
