@@ -8,6 +8,7 @@ import CloudProviderHOC from './cloud-provider-hoc.jsx';
 import {showOpenFilePicker, showSaveFilePicker} from './filesystem-api.js';
 import './normalize.css';
 import './gui.css';
+import WorkspaceShell from './workspace-shell.jsx';
 
 const WrappedGUI = compose(
   ErrorContainerHOC,
@@ -17,7 +18,8 @@ const WrappedGUI = compose(
 )(GUI);
 
 const GUIWithProps = () => (
-  <WrappedGUI
+  <WorkspaceShell>
+    <WrappedGUI
     isScratchDesktop
     isFullScreen={EditorPreload.isInitiallyFullscreen()}
     canEditTitle
@@ -32,7 +34,8 @@ const GUIWithProps = () => (
 
     showOpenFilePicker={showOpenFilePicker}
     showSaveFilePicker={showSaveFilePicker}
-  />
+    />
+  </WorkspaceShell>
 );
 
 GUIWithProps.setAppElement = GUI.setAppElement;
