@@ -238,6 +238,108 @@ const raySphereDistance = (origin, direction, center, radius) => {
     return near >= 0 ? near : far >= 0 ? far : Infinity;
 };
 
+const rotateVectorX = (vector, angle) => {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    return [vector[0], vector[1] * c - vector[2] * s, vector[1] * s + vector[2] * c];
+};
+
+const rotateVectorY = (vector, angle) => {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    return [vector[0] * c + vector[2] * s, vector[1], -vector[0] * s + vector[2] * c];
+};
+
+const rotateVectorZ = (vector, angle) => {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    return [vector[0] * c - vector[1] * s, vector[0] * s + vector[1] * c, vector[2]];
+};
+
+const worldRayToLocal = (origin, direction, object) => {
+    const position = object.position || [0, 0, 0];
+    const rotation = (object.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
+    const scale = object.scale || [1, 1, 1];
+    if (scale.some(value => Math.abs(value) < .000001)) return null;
+    const inverseRotate = vector => rotateVectorX(
+        rotateVectorY(rotateVectorZ(vector, -rotation[2]), -rotation[1]),
+        -rotation[0]
+    );
+    const localOrigin = inverseRotate(subtract(origin, position));
+    const localDirection = inverseRotate(direction);
+    return {
+        origin: localOrigin.map((value, axis) => value / scale[axis]),
+        direction: localDirection.map((value, axis) => value / scale[axis])
+    };
+};
+
+const rayBoxDistance = (origin, direction, minimum, maximum) => {
+    let near = -Infinity;
+    let far = Infinity;
+    for (let axis = 0; axis < 3; axis++) {
+        if (Math.abs(direction[axis]) < 1e-8) {
+            if (origin[axis] < minimum[axis] || origin[axis] > maximum[axis]) return Infinity;
+            continue;
+        }
+        let first = (minimum[axis] - origin[axis]) / direction[axis];
+        let second = (maximum[axis] - origin[axis]) / direction[axis];
+        if (first > second) [first, second] = [second, first];
+        near = Math.max(near, first);
+        far = Math.min(far, second);
+        if (near > far) return Infinity;
+    }
+    return far < 0 ? Infinity : near >= 0 ? near : far;
+};
+
+const rayTriangleDistance = (origin, direction, a, b, c) => {
+    const edgeA = subtract(b, a);
+    const edgeB = subtract(c, a);
+    const p = cross(direction, edgeB);
+    const determinant = dot(edgeA, p);
+    if (Math.abs(determinant) < 1e-8) return Infinity;
+    const inverse = 1 / determinant;
+    const offset = subtract(origin, a);
+    const u = dot(offset, p) * inverse;
+    if (u < 0 || u > 1) return Infinity;
+    const q = cross(offset, edgeA);
+    const v = dot(direction, q) * inverse;
+    if (v < 0 || u + v > 1) return Infinity;
+    const distance = dot(edgeB, q) * inverse;
+    return distance >= 0 ? distance : Infinity;
+};
+
+const intersectObject = (origin, direction, object) => {
+    const ray = worldRayToLocal(origin, direction, object);
+    if (!ray) return Infinity;
+    if (object.type === 'cube') {
+        return rayBoxDistance(ray.origin, ray.direction, [-.5, -.5, -.5], [.5, .5, .5]);
+    }
+    if (object.type === 'plane') {
+        if (Math.abs(ray.direction[1]) < 1e-8) return Infinity;
+        const distance = -ray.origin[1] / ray.direction[1];
+        if (distance < 0) return Infinity;
+        const x = ray.origin[0] + ray.direction[0] * distance;
+        const z = ray.origin[2] + ray.direction[2] * distance;
+        return Math.abs(x) <= .5 && Math.abs(z) <= .5 ? distance : Infinity;
+    }
+    if (object.type === 'sphere') {
+        return raySphereDistance(ray.origin, ray.direction, [0, 0, 0], .5);
+    }
+    if (object.type === 'mesh' && object.meshData) {
+        const positions = object.meshData.positions;
+        let nearest = Infinity;
+        for (let index = 0; index < positions.length; index += 9) {
+            const distance = rayTriangleDistance(
+                ray.origin,
+                ray.direction,
+                positions.slice(index, index + 3),
+                positions.slice(index + 3, index + 6),
+                positions.slice(index + 6, index + 9)
+            );
+            if (distance < nearest) nearest = distance;
+        }
+        return nearest;
+    }
+    return Infinity;
+};
+
 export const createSceneRenderer = canvas => {
     const gl = canvas.getContext('webgl2', {antialias: true, alpha: false});
     if (!gl) throw new Error('Ta przeglądarka nie udostępnia WebGL 2. Włącz akcelerację sprzętową lub użyj innej przeglądarki.');
@@ -422,11 +524,7 @@ export const createSceneRenderer = canvas => {
         let nearest = null;
         let nearestDistance = Infinity;
         objects.forEach(object => {
-            const position = object.position || [0, 0, 0];
-            const scale = object.scale || [1, 1, 1];
-            const baseRadius = object.type === 'plane' ? Math.SQRT1_2 * .5 : object.type === 'sphere' ? .5 : object.type === 'mesh' ? Math.sqrt(3) * .75 : Math.sqrt(3) * .5;
-            const radius = baseRadius * Math.max(Math.abs(scale[0]), Math.abs(scale[1]), Math.abs(scale[2]));
-            const hitDistance = raySphereDistance(eye, direction, position, radius);
+            const hitDistance = intersectObject(eye, direction, object);
             if (hitDistance < nearestDistance) {
                 nearest = object;
                 nearestDistance = hitDistance;
