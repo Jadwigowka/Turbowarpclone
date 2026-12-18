@@ -227,6 +227,17 @@ const modelMatrix = object => {
     return multiply(matrix, scaling(scale[0], scale[1], scale[2]));
 };
 
+const raySphereDistance = (origin, direction, center, radius) => {
+    const offset = subtract(origin, center);
+    const b = dot(offset, direction);
+    const c = dot(offset, offset) - radius * radius;
+    const discriminant = b * b - c;
+    if (discriminant < 0) return Infinity;
+    const near = -b - Math.sqrt(discriminant);
+    const far = -b + Math.sqrt(discriminant);
+    return near >= 0 ? near : far >= 0 ? far : Infinity;
+};
+
 export const createSceneRenderer = canvas => {
     const gl = canvas.getContext('webgl2', {antialias: true, alpha: false});
     if (!gl) throw new Error('Ta przeglądarka nie udostępnia WebGL 2. Włącz akcelerację sprzętową lub użyj innej przeglądarki.');
@@ -259,6 +270,8 @@ export const createSceneRenderer = canvas => {
     let disposed = false;
     let dragging = false;
     let lastPointer = null;
+    let pointerMoved = false;
+    let onSelect = null;
 
     const drawMesh = (mesh, model, color, viewProjection, lighting = true) => {
         gl.bindBuffer(gl.ARRAY_BUFFER, mesh.positionBuffer);
@@ -313,8 +326,45 @@ export const createSceneRenderer = canvas => {
         animationFrame = window.requestAnimationFrame(render);
     };
 
+    const pickObject = (clientX, clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+        const ndcY = 1 - ((clientY - rect.top) / rect.height) * 2;
+        const horizontal = Math.cos(pitch) * distance;
+        const eye = [
+            target[0] + Math.cos(yaw) * horizontal,
+            target[1] + Math.sin(pitch) * distance,
+            target[2] + Math.sin(yaw) * horizontal
+        ];
+        const forward = normalize(subtract(target, eye));
+        const right = normalize(cross(forward, [0, 1, 0]));
+        const up = normalize(cross(right, forward));
+        const tangent = Math.tan(Math.PI / 8);
+        const direction = normalize([
+            forward[0] + right[0] * ndcX * tangent * rect.width / rect.height + up[0] * ndcY * tangent,
+            forward[1] + right[1] * ndcX * tangent * rect.width / rect.height + up[1] * ndcY * tangent,
+            forward[2] + right[2] * ndcX * tangent * rect.width / rect.height + up[2] * ndcY * tangent
+        ]);
+        let nearest = null;
+        let nearestDistance = Infinity;
+        objects.forEach(object => {
+            const position = object.position || [0, 0, 0];
+            const scale = object.scale || [1, 1, 1];
+            const baseRadius = object.type === 'plane' ? Math.SQRT1_2 * .5 : object.type === 'sphere' ? .5 : Math.sqrt(3) * .5;
+            const radius = baseRadius * Math.max(Math.abs(scale[0]), Math.abs(scale[1]), Math.abs(scale[2]));
+            const hitDistance = raySphereDistance(eye, direction, position, radius);
+            if (hitDistance < nearestDistance) {
+                nearest = object;
+                nearestDistance = hitDistance;
+            }
+        });
+        if (nearest && typeof onSelect === 'function') onSelect(nearest.id);
+    };
+
     const pointerDown = event => {
         dragging = true;
+        pointerMoved = false;
         lastPointer = [event.clientX, event.clientY];
         canvas.setPointerCapture(event.pointerId);
     };
@@ -322,11 +372,13 @@ export const createSceneRenderer = canvas => {
         if (!dragging || !lastPointer) return;
         const dx = event.clientX - lastPointer[0];
         const dy = event.clientY - lastPointer[1];
+        if (Math.abs(dx) + Math.abs(dy) > 3) pointerMoved = true;
         yaw += dx * .008;
         pitch = Math.max(-1.35, Math.min(1.35, pitch + dy * .008));
         lastPointer = [event.clientX, event.clientY];
     };
-    const pointerUp = () => {
+    const pointerUp = event => {
+        if (dragging && !pointerMoved) pickObject(event.clientX, event.clientY);
         dragging = false;
         lastPointer = null;
     };
@@ -344,6 +396,9 @@ export const createSceneRenderer = canvas => {
     return {
         setObjects(nextObjects) {
             objects = Array.isArray(nextObjects) ? nextObjects : [];
+        },
+        setOnSelect(callback) {
+            onSelect = typeof callback === 'function' ? callback : null;
         },
         resetCamera() {
             yaw = Math.PI / 4;
