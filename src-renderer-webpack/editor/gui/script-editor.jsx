@@ -1,0 +1,600 @@
+import React, {useMemo, useRef, useState} from 'react';
+import styles from './script-editor.css';
+
+const Prism = require('prismjs');
+require('prismjs/components/prism-clike');
+require('prismjs/components/prism-python');
+
+const scratchTextGrammar = {
+    comment: /#.*/,
+    keyword: /KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ|POWTÓRZ|RAZY|KONIEC|JEŻELI|W PRZECIWNYM RAZIE|KIEDY OTRZYMAM|KIEDY KLAWISZ/gi,
+    function: /PRZESUŃ|OBRÓĆ|USTAW|POKAŻ|UKRYJ|ZAGRAJ|CZEKAJ/gi,
+    number: /\b\d+(?:\.\d+)?\b/g
+};
+
+const STORAGE_KEY = 'turbowarp-studio:script-files';
+
+const initialFiles = [
+    {
+        id: 1,
+        name: 'main.py',
+        language: 'python',
+        content: 'def main():\n    print("Hello from TurboWarp Studio")\n\nif __name__ == "__main__":\n    main()\n'
+    },
+    {
+        id: 2,
+        name: 'movement.tw',
+        language: 'scratchtext',
+        content: 'KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ\nPOWTÓRZ 10 RAZY\n    PRZESUŃ O 10 KROKÓW\n    OBRÓĆ O 15 STOPNI\nKONIEC\n'
+    }
+];
+
+const languageLabels = {
+    python: 'Python',
+    scratchtext: 'Scratch Text',
+    plaintext: 'Plain Text'
+};
+
+const getLanguage = name => {
+    const normalized = name.toLowerCase();
+    if (normalized.endsWith('.tw')) return 'scratchtext';
+    if (normalized.endsWith('.py')) return 'python';
+    return 'plaintext';
+};
+
+const getFileType = language => language === 'python' ? 'Py' : language === 'scratchtext' ? 'Tw' : 'Txt';
+
+const ScriptEditor = ({projectName, setProjectName}) => {
+    const [files, setFiles] = useState(() => {
+        try {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            const parsed = stored ? JSON.parse(stored) : null;
+            return Array.isArray(parsed) && parsed.length > 0 ? parsed : initialFiles;
+        } catch (error) {
+            return initialFiles;
+        }
+    });
+    const [activeId, setActiveId] = useState(() => files[0] ? files[0].id : 1);
+    const [dirtyIds, setDirtyIds] = useState([]);
+    const [search, setSearch] = useState('');
+    const [searchIndex, setSearchIndex] = useState(-1);
+    const fileInput = useRef(null);
+    const projectInput = useRef(null);
+    const searchInput = useRef(null);
+    const editorInput = useRef(null);
+    const highlightInput = useRef(null);
+    const lineNumberInput = useRef(null);
+    const activeFile = files.find(file => file.id === activeId) || files[0];
+
+    const markDirty = id => {
+        setDirtyIds(current => current.includes(id) ? current : [...current, id]);
+    };
+
+    const updateContent = value => {
+        setFiles(current => current.map(file =>
+            file.id === activeId ? {...file, content: value} : file
+        ));
+        markDirty(activeId);
+    };
+
+    const highlightedCode = useMemo(() => {
+        const grammar = activeFile.language === 'python'
+            ? Prism.languages.python
+            : activeFile.language === 'scratchtext' ? scratchTextGrammar : {};
+        return Prism.highlight(activeFile.content, grammar, activeFile.language);
+    }, [activeFile.content, activeFile.language]);
+
+    const diagnostics = useMemo(() => {
+        const lines = activeFile.content.split('\n');
+        const warnings = [];
+        const blockStack = [];
+
+        lines.forEach((line, index) => {
+            const lineNumber = index + 1;
+            if (/[ \t]+$/.test(line)) {
+                warnings.push({line: lineNumber, message: 'Trailing whitespace'});
+            }
+
+            if (activeFile.language === 'scratchtext' && !/^\s*#/.test(line)) {
+                if (/^\s*(POWTÓRZ|JEŻELI)\b/i.test(line)) {
+                    blockStack.push(lineNumber);
+                } else if (/^\s*KONIEC\b/i.test(line)) {
+                    if (blockStack.length) {
+                        blockStack.pop();
+                    } else {
+                        warnings.push({line: lineNumber, message: 'KONIEC without an open block'});
+                    }
+                }
+            }
+
+            if (activeFile.language === 'python' && /^\t+\S/.test(line)) {
+                warnings.push({line: lineNumber, message: 'Use spaces instead of tabs for indentation'});
+            }
+        });
+
+        blockStack.forEach(lineNumber => {
+            warnings.push({line: lineNumber, message: 'Block is missing KONIEC'});
+        });
+        return warnings.sort((a, b) => a.line - b.line);
+    }, [activeFile.content, activeFile.language]);
+
+    const matchingLines = useMemo(() => {
+        if (!search.trim()) return [];
+        const query = search.toLocaleLowerCase();
+        return activeFile.content.split('\n')
+            .map((line, index) => ({line, number: index + 1}))
+            .filter(item => item.line.toLocaleLowerCase().includes(query));
+    }, [activeFile.content, search]);
+
+    const createFile = () => {
+        if (files.length >= 200) {
+            window.alert('A project can contain up to 200 files.');
+            return;
+        }
+        const id = Math.max(0, ...files.map(file => file.id)) + 1;
+        const file = {
+            id,
+            name: `script-${id}.py`,
+            language: 'python',
+            content: '# New Python script\n'
+        };
+        setFiles(current => [...current, file]);
+        setActiveId(id);
+        markDirty(id);
+    };
+
+    const changeLanguage = language => {
+        const extension = language === 'python' ? 'py' : language === 'scratchtext' ? 'tw' : 'txt';
+        setFiles(current => current.map(file => file.id === activeId
+            ? {...file, language, name: file.name.replace(/\.[^.]+$/, '') + `.${extension}`}
+            : file
+        ));
+        markDirty(activeId);
+    };
+
+    const saveDraft = () => {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+            setDirtyIds([]);
+        } catch (error) {
+            // Keep the dirty indicators visible when browser storage is unavailable.
+        }
+    };
+
+    const renameFile = () => {
+        const nextName = window.prompt('New file name:', activeFile.name);
+        if (!nextName || !nextName.trim()) return;
+        const name = nextName.trim();
+        if (name.includes('/') || name.includes(String.fromCharCode(92))) {
+            window.alert('A file name cannot contain / or ' + String.fromCharCode(92) + '.');
+            return;
+        }
+        if (files.some(file => file.id !== activeId && file.name.toLowerCase() === name.toLowerCase())) {
+            window.alert('A file with this name already exists.');
+            return;
+        }
+        const language = getLanguage(name);
+        setFiles(current => current.map(file => file.id === activeId
+            ? {...file, name, language}
+            : file
+        ));
+        markDirty(activeId);
+    };
+
+    const deleteFile = () => {
+        if (files.length === 1) {
+            window.alert('The project must contain at least one file.');
+            return;
+        }
+        if (!window.confirm(`Delete "${activeFile.name}"?`)) return;
+        const remaining = files.filter(file => file.id !== activeId);
+        setFiles(remaining);
+        setActiveId(remaining[0].id);
+        setDirtyIds(current => current.filter(id => id !== activeId));
+    };
+
+    const importFile = event => {
+        const selected = event.target.files && event.target.files[0];
+        if (!selected) return;
+        if (files.length >= 200) {
+            window.alert('A project can contain up to 200 files.');
+            event.target.value = '';
+            return;
+        }
+        if (files.some(file => file.name.toLowerCase() === selected.name.toLowerCase())) {
+            window.alert('A file with this name already exists in the project.');
+            event.target.value = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            const id = Math.max(0, ...files.map(file => file.id)) + 1;
+            const name = selected.name || `import-${id}.txt`;
+            const file = {
+                id,
+                name,
+                language: getLanguage(name),
+                content: String(reader.result || '')
+            };
+            setFiles(current => [...current, file]);
+            setActiveId(id);
+            markDirty(id);
+            event.target.value = '';
+        };
+        reader.onerror = () => {
+            window.alert('The selected file could not be read.');
+            event.target.value = '';
+        };
+        reader.readAsText(selected);
+    };
+
+    const exportProject = () => {
+        const project = {
+            format: 'turbowarp-studio-project',
+            version: 1,
+            activeFileId: activeId,
+            files: files.map(({id, name, language, content}) => ({id, name, language, content}))
+        };
+        const projectContent = JSON.stringify(project, null, 2);
+        if (projectContent.length > 5 * 1024 * 1024) {
+            window.alert('Project files are limited to 5 MB. Remove some content before exporting.');
+            return;
+        }
+        const blob = new Blob([projectContent], {type: 'application/json;charset=utf-8'});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'turbowarp-studio-project.twproj';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    };
+
+    const loadProjectText = content => {
+        try {
+            const project = JSON.parse(content);
+            if (
+                !project ||
+                project.format !== 'turbowarp-studio-project' ||
+                project.version !== 1 ||
+                !Array.isArray(project.files) ||
+                project.files.length === 0 ||
+                project.files.length > 200
+            ) {
+                throw new Error('Unsupported or invalid project file.');
+            }
+            const names = new Set();
+            const importedFiles = project.files.map((file, index) => {
+                if (
+                    !file ||
+                    typeof file.name !== 'string' ||
+                    typeof file.content !== 'string' ||
+                    !file.name.trim() ||
+                    file.name.includes('/') ||
+                    file.name.includes(String.fromCharCode(92))
+                ) {
+                    throw new Error('The project contains an invalid file.');
+                }
+                const name = file.name.trim();
+                const normalizedName = name.toLowerCase();
+                if (names.has(normalizedName)) {
+                    throw new Error('The project contains duplicate file names.');
+                }
+                names.add(normalizedName);
+                return {
+                    id: index + 1,
+                    name,
+                    language: ['python', 'scratchtext', 'plaintext'].includes(file.language)
+                        ? file.language
+                        : getLanguage(name),
+                    content: file.content
+                };
+            });
+            const activeIndex = project.files.findIndex(file => file.id === project.activeFileId);
+            const nextActiveId = importedFiles[activeIndex >= 0 ? activeIndex : 0].id;
+            setFiles(importedFiles);
+            setActiveId(nextActiveId);
+            setDirtyIds([]);
+            setSearch('');
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(importedFiles));
+            } catch (error) {
+                // The imported project remains open even if browser storage is full.
+            }
+            return true;
+        } catch (error) {
+            window.alert(error.message || 'The project file could not be opened.');
+            return false;
+        }
+    };
+
+    const importProject = event => {
+        const selected = event.target.files && event.target.files[0];
+        if (!selected) return;
+        if (dirtyIds.length && !window.confirm('Discard unsaved changes and open another project?')) {
+            event.target.value = '';
+            return;
+        }
+        if (selected.size > 5 * 1024 * 1024) {
+            window.alert('Project files are limited to 5 MB.');
+            event.target.value = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            if (loadProjectText(String(reader.result || ''))) {
+                setProjectName(selected.name);
+            }
+            event.target.value = '';
+        };
+        reader.onerror = () => {
+            window.alert('The project file could not be read.');
+            event.target.value = '';
+        };
+        reader.readAsText(selected);
+    };
+
+    const openProject = async () => {
+        if (dirtyIds.length && !window.confirm('Discard unsaved changes and open another project?')) return;
+        if (!window.EditorPreload || !window.EditorPreload.openScriptProject) {
+            projectInput.current.click();
+            return;
+        }
+        try {
+            const result = await window.EditorPreload.openScriptProject();
+            if (!result) return;
+            if (loadProjectText(result.content)) {
+                setProjectName(result.name);
+            }
+        } catch (error) {
+            window.alert(error.message || 'The project could not be opened.');
+        }
+    };
+
+    const saveProjectToDisk = async (saveAs = false) => {
+        if (!window.EditorPreload || !window.EditorPreload.saveScriptProject) {
+            exportProject();
+            return;
+        }
+        const project = {
+            format: 'turbowarp-studio-project',
+            version: 1,
+            activeFileId: activeId,
+            files: files.map(({id, name, language, content}) => ({id, name, language, content}))
+        };
+        const content = JSON.stringify(project, null, 2);
+        if (content.length > 5 * 1024 * 1024) {
+            window.alert('Project files are limited to 5 MB. Remove some content before saving.');
+            return;
+        }
+        try {
+            const result = await window.EditorPreload.saveScriptProject(projectName, content, saveAs);
+            if (result) {
+                setProjectName(result.name);
+                setDirtyIds([]);
+            }
+        } catch (error) {
+            window.alert(error.message || 'The project could not be saved.');
+        }
+    };
+
+    const exportFile = () => {
+        const blob = new Blob([activeFile.content], {type: 'text/plain;charset=utf-8'});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = activeFile.name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    };
+
+    const jumpToMatch = direction => {
+        if (matchingLines.length === 0) return;
+        const nextIndex = searchIndex === -1
+            ? (direction > 0 ? 0 : matchingLines.length - 1)
+            : (searchIndex + direction + matchingLines.length) % matchingLines.length;
+        setSearchIndex(nextIndex);
+        const lineNumber = matchingLines[nextIndex].number;
+        const editor = editorInput.current;
+        if (!editor) return;
+        const lineStart = activeFile.content.split('\n').slice(0, lineNumber - 1).join('\n').length +
+            (lineNumber > 1 ? 1 : 0);
+        const lineEnd = activeFile.content.indexOf('\n', lineStart);
+        editor.focus();
+        editor.setSelectionRange(lineStart, lineEnd === -1 ? activeFile.content.length : lineEnd);
+    };
+
+    const onEditorScroll = event => {
+        const editor = event.currentTarget;
+        if (highlightInput.current) {
+            highlightInput.current.scrollTop = editor.scrollTop;
+            highlightInput.current.scrollLeft = editor.scrollLeft;
+        }
+        if (lineNumberInput.current) {
+            lineNumberInput.current.scrollTop = editor.scrollTop;
+        }
+    };
+
+    const onEditorKeyDown = event => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+            event.preventDefault();
+            saveProjectToDisk(false);
+        }
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+            event.preventDefault();
+            searchInput.current.focus();
+            searchInput.current.select();
+        }
+        if (event.key === 'Tab') {
+            event.preventDefault();
+            const target = event.currentTarget;
+            const start = target.selectionStart;
+            const end = target.selectionEnd;
+            const value = activeFile.content;
+            updateContent(value.slice(0, start) + '    ' + value.slice(end));
+            requestAnimationFrame(() => {
+                target.selectionStart = target.selectionEnd = start + 4;
+            });
+        }
+    };
+
+    const lineCount = activeFile.content.split('\n').length;
+    const visibleLines = Array.from({length: lineCount}, (_, index) => index + 1);
+    const isDirty = dirtyIds.includes(activeId);
+
+    return (
+        <div className={styles.scriptEditor}>
+            <div className={styles.fileSidebar}>
+                <div className={styles.panelHeading}>
+                    <span>FILES</span>
+                    <div className={styles.fileActions}>
+                        <button type="button" onClick={() => fileInput.current.click()} title="Import file">↑</button>
+                        <button type="button" onClick={createFile} title="New file">+</button>
+                    </div>
+                </div>
+                <input
+                    ref={fileInput}
+                    className={styles.hiddenInput}
+                    type="file"
+                    accept=".py,.tw,.txt,.md,.json,.js"
+                    onChange={importFile}
+                />
+                <input
+                    ref={projectInput}
+                    className={styles.hiddenInput}
+                    type="file"
+                    accept=".twproj,.json"
+                    onChange={importProject}
+                />
+                <div className={styles.fileList}>
+                    {files.map(file => (
+                        <button
+                            type="button"
+                            key={file.id}
+                            className={`${styles.fileItem} ${file.id === activeId ? styles.fileItemActive : ''}`}
+                            onClick={() => setActiveId(file.id)}
+                        >
+                            <span className={styles.fileType}>{getFileType(file.language)}</span>
+                            <span className={styles.fileName}>{file.name}</span>
+                            {dirtyIds.includes(file.id) ? <span className={styles.unsavedDot} /> : null}
+                        </button>
+                    ))}
+                </div>
+                <div className={styles.fileSidebarFooter}>{files.length} PROJECT FILES</div>
+            </div>
+
+            <div className={styles.editorColumn}>
+                <div className={styles.tabs}>
+                    {files.map(file => (
+                        <button
+                            type="button"
+                            key={file.id}
+                            className={`${styles.tab} ${file.id === activeId ? styles.tabActive : ''}`}
+                            onClick={() => setActiveId(file.id)}
+                        >
+                            <span className={styles.fileType}>{getFileType(file.language)}</span>
+                            {file.name}
+                            {dirtyIds.includes(file.id) ? <span className={styles.unsavedDot} /> : null}
+                        </button>
+                    ))}
+                    <button type="button" className={styles.newTab} onClick={createFile}>+</button>
+                </div>
+
+                <div className={styles.toolbar}>
+                    <label className={styles.languageLabel} htmlFor="script-language">LANGUAGE</label>
+                    <select
+                        id="script-language"
+                        value={activeFile.language}
+                        onChange={event => changeLanguage(event.target.value)}
+                    >
+                        <option value="python">Python</option>
+                        <option value="scratchtext">Scratch Text</option>
+                        <option value="plaintext">Plain Text</option>
+                    </select>
+                    <button type="button" className={styles.toolButton} onClick={renameFile}>Rename</button>
+                    <button type="button" className={styles.toolButton} onClick={deleteFile}>Delete</button>
+                    <div className={styles.toolbarSpacer} />
+                    <input
+                        ref={searchInput}
+                        className={styles.search}
+                        value={search}
+                        onChange={event => {
+                            setSearch(event.target.value);
+                            setSearchIndex(-1);
+                        }}
+                        placeholder="Search in file..."
+                        aria-label="Search in file"
+                    />
+                    <span className={styles.matchCount}>
+                        {search.trim() ? (matchingLines.length ? `${searchIndex === -1 ? '—' : searchIndex + 1}/${matchingLines.length}` : '0 matches') : ''}
+                    </span>
+                    <button type="button" className={styles.toolButton} disabled={!matchingLines.length} onClick={() => jumpToMatch(-1)}>↑</button>
+                    <button type="button" className={styles.toolButton} disabled={!matchingLines.length} onClick={() => jumpToMatch(1)}>↓</button>
+                    <button type="button" className={styles.toolButton} onClick={openProject}>Open project</button>
+                    <button type="button" className={styles.toolButton} onClick={() => saveProjectToDisk(false)}>Save</button>
+                    <button type="button" className={styles.toolButton} onClick={() => saveProjectToDisk(true)}>Save As</button>
+                    <button type="button" className={styles.toolButton} onClick={exportProject}>Export project</button>
+                    <button type="button" className={styles.toolButton} onClick={exportFile}>Export file</button>
+                    <button type="button" className={styles.saveButton} onClick={saveDraft}>Save draft</button>
+                </div>
+
+                <div className={styles.codeArea}>
+                    <div ref={lineNumberInput} className={styles.lineNumbers} aria-hidden="true">
+                        {visibleLines.map(line => <div key={line}>{line}</div>)}
+                    </div>
+                    <div className={styles.codePane}>
+                        <pre ref={highlightInput} className={styles.codeHighlight} aria-hidden="true">
+                            <code dangerouslySetInnerHTML={{__html: highlightedCode + (highlightedCode.endsWith('\n') ? ' ' : '')}} />
+                        </pre>
+                        <textarea
+                            ref={editorInput}
+                            className={styles.codeInput}
+                            value={activeFile.content}
+                            onChange={event => updateContent(event.target.value)}
+                            onKeyDown={onEditorKeyDown}
+                            onScroll={onEditorScroll}
+                            spellCheck={false}
+                            autoCapitalize="off"
+                            autoComplete="off"
+                            aria-label={`Code editor: ${activeFile.name}`}
+                        />
+                    </div>
+                </div>
+
+                <div className={styles.statusBar}>
+                    <span>{languageLabels[activeFile.language]}</span>
+                    <span>{lineCount} lines</span>
+                    {search.trim() ? <span>{matchingLines.length} matching lines</span> : null}
+                    <span className={styles.statusSpacer} />
+                    <span>{isDirty ? 'Unsaved changes' : 'Draft saved'}</span>
+                    <span>{diagnostics.length} warnings</span>
+                </div>
+            </div>
+
+            <aside className={styles.inspector}>
+                <div className={styles.panelHeading}>DIAGNOSTICS</div>
+                <div className={styles.inspectorBody}>
+                    {diagnostics.length === 0 ? (
+                        <div className={styles.emptyDiagnostics}>No basic style warnings.</div>
+                    ) : diagnostics.map((warning, index) => (
+                        <div className={styles.warning} key={index}>
+                            <span>!</span>
+                            <div>
+                                <strong>{warning.message}</strong>
+                                <small>Line {warning.line}</small>
+                            </div>
+                        </div>
+                    ))}
+                    <div className={styles.diagnosticNote}>
+                        Static checks only. This editor does not yet parse or execute Python or Scratch Text.
+                    </div>
+                </div>
+            </aside>
+        </div>
+    );
+};
+
+export default ScriptEditor;

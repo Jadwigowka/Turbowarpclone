@@ -1,0 +1,290 @@
+.workbench,
+.workbench * {
+    box-sizing: border-box;
+}
+
+.workbench {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #17191f;
+    color: #e7eaf0;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    color-scheme: dark;
+}
+
+.topbar {
+    height: 48px;
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    background: #20232b;
+    border-bottom: 1px solid #303540;
+}
+
+.brand,
+.topbarActions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.brand {
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: .01em;
+}
+
+.brandMark {
+    width: 25px;
+    height: 25px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    background: #6b63d9;
+    color: white;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.projectName {
+    margin-left: 12px;
+    padding-left: 16px;
+    border-left: 1px solid #3a3f4a;
+    color: #a7adba;
+    font-weight: 450;
+}
+
+.status,
+.workspaceHint,
+.sidebarLabel,
+.eyebrow {
+    color: #858d9d;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .12em;
+}
+
+.topButton {
+    border: 1px solid #414754;
+    border-radius: 5px;
+    padding: 5px 10px;
+    background: #292d37;
+    color: #e7eaf0;
+    font: inherit;
+    font-size: 11px;
+}
+
+.workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.sidebar {
+    width: 174px;
+    flex: 0 0 174px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px 10px 12px;
+    background: #20232b;
+    border-right: 1px solid #303540;
+}
+
+.sidebarLabel {
+    padding: 0 9px 10px;
+}
+
+.navItem {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    color: #aeb5c2;
+    text-align: left;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.navItem:hover {
+    background: #292e39;
+    color: #f3f5f8;
+}
+
+.navItemActive {
+    border-color: #494a78;
+    background: #33334d;
+    color: #fff;
+}
+
+.navIcon {
+    width: 17px;
+    color: #a6a0ff;
+    font-size: 15px;
+    text-align: center;
+}
+
+.sidebarFooter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding: 10px 8px 2px;
+    color: #737c8c;
+    font-size: 10px;
+}
+
+.footerDot,
+.moduleStatus span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #d7a64b;
+}
+
+.main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.workspaceBar {
+    height: 36px;
+    flex: 0 0 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    background: #1b1e25;
+    border-bottom: 1px solid #303540;
+}
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #7f8796;
+    font-size: 9px;
+    letter-spacing: .1em;
+}
+
+.breadcrumb strong {
+    color: #dce0e8;
+    font-size: 10px;
+    letter-spacing: .04em;
+}
+
+.breadcrumbDivider {
+    color: #515967;
+}
+
+.content {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    background: #17191f;
+}
+
+.editorHost {
+    position: absolute;
+    inset: 0;
+    min-width: 0;
+    min-height: 0;
+}
+
+.comingSoon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(460px, calc(100% - 48px));
+    transform: translate(-50%, -50%);
+    text-align: center;
+}
+
+.comingSoonIcon {
+    width: 54px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 22px;
+    border: 1px solid #41415f;
+    border-radius: 13px;
+    background: #29283e;
+    color: #aaa4ff;
+    font-size: 25px;
+}
+
+.eyebrow {
+    margin-bottom: 10px;
+}
+
+.comingSoon h1 {
+    margin: 0 0 12px;
+    color: #f0f1f5;
+    font-size: 23px;
+    font-weight: 600;
+    letter-spacing: -.03em;
+}
+
+.comingSoon p {
+    margin: 0 auto;
+    max-width: 390px;
+    color: #9aa2b1;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.moduleStatus {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 24px;
+    padding: 7px 10px;
+    border: 1px solid #3b414d;
+    border-radius: 4px;
+    color: #929aaa;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .1em;
+}
+
+@media (max-width: 760px) {
+    .sidebar {
+        width: 54px;
+        flex-basis: 54px;
+        padding-right: 6px;
+        padding-left: 6px;
+    }
+
+    .sidebarLabel,
+    .navItem span:last-child,
+    .sidebarFooter {
+        display: none;
+    }
+
+    .navItem {
+        justify-content: center;
+        padding: 0;
+    }
+
+    .projectName,
+    .status,
+    .workspaceHint {
+        display: none;
+    }
+}

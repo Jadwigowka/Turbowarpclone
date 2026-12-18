@@ -10,7 +10,7 @@ const DesktopSettingsWindow = require('./desktop-settings');
 const PrivacyWindow = require('./privacy');
 const AboutWindow = require('./about');
 const PackagerWindow = require('./packager');
-const {createAtomicWriteStream} = require('../atomic-write-stream');
+const {createAtomicWriteStream, writeFileAtomic} = require('../atomic-write-stream');
 const {translate, updateLocale, getStrings} = require('../l10n');
 const {APP_NAME} = require('../brand');
 const prompts = require('../prompts');
@@ -230,6 +230,7 @@ class EditorWindow extends ProjectRunningWindow {
      */
     this.openedFiles = new Map();
     this.activeFileId = null;
+    this.scriptProjectPath = null;
 
     if (initialFile !== null) {
       this.activeFileId = generateFileId();
@@ -434,6 +435,157 @@ class EditorWindow extends ProjectRunningWindow {
       return {
         id,
         name: path.basename(filePath)
+      };
+    });
+
+    this.ipc.handle('open-script-project', async () => {
+      const result = await dialog.showOpenDialog(this.window, {
+        properties: ['openFile'],
+        defaultPath: settings.lastDirectory,
+        filters: [
+          {
+            name: 'TurboWarp Studio Project',
+            extensions: ['twproj']
+          }
+        ]
+      });
+      if (result.canceled || !result.filePaths[0]) {
+        return null;
+      }
+
+      const filePath = result.filePaths[0];
+      const fileStats = await fsPromises.stat(filePath);
+      if (fileStats.size > 5 * 1024 * 1024) {
+        throw new Error('Project file exceeds the 5 MB limit.');
+      }
+      const data = await fsPromises.readFile(filePath, 'utf-8');
+      if (Buffer.byteLength(data, 'utf-8') > 5 * 1024 * 1024) {
+        throw new Error('Project file exceeds the 5 MB limit.');
+      }
+      const project = JSON.parse(data);
+      if (
+        !project ||
+        project.format !== 'turbowarp-studio-project' ||
+        project.version !== 1 ||
+        !Array.isArray(project.files) ||
+        project.files.length === 0 ||
+        project.files.length > 200
+      ) {
+        throw new Error('Unsupported or invalid TurboWarp Studio project.');
+      }
+      const projectFileNames = new Set();
+      for (const file of project.files) {
+        if (
+          !file ||
+          typeof file.name !== 'string' ||
+          typeof file.content !== 'string' ||
+          !file.name.trim() ||
+          file.name.includes('/') ||
+          file.name.includes(String.fromCharCode(92))
+        ) {
+          throw new Error('The project contains an invalid file.');
+        }
+        const normalizedName = file.name.trim().toLowerCase();
+        if (projectFileNames.has(normalizedName)) {
+          throw new Error('The project contains duplicate file names.');
+        }
+        projectFileNames.add(normalizedName);
+      }
+
+      settings.lastDirectory = path.dirname(filePath);
+      this.scriptProjectPath = filePath;
+      await settings.save();
+
+      return {
+        name: path.basename(filePath),
+        content: data
+      };
+    });
+
+    this.ipc.handle('save-script-project', async (event, suggestedName, content, saveAs) => {
+      if (typeof content !== 'string' || Buffer.byteLength(content, 'utf-8') > 5 * 1024 * 1024) {
+        throw new Error('Invalid project content or project exceeds the 5 MB limit.');
+      }
+
+      const project = JSON.parse(content);
+      if (
+        !project ||
+        project.format !== 'turbowarp-studio-project' ||
+        project.version !== 1 ||
+        !Array.isArray(project.files) ||
+        project.files.length === 0 ||
+        project.files.length > 200
+      ) {
+        throw new Error('Unsupported or invalid TurboWarp Studio project.');
+      }
+      const projectFileNames = new Set();
+      for (const file of project.files) {
+        if (
+          !file ||
+          typeof file.name !== 'string' ||
+          typeof file.content !== 'string' ||
+          !file.name.trim() ||
+          file.name.includes('/') ||
+          file.name.includes(String.fromCharCode(92))
+        ) {
+          throw new Error('The project contains an invalid file.');
+        }
+        const normalizedName = file.name.trim().toLowerCase();
+        if (projectFileNames.has(normalizedName)) {
+          throw new Error('The project contains duplicate file names.');
+        }
+        projectFileNames.add(normalizedName);
+      }
+
+      if (this.scriptProjectPath && !saveAs) {
+        const unsafePath = getUnsafePaths().find(i => isChildPath(i.path, this.scriptProjectPath));
+        if (unsafePath) {
+          throw new Error('The project path is not safe to overwrite.');
+        }
+        await writeFileAtomic(this.scriptProjectPath, content);
+        return {
+          name: path.basename(this.scriptProjectPath)
+        };
+      }
+
+      const requestedName = typeof suggestedName === 'string' ? path.basename(suggestedName) : 'project.twproj';
+      const baseName = requestedName.toLowerCase().endsWith('.twproj')
+        ? requestedName
+        : `${requestedName}.twproj`;
+      const result = await dialog.showSaveDialog(this.window, {
+        defaultPath: path.join(settings.lastDirectory, baseName),
+        filters: [
+          {
+            name: 'TurboWarp Studio Project',
+            extensions: ['twproj']
+          }
+        ]
+      });
+      if (result.canceled || !result.filePath) {
+        return null;
+      }
+
+      const unsafePath = getUnsafePaths().find(i => isChildPath(i.path, result.filePath));
+      if (unsafePath) {
+        dialog.showMessageBox(this.window, {
+          type: 'error',
+          title: APP_NAME,
+          message: translate('unsafe-path.title'),
+          detail: translate('unsafe-path.details')
+            .replace('{APP_NAME}', unsafePath.app)
+            .replace('{file}', result.filePath),
+          noLink: true
+        });
+        return null;
+      }
+
+      await writeFileAtomic(result.filePath, content);
+      this.scriptProjectPath = result.filePath;
+      settings.lastDirectory = path.dirname(result.filePath);
+      await settings.save();
+
+      return {
+        name: path.basename(result.filePath)
       };
     });
 
