@@ -52,7 +52,7 @@ The first 3D editor foundation is now in development. It uses a native WebGL 2 r
 - Cube, sphere, and plane primitives.
 - Wavefront OBJ import with polygon triangulation and generated flat normals (10 MB file and 20,000 triangle limits).
 - Scene object list, viewport picking, rename, duplicate, and delete.
-- Position, rotation, and scale controls, including colored X/Y/Z gizmos and Move / Rotate / Scale modes.
+- Position, rotation, and scale controls, including colored X/Y/Z gizmos, rotation rings, Global / Local axis spaces, and Move / Rotate / Scale modes.
 - Local project persistence and `.tw3d.json` scene import/export.
 
 This is an early editor, not a complete 3D suite. glTF/GLB import, OBJ material support, mesh editing, hierarchy, textures, advanced materials, shadows, animation, and physics are still planned. Browser and GPU validation are pending. The Scratch stage remains 2D; the 3D editor is a separate workspace.
