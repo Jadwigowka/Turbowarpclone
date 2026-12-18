@@ -8,13 +8,13 @@ const initialFiles = [
         id: 1,
         name: 'main.py',
         language: 'python',
-        content: 'def main():\\n    print("Hello from TurboWarp Studio")\\n\\nif __name__ == "__main__":\\n    main()\\n'
+        content: 'def main():\n    print("Hello from TurboWarp Studio")\n\nif __name__ == "__main__":\n    main()\n'
     },
     {
         id: 2,
         name: 'movement.tw',
         language: 'scratchtext',
-        content: 'KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ\\nPOWTÓRZ 10 RAZY\\n    PRZESUŃ O 10 KROKÓW\\n    OBRÓĆ O 15 STOPNI\\nKONIEC\\n'
+        content: 'KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ\nPOWTÓRZ 10 RAZY\n    PRZESUŃ O 10 KROKÓW\n    OBRÓĆ O 15 STOPNI\nKONIEC\n'
     }
 ];
 
@@ -56,10 +56,10 @@ const ScriptEditor = () => {
     };
 
     const diagnostics = useMemo(() => {
-        const lines = activeFile.content.split('\\n');
+        const lines = activeFile.content.split('\n');
         const warnings = [];
         lines.forEach((line, index) => {
-            if (/[ \\t]+$/.test(line)) {
+            if (/[ \t]+$/.test(line)) {
                 warnings.push({line: index + 1, message: 'Trailing whitespace'});
             }
         });
@@ -69,7 +69,7 @@ const ScriptEditor = () => {
     const matchingLines = useMemo(() => {
         if (!search.trim()) return [];
         const query = search.toLocaleLowerCase();
-        return activeFile.content.split('\\n')
+        return activeFile.content.split('\n')
             .map((line, index) => ({line, number: index + 1}))
             .filter(item => item.line.toLocaleLowerCase().includes(query));
     }, [activeFile.content, search]);
@@ -80,7 +80,7 @@ const ScriptEditor = () => {
             id,
             name: `script-${id}.py`,
             language: 'python',
-            content: '# New Python script\\n'
+            content: '# New Python script\n'
         };
         setFiles(current => [...current, file]);
         setActiveId(id);
@@ -109,8 +109,8 @@ const ScriptEditor = () => {
         const nextName = window.prompt('New file name:', activeFile.name);
         if (!nextName || !nextName.trim()) return;
         const name = nextName.trim();
-        if (/[\\/\\\\]/.test(name)) {
-            window.alert('A file name cannot contain / or \\\\.');
+        if (name.includes('/') || name.includes(String.fromCharCode(92))) {
+            window.alert('A file name cannot contain / or ' + String.fromCharCode(92) + '.');
             return;
         }
         if (files.some(file => file.id !== activeId && file.name.toLowerCase() === name.toLowerCase())) {
@@ -186,9 +186,9 @@ const ScriptEditor = () => {
         const lineNumber = matchingLines[nextIndex].number;
         const editor = editorInput.current;
         if (!editor) return;
-        const lineStart = activeFile.content.split('\\n').slice(0, lineNumber - 1).join('\\n').length +
+        const lineStart = activeFile.content.split('\n').slice(0, lineNumber - 1).join('\n').length +
             (lineNumber > 1 ? 1 : 0);
-        const lineEnd = activeFile.content.indexOf('\\n', lineStart);
+        const lineEnd = activeFile.content.indexOf('\n', lineStart);
         editor.focus();
         editor.setSelectionRange(lineStart, lineEnd === -1 ? activeFile.content.length : lineEnd);
     };
@@ -216,7 +216,7 @@ const ScriptEditor = () => {
         }
     };
 
-    const lineCount = activeFile.content.split('\\n').length;
+    const lineCount = activeFile.content.split('\n').length;
     const visibleLines = Array.from({length: lineCount}, (_, index) => index + 1);
     const isDirty = dirtyIds.includes(activeId);
 
