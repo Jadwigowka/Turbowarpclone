@@ -14,7 +14,7 @@ const parseCondition = (source, line) => {
         fail(line, 'Condition must compare X, Y, ROZMIAR or KIERUNEK with a number.');
     }
     return {
-        variable: match[1].toLowerCase(),
+        variable: match[1].toLowerCase() === 'kierunek' ? 'direction' : match[1].toLowerCase(),
         operator: match[2],
         value: Number(match[3])
     };
