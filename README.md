@@ -35,6 +35,10 @@ To prepare everything without opening the app, run `npm run setup`.
 
 For an already packaged Windows, macOS, or Linux release, no Node.js or npm setup is needed: install and launch the application normally.
 
+## Local asset library
+
+The Assets workspace can import images, audio, video, text, and other files. Files are stored in the application's local IndexedDB database, can be searched and previewed where the browser supports the format, and can be downloaded again. The current per-file import limit is 25 MB. This library is local to the current application profile and is not synchronized between devices.
+
 ## Development
 
 We use submodules, so clone using:
