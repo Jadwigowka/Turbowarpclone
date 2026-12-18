@@ -26,7 +26,9 @@ const invalidPrograms = [
     ['POWTÓRZ 1001 RAZY\nKONIEC', 1],
     ['KIEDY KLAWISZ SPACJA', 1],
     ['CZEKAJ 31 SEKUND', 1],
-    ['USTAW ZMIENNĄ X NA 1', 1]
+    ['USTAW ZMIENNĄ X NA 1', 1],
+    ['POWTARZAJ AŻ X >= 10', 1],
+    ['CZEKAJ AŻ nieznana == 0', 1]
 ];
 
 for (const [source, line] of invalidPrograms) {
@@ -113,6 +115,25 @@ for (const [source, line] of invalidPrograms) {
         runScratchText(parseScratchText(tooManyVariables)),
         error => error.message.includes('100 local variables')
     );
+
+    const repeatUntil = parseScratchText([
+        'USTAW ZMIENNĄ licznik NA 0',
+        'POWTARZAJ AŻ licznik >= 5',
+        '    ZMIENIAJ ZMIENNĄ licznik O 1',
+        'KONIEC'
+    ].join('\\n'));
+    const repeatUntilResult = await runScratchText(repeatUntil);
+    assert.strictEqual(repeatUntilResult.state.variables.licznik, 5);
+
+    const immediateWait = await runScratchText(parseScratchText('USTAW X NA 10\\nCZEKAJ AŻ X >= 10'));
+    assert.strictEqual(immediateWait.state.x, 10);
+
+    const waitingControl = {cancelled: false, cancelWait: null};
+    const waiting = runScratchText(parseScratchText('CZEKAJ AŻ X > 100'), {control: waitingControl});
+    await new Promise(resolve => setTimeout(resolve, 10));
+    waitingControl.cancelled = true;
+    if (waitingControl.cancelWait) waitingControl.cancelWait();
+    await assert.rejects(waiting, error => error.cancelled === true);
 
     const conditional = parseScratchText([
         'USTAW X NA 12',
