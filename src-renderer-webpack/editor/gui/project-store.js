@@ -3,6 +3,7 @@ const STORE_NAME = 'projects';
 const ACTIVE_PROJECT_KEY = 'turbowarp-studio:active-project';
 const CHANGE_EVENT = 'turbowarp:project-changed';
 const SCHEMA_VERSION = 1;
+let activeProjectPromise = null;
 
 const openDatabase = () => new Promise((resolve, reject) => {
     if (!window.indexedDB) {
@@ -45,36 +46,73 @@ const announceProjectChange = project => {
 };
 
 export const getActiveProject = async () => {
-    let id = null;
+    if (!activeProjectPromise) {
+        activeProjectPromise = (async () => {
+            let id = null;
+            try {
+                id = window.localStorage.getItem(ACTIVE_PROJECT_KEY);
+            } catch (error) {
+                // The default project is still created below.
+            }
+            if (id) {
+                const existing = await withStore('readonly', store => store.get(id));
+                if (existing) return existing;
+            }
+            const project = {
+                id: createId(),
+                schemaVersion: SCHEMA_VERSION,
+                name: 'Untitled Project',
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+                workspaces: {}
+            };
+            await withStore('readwrite', store => store.put(project));
+            announceProjectChange(project);
+            return project;
+        })();
+    }
     try {
-        id = window.localStorage.getItem(ACTIVE_PROJECT_KEY);
-    } catch (error) {
-        // The default project is still created below.
+        return await activeProjectPromise;
+    } finally {
+        activeProjectPromise = null;
     }
-    if (id) {
-        const existing = await withStore('readonly', store => store.get(id));
-        if (existing) return existing;
+};
+
+const updateProjectRecord = async (id, update) => {
+    const database = await openDatabase();
+    try {
+        return await new Promise((resolve, reject) => {
+            const transaction = database.transaction(STORE_NAME, 'readwrite');
+            const store = transaction.objectStore(STORE_NAME);
+            const request = store.get(id);
+            let updated;
+            request.onsuccess = () => {
+                if (!request.result) {
+                    transaction.abort();
+                    reject(new Error('The active project no longer exists.'));
+                    return;
+                }
+                updated = update(request.result);
+                store.put(updated);
+            };
+            request.onerror = () => reject(request.error || new Error('Could not read the active project.'));
+            transaction.oncomplete = () => resolve(updated);
+            transaction.onerror = () => reject(transaction.error || new Error('Could not update the active project.'));
+            transaction.onabort = () => reject(transaction.error || new Error('Project update was cancelled.'));
+        });
+    } finally {
+        database.close();
     }
-    const project = {
-        id: createId(),
-        schemaVersion: SCHEMA_VERSION,
-        name: 'Untitled Project',
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-        workspaces: {}
-    };
-    await withStore('readwrite', store => store.put(project));
-    announceProjectChange(project);
-    return project;
 };
 
 export const saveWorkspaceData = async (workspace, data) => {
     if (typeof workspace !== 'string' || !workspace) throw new Error('Workspace name is required.');
     const project = await getActiveProject();
-    project.workspaces = {...project.workspaces, [workspace]: data};
-    project.updatedAt = Date.now();
-    await withStore('readwrite', store => store.put(project));
-    return project;
+    return updateProjectRecord(project.id, current => ({
+        ...current,
+        workspaces: {...current.workspaces, [workspace]: data},
+        updatedAt: Date.now()
+    }));
 };
 
 export const loadWorkspaceData = async workspace => {
@@ -86,11 +124,13 @@ export const loadWorkspaceData = async workspace => {
 
 export const renameActiveProject = async name => {
     const project = await getActiveProject();
-    project.name = String(name || '').trim().slice(0, 100) || 'Untitled Project';
-    project.updatedAt = Date.now();
-    await withStore('readwrite', store => store.put(project));
-    window.dispatchEvent(new CustomEvent(CHANGE_EVENT, {detail: project}));
-    return project;
+    const updated = await updateProjectRecord(project.id, current => ({
+        ...current,
+        name: String(name || '').trim().slice(0, 100) || 'Untitled Project',
+        updatedAt: Date.now()
+    }));
+    window.dispatchEvent(new CustomEvent(CHANGE_EVENT, {detail: updated}));
+    return updated;
 };
 
 export const createProject = async name => {
