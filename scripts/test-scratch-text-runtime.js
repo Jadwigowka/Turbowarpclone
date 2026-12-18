@@ -62,7 +62,7 @@ for (const [source, line] of invalidPrograms) {
         '        POWIEDZ "nested"',
         '    KONIEC',
         'KONIEC'
-    ].join('\\n'));
+    ].join('\n'));
     const nestedResult = await runScratchText(nested);
     assert.strictEqual(nestedResult.state.x, 2);
     assert.strictEqual(nestedResult.state.speech, 'nested');
@@ -75,7 +75,7 @@ for (const [source, line] of invalidPrograms) {
     ];
     for (const [direction, expectedX, expectedY] of cardinalDirections) {
         const directional = await runScratchText(parseScratchText(
-            'USTAW KIERUNEK NA ' + direction + '\\nPRZESUŃ O 10 KROKÓW'
+            'USTAW KIERUNEK NA ' + direction + '\nPRZESUŃ O 10 KROKÓW'
         ));
         assert.ok(Math.abs(directional.state.x - expectedX) < 0.000001);
         assert.ok(Math.abs(directional.state.y - expectedY) < 0.000001);
