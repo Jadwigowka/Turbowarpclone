@@ -256,7 +256,7 @@ const SpikeWorkspace = () => {
             setDeviceInfo(info);
             setSettings(current => ({
                 ...current,
-                hubType: info.productId === 0x000d ? 'EssentialHub' : 'PrimeHub'
+                hubType: info.hubType || (info.productId === 0x000d ? 'EssentialHub' : 'PrimeHub')
             }));
             setConnectionState('connected');
             setMessage('Połączono z ' + (info.name || info.productName) + '.');
