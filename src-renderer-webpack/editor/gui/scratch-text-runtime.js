@@ -251,6 +251,10 @@ const syncProjectVariable = (target, name, value, line) => {
 };
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const toNumericValue = value => {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : 0;
+};
 
 const resolveOperand = (operand, state) => {
     if (operand.type === 'number') return operand.value;
@@ -398,7 +402,7 @@ const runScratchText = async (program, options = {}) => {
                 if (!Object.prototype.hasOwnProperty.call(state.variables, node.name) && Object.keys(state.variables).length >= MAX_VARIABLES) {
                     fail(node.line, 'A script can use up to ' + MAX_VARIABLES + ' local variables.');
                 }
-                state.variables[node.name] = resolveCurrentOperand(node.value);
+                state.variables[node.name] = toNumericValue(resolveCurrentOperand(node.value));
                 syncProjectVariable(options.target, node.name, state.variables[node.name], node.line);
                 emitState();
                 log(node.name + ' = ' + node.value, node.line);
@@ -407,7 +411,7 @@ const runScratchText = async (program, options = {}) => {
                 if (!Object.prototype.hasOwnProperty.call(state.variables, node.name) && Object.keys(state.variables).length >= MAX_VARIABLES) {
                     fail(node.line, 'A script can use up to ' + MAX_VARIABLES + ' local variables.');
                 }
-                state.variables[node.name] = (state.variables[node.name] || 0) + resolveCurrentOperand(node.value);
+                state.variables[node.name] = toNumericValue(state.variables[node.name]) + toNumericValue(resolveCurrentOperand(node.value));
                 syncProjectVariable(options.target, node.name, state.variables[node.name], node.line);
                 emitState();
                 log(node.name + ' = ' + state.variables[node.name], node.line);
