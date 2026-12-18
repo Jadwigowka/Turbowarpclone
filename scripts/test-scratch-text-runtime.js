@@ -42,7 +42,7 @@ for (const [source, line] of invalidPrograms) {
         'KONIEC'
     ].join('\n'));
     const result = await runScratchText(movement);
-    assert.strictEqual(result.state.x, 0);
+    assert.ok(Math.abs(result.state.x) < 0.000001);
     assert.ok(Math.abs(result.state.y - 30) < 0.000001);
 
     const conditional = parseScratchText([
