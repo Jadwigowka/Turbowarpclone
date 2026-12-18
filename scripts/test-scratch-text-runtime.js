@@ -39,6 +39,7 @@ for (const [source, line] of invalidPrograms) {
     const movement = parseScratchText([
         'USTAW X NA 0',
         'USTAW Y NA 0',
+        'USTAW KIERUNEK NA 0',
         'POWTÓRZ 3 RAZY',
         '    PRZESUŃ O 10 KROKÓW',
         'KONIEC'
