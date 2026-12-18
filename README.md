@@ -39,6 +39,16 @@ For an already packaged Windows, macOS, or Linux release, no Node.js or npm setu
 
 The Assets workspace can import images, audio, video, text, and other files. Files are stored in the application's local IndexedDB database, can be searched and previewed where the browser supports the format, and can be downloaded again. The current per-file import limit is 25 MB. This library is local to the current application profile and is not synchronized between devices.
 
+## Project files
+
+The workbench now has a shared local project record. Use the top bar to create a project, rename it, import a `.twstudio.json` project, or export the active project. Script Editor and LEGO SPIKE source/settings are saved into the active project in IndexedDB and restored when switching projects. Existing local Script and SPIKE drafts are retained during the first migration into the project store.
+
+**Current scope:** Scratch 2D's native project data and the Assets library are not yet embedded in the exported project file. The Assets library remains a separate local collection. Project files are local to the current application profile unless exported manually. Do not treat this as cloud sync or collaboration.
+
+## 3D status
+
+A 3D renderer, scene editor, camera controls, model import (OBJ/glTF), materials, lighting, and 3D animation are not implemented yet. The current Scratch stage is 2D. A dedicated 3D workspace is a future module.
+
 ## Development
 
 We use submodules, so clone using:
