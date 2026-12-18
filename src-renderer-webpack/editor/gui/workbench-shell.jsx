@@ -36,7 +36,7 @@ const workspaceInfo = {
     },
     spike: {
         title: 'LEGO SPIKE',
-        description: 'Edytor Pybricks MicroPython, konfiguracja portów, przykłady silników i czujników oraz eksport programów.'
+        description: 'Środowisko Pybricks MicroPython: wieloplikowy edytor, terminal REPL, połączenie USB/Bluetooth i eksport projektów.'
     }
 };
 

@@ -16,7 +16,8 @@
     "test:scratch-text": "node scripts/test-scratch-text-runtime.js",
     "electron:start": "electron src-main/entrypoint.js",
     "electron:package:dir": "electron-builder --dir",
-    "test:spike-templates": "node scripts/test-spike-templates.js"
+    "test:spike-templates": "node scripts/test-spike-templates.js",
+    "test:pybricks-usb": "node scripts/test-pybricks-usb.js"
   },
   "dependencies": {
     "semver": "^7.7.3"

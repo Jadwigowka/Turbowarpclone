@@ -25,6 +25,8 @@ jobs:
       run: npm run test:scratch-text
     - name: Test Pybricks templates
       run: npm run test:spike-templates
+    - name: Test Pybricks USB transport
+      run: npm run test:pybricks-usb
     - name: Prepare extensions
       run: node scripts/prepare-extensions.mjs
     - name: Prepare docs
