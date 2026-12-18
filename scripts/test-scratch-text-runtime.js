@@ -128,7 +128,7 @@ for (const [source, line] of invalidPrograms) {
         'USTAW ROZMIAR NA 125',
         'POWIEDZ "Hello from Scratch Text"',
         'UKRYJ'
-    ].join('\\n')), {target, vm});
+    ].join('\n')), {target, vm});
     assert.strictEqual(target.x, 35);
     assert.strictEqual(target.y, -15);
     assert.strictEqual(target.size, 125);
