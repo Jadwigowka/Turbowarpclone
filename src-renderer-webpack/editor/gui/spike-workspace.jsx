@@ -4,7 +4,7 @@ import spikeTemplates from './spike-templates';
 import pybricksUsb from './pybricks-usb';
 
 const {createTemplate, ports, templates} = spikeTemplates;
-const {PybricksUsbTransport} = pybricksUsb;
+const {PybricksUsbTransport, PybricksBleTransport} = pybricksUsb;
 
 const STORAGE_KEY = 'turbowarp-studio:spike-workspace';
 const initialSettings = {
@@ -230,11 +230,12 @@ const SpikeWorkspace = () => {
         }
     };
 
-    const connectHub = async () => {
+    const connectHub = async mode => {
         if (connectionState === 'connecting' || connectionState === 'connected') return;
         setConnectionState('connecting');
-        setMessage('Otwieranie selektora urządzeń USB...');
-        const transport = new PybricksUsbTransport({
+        setMessage(mode === 'bluetooth' ? 'Otwieranie selektora Bluetooth...' : 'Otwieranie selektora urządzeń USB...');
+        const Transport = mode === 'bluetooth' ? PybricksBleTransport : PybricksUsbTransport;
+        const transport = new Transport({
             onEvent: event => {
                 if (event.type === 'stdout') appendOutput(setOutput, event.text);
                 if (event.type === 'status') setHubStatus(event);
@@ -383,9 +384,14 @@ const SpikeWorkspace = () => {
                     {connectionState === 'connected' ? (
                         <button type="button" className={styles.connectButton} onClick={disconnectHub}>Rozłącz</button>
                     ) : (
-                        <button type="button" className={styles.connectButton} onClick={connectHub} disabled={connectionState === 'connecting'}>
-                            {connectionState === 'connecting' ? 'Łączenie...' : 'Połącz USB'}
-                        </button>
+                        <>
+                            <button type="button" className={styles.connectButton} onClick={() => connectHub('usb')} disabled={connectionState === 'connecting'}>
+                                {connectionState === 'connecting' ? 'Łączenie...' : 'Połącz USB'}
+                            </button>
+                            <button type="button" className={styles.connectButton} onClick={() => connectHub('bluetooth')} disabled={connectionState === 'connecting'}>
+                                Bluetooth
+                            </button>
+                        </>
                     )}
                 </div>
             </header>
