@@ -29,7 +29,8 @@ Select a `.tw` file, choose **Preview** or **Scratch VM** as the run target, and
 | `ZMIENIAJ ROZMIAR O 10` | Change size |
 | `ZMIENIAJ KIERUNEK O 15` | Change direction |
 | `USTAW ZMIENNĄ punkty NA 0` | Create or set a numeric variable |
-| `ZMIENIAJ ZMIENNĄ punkty O 1` | Change a local variable |
+| `ZMIENIAJ ZMIENNĄ punkty O 1` | Change a variable |
+| `USTAW ZMIENNĄ startX NA X` | Copy a sprite property or another variable |
 | `POWIEDZ "Wynik: {punkty}"` | Insert a variable value into speech text |
 | `POKAŻ` / `UKRYJ` | Show or hide the sprite |
 | `POWIEDZ "Cześć"` | Display a speech bubble and log the text |
@@ -61,7 +62,7 @@ KONIEC
 CZEKAJ AŻ X >= 100
 ```
 
-Conditions support `X`, `Y`, `ROZMIAR`, `KIERUNEK`, and variables, with `>`, `<`, `>=`, `<=`, `==`, and `!=`. A variable first read without being set has the value `0`. In Preview mode, variables exist only for that run. In Scratch VM mode, each variable is created or reused as a scalar variable on the selected sprite (or an existing Stage variable with the same name is reused), so Scratch blocks can read and change it too. Cloud variables are not modified.
+Conditions support `X`, `Y`, `ROZMIAR`, `KIERUNEK`, and variables on either side of the comparison, with `>`, `<`, `>=`, `<=`, `==`, and `!=`. Variable assignment and change commands can also read another variable or sprite property. A variable first read without being set has the value `0`. In Preview mode, variables exist only for that run. In Scratch VM mode, each variable is created or reused as a scalar variable on the selected sprite (or an existing Stage variable with the same name is reused), so Scratch blocks can read and change it too. Cloud variables are not modified.
 
 Lines starting with `#` are comments. A hash inside a quoted speech string is treated as text. Strings support `\\\"` for quotes, `\\\\` for backslashes, `\\n` for a new line, `\\r` for carriage return, and `\\t` for a tab.
 
