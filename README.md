@@ -12,6 +12,29 @@ Parts of this repository are based on [LLK/scratch-desktop](https://github.com/L
 
 The website source code is in the `docs` folder.
 
+## Quick start
+
+If you are working from a source checkout, install the prerequisites once:
+
+- Node.js 24 or newer
+- Git (for the upstream GitHub dependencies)
+
+Then run:
+
+```bash
+npm start
+```
+
+The launcher prepares the development environment automatically when needed:
+- installs locked npm dependencies if they are missing or the lockfile has changed;
+- downloads and prepares the library, packager, extension, and documentation assets if needed;
+- compiles the renderer when its source is newer than the compiled output;
+- starts the Electron application.
+
+To prepare everything without opening the app, run `npm run setup`.
+
+For an already packaged Windows, macOS, or Linux release, no Node.js or npm setup is needed: install and launch the application normally.
+
 ## Development
 
 We use submodules, so clone using:
