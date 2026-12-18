@@ -18,7 +18,8 @@
     "electron:package:dir": "electron-builder --dir",
     "test:spike-templates": "node scripts/test-spike-templates.js",
     "test:pybricks-usb": "node scripts/test-pybricks-usb.js",
-    "test:pybricks-program": "node scripts/test-pybricks-program.js"
+    "test:pybricks-program": "node scripts/test-pybricks-program.js",
+    "test:pybricks-compiler": "node scripts/test-pybricks-compiler.js"
   },
   "dependencies": {
     "semver": "^7.7.3"
