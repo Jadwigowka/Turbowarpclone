@@ -7,7 +7,7 @@ require('prismjs/components/prism-clike');
 require('prismjs/components/prism-python');
 
 const scratchTextGrammar = {
-    string: /"(?:\\\\.|[^"\\\\])*"/,
+    string: /"(?:\\.|[^"\\])*"/,
     comment: /#.*/,
     keyword: /KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ|POWTÓRZ|RAZY|KONIEC|JEŻELI|W PRZECIWNYM RAZIE|SEKUND(?:Ę|Y)?|NA|DO|KIERUNEK|ROZMIAR/gi,
     function: /IDŹ|PRZESUŃ|OBRÓĆ|USTAW|ZMIENIAJ|POKAŻ|UKRYJ|POWIEDZ|CZEKAJ/gi,
