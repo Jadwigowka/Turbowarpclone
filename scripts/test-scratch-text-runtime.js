@@ -150,6 +150,52 @@ for (const [source, line] of invalidPrograms) {
     assert.strictEqual(conditionalResult.state.speech, 'OK');
     assert.deepStrictEqual(logs, ['OK']);
 
+    const projectVariables = {};
+    const projectTarget = {
+        x: 0,
+        y: 0,
+        direction: 90,
+        size: 100,
+        visible: true,
+        lookupVariableById(id) {
+            return projectVariables[id];
+        },
+        lookupOrCreateVariable(id, name) {
+            const existing = Object.values(projectVariables).find(variable => variable.name === name);
+            if (existing) return existing;
+            projectVariables[id] = {id, name, value: 0, isCloud: false};
+            return projectVariables[id];
+        },
+        setXY(x, y) {
+            this.x = x;
+            this.y = y;
+        },
+        setDirection(direction) {
+            this.direction = direction;
+        },
+        setSize(size) {
+            this.size = size;
+        },
+        setVisible(visible) {
+            this.visible = visible;
+        }
+    };
+    await runScratchText(parseScratchText([
+        'USTAW ZMIENNĄ wspolnyWynik NA 7',
+        'ZMIENIAJ ZMIENNĄ wspolnyWynik O 5'
+    ].join('\\n')), {target: projectTarget});
+    assert.strictEqual(Object.values(projectVariables).length, 1);
+    assert.strictEqual(Object.values(projectVariables)[0].value, 12);
+
+    const cloudTarget = {
+        ...projectTarget,
+        lookupOrCreateVariable: () => ({name: 'cloudScore', value: 0, isCloud: true})
+    };
+    await assert.rejects(
+        runScratchText(parseScratchText('USTAW ZMIENNĄ cloudScore NA 1'), {target: cloudTarget}),
+        error => error.message.includes('cloud variables')
+    );
+
     const target = {
         x: 5,
         y: 7,
