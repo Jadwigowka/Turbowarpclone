@@ -9,12 +9,20 @@ const fail = (line, message) => {
 };
 
 const parseCondition = (source, line) => {
-    const match = source.match(/^(X|Y|ROZMIAR|KIERUNEK)\s*(>=|<=|==|!=|>|<)\s*(-?\d+(?:\.\d+)?)$/i);
+    const match = source.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*(>=|<=|==|!=|>|<)\s*(-?\d+(?:\.\d+)?)$/iu);
     if (!match) {
-        fail(line, 'Condition must compare X, Y, ROZMIAR or KIERUNEK with a number.');
+        fail(line, 'Condition must compare X, Y, ROZMIAR, KIERUNEK or a variable with a number.');
     }
+    const name = match[1].toLocaleLowerCase();
+    const builtins = {
+        x: 'x',
+        y: 'y',
+        rozmiar: 'size',
+        kierunek: 'direction'
+    };
     return {
-        variable: match[1].toLowerCase() === 'kierunek' ? 'direction' : match[1].toLowerCase() === 'rozmiar' ? 'size' : match[1].toLowerCase(),
+        variable: builtins[name] || 'custom',
+        name: builtins[name] ? null : match[1],
         operator: match[2],
         value: Number(match[3])
     };
@@ -37,6 +45,12 @@ const parseCommand = (source, line) => {
 
     match = source.match(/^USTAW\s+ROZMIAR\s+NA\s+(\d+(?:\.\d+)?)\s*%?$/i);
     if (match) return {type: 'set', property: 'size', value: Number(match[1]), line};
+
+    match = source.match(/^USTAW\s+ZMIENNĄ\s+([\p{L}_][\p{L}\p{N}_]*)\s+NA\s+(-?\d+(?:\.\d+)?)$/iu);
+    if (match) return {type: 'setVariable', name: match[1], value: Number(match[2]), line};
+
+    match = source.match(/^ZMIENIAJ\s+ZMIENNĄ\s+([\p{L}_][\p{L}\p{N}_]*)\s+O\s+(-?\d+(?:\.\d+)?)$/iu);
+    if (match) return {type: 'changeVariable', name: match[1], value: Number(match[2]), line};
 
     match = source.match(/^USTAW\s+KIERUNEK\s+NA\s+(-?\d+(?:\.\d+)?)$/i);
     if (match) return {type: 'set', property: 'direction', value: Number(match[1]), line};
@@ -152,13 +166,16 @@ const createInitialState = target => ({
     direction: target ? target.direction : 90,
     size: target ? target.size : 100,
     visible: target ? target.visible : true,
-    speech: ''
+    speech: '',
+    variables: Object.create(null)
 });
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 const evaluateCondition = (condition, state) => {
-    const left = state[condition.variable];
+    const left = condition.variable === 'custom'
+        ? (Object.prototype.hasOwnProperty.call(state.variables, condition.name) ? state.variables[condition.name] : 0)
+        : state[condition.variable];
     const right = condition.value;
     switch (condition.operator) {
     case '>': return left > right;
@@ -263,6 +280,16 @@ const runScratchText = async (program, options = {}) => {
                 }
                 emitState();
                 break;
+            case 'setVariable':
+                state.variables[node.name] = node.value;
+                emitState();
+                log(node.name + ' = ' + node.value, node.line);
+                break;
+            case 'changeVariable':
+                state.variables[node.name] = (state.variables[node.name] || 0) + node.value;
+                emitState();
+                log(node.name + ' = ' + state.variables[node.name], node.line);
+                break;
             case 'goTo':
                 state.x = clamp(node.x, -220, 220);
                 state.y = clamp(node.y, -140, 140);
@@ -278,9 +305,11 @@ const runScratchText = async (program, options = {}) => {
                 emitState();
                 break;
             case 'say':
-                state.speech = node.value;
+                state.speech = node.value.replace(/\{([\p{L}_][\p{L}\p{N}_]*)\}/gu, (placeholder, name) =>
+                    String(Object.prototype.hasOwnProperty.call(state.variables, name) ? state.variables[name] : 0)
+                );
                 emitState();
-                log(node.value, node.line);
+                log(state.speech, node.line);
                 if (node.duration > 0) {
                     await wait(node.duration * 1000);
                     state.speech = '';
