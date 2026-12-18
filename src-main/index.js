@@ -1,4 +1,4 @@
-const {app, crashReporter} = require('electron');
+const {app, crashReporter, dialog} = require('electron');
 const settings = require('./settings');
 
 // Enable crash reporting as early as possible to detect as many crashes as possible.
@@ -78,6 +78,45 @@ if (!settings.hardwareAcceleration) {
 }
 
 app.on('session-created', (session) => {
+  // Pybricks Code uses WebUSB to communicate with compatible LEGO hubs.
+  // Limit device access to SPIKE Prime and SPIKE Essential only.
+  const isSupportedPybricksHub = (device) => (
+    device &&
+    device.vendorId === 0x0694 &&
+    [0x0009, 0x000d].includes(device.productId)
+  );
+
+  session.setDevicePermissionHandler((details) => (
+    details.deviceType === 'usb' && isSupportedPybricksHub(details.device)
+  ));
+
+  session.on('select-usb-device', (event, details, callback) => {
+    event.preventDefault();
+    const devices = details.deviceList.filter(isSupportedPybricksHub);
+    if (!devices.length) {
+      callback('');
+      return;
+    }
+
+    const buttons = devices.map((device) => (
+      device.productName || (device.productId === 0x0009 ? 'SPIKE Prime' : 'SPIKE Essential')
+    ));
+    buttons.push('Anuluj');
+
+    dialog.showMessageBox({
+      type: 'question',
+      title: 'Połącz LEGO SPIKE',
+      message: 'Wybierz Hub LEGO, z którym chcesz się połączyć.',
+      detail: 'Połączenie USB zostanie udostępnione środowisku Pybricks.',
+      buttons,
+      cancelId: buttons.length - 1,
+      defaultId: 0,
+      noLink: true
+    }).then(({response}) => {
+      callback(devices[response] ? devices[response].deviceId : '');
+    }).catch(() => callback(''));
+  });
+
   // Permission requests are delegated to AbstractWindow
 
   session.setPermissionCheckHandler((webContents, permission, requestingOrigin, details) => {
