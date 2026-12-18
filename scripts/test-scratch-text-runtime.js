@@ -60,6 +60,10 @@ for (const [source, line] of invalidPrograms) {
     assert.strictEqual(conditionalResult.state.speech, 'OK');
     assert.deepStrictEqual(logs, ['OK']);
 
+    const hashInText = parseScratchText('POWIEDZ "tekst # nie jest komentarzem" # komentarz');
+    const hashResult = await runScratchText(hashInText);
+    assert.strictEqual(hashResult.state.speech, 'tekst # nie jest komentarzem');
+
     const stoppedControl = {cancelled: true, cancelWait: null};
     await assert.rejects(
         runScratchText(parseScratchText('POKAŻ'), {control: stoppedControl}),
