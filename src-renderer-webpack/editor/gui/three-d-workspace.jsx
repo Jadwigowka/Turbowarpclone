@@ -238,6 +238,7 @@ const parseGLB = buffer => {
                 if (!vertex.every(Number.isFinite)) throw new Error('GLB zawiera nieprawidłowe współrzędne.');
                 positions.push(...vertex);
                 const normal = vertexNormals ? vertexNormals[vertexIndex] : flatNormal;
+                if (!normal.every(Number.isFinite)) throw new Error('GLB zawiera nieprawidłowe normalne.');
                 const length = Math.hypot(...normal) || 1;
                 normals.push(...normal.map(value => value / length));
             });
