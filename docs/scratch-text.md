@@ -20,7 +20,6 @@ Select a `.tw` file, choose **Preview** or **Scratch VM** as the run target, and
 | --- | --- |
 | `PRZESUŃ O 10 KROKÓW` | Move forward |
 | `OBRÓĆ O 15 STOPNI` | Turn clockwise |
-
 | `USTAW X NA 50` | Set horizontal position |
 | `USTAW Y NA -20` | Set vertical position |
 | `IDŹ DO X 40 Y -25` | Set both coordinates |
@@ -31,7 +30,7 @@ Select a `.tw` file, choose **Preview** or **Scratch VM** as the run target, and
 | `ZMIENIAJ KIERUNEK O 15` | Change direction |
 | `USTAW ZMIENNĄ punkty NA 0` | Create or set a local numeric variable |
 | `ZMIENIAJ ZMIENNĄ punkty O 1` | Change a local variable |
-| `POWIEDZ \"Wynik: {punkty}\"` | Insert a variable value into speech text |
+| `POWIEDZ "Wynik: {punkty}"` | Insert a variable value into speech text |
 | `POKAŻ` / `UKRYJ` | Show or hide the sprite |
 | `POWIEDZ "Cześć"` | Display a speech bubble and log the text |
 | `POWIEDZ "Cześć" PRZEZ 2 SEKUNDY` | Display speech for two seconds |
