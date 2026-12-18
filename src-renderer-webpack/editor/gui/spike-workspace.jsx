@@ -390,7 +390,7 @@ const SpikeWorkspace = () => {
                     setUploadProgress(null);
                     appendOutput(setOutput, '\n[Hub odłączony]\n');
                 }
-                if (event.type === 'error') appendOutput(setOutput, '\n[USB] ' + event.error + '\n');
+                if (event.type === 'error') appendOutput(setOutput, '\n[HUB] ' + event.error + '\n');
             }
         });
         transportRef.current = transport;
@@ -429,7 +429,7 @@ const SpikeWorkspace = () => {
 
     const startRepl = async () => {
         if (!transportRef.current || connectionState !== 'connected') {
-            setMessage('Najpierw połącz Hub przez USB.');
+            setMessage('Najpierw połącz Hub.');
             return;
         }
         try {
@@ -617,12 +617,13 @@ const SpikeWorkspace = () => {
                     <button type="button" className={styles.runButton} onClick={runProgram} disabled={connectionState !== 'connected'}>Uruchom przez REPL</button>
                     <input ref={mpyInputRef} className={styles.hiddenInput} type="file" accept=".mpy,application/octet-stream" multiple onChange={importMpyFiles}/>
                     <button type="button" onClick={() => mpyInputRef.current && mpyInputRef.current.click()}>Wczytaj MPY</button>
+                    <span className={styles.mpyFileStatus}>{compiledFiles.length ? compiledFiles.length + ' plików MPY6' : 'Brak skompilowanych plików'}</span>
                     <select className={styles.slotSelect} value={uploadSlot} onChange={event => setUploadSlot(Number(event.target.value))} disabled={!deviceInfo || uploading}>
                         {Array.from({length: deviceInfo ? deviceInfo.capabilities.numberOfSlots : 0}, (_, index) => (
                             <option key={index} value={index}>Slot {index}</option>
                         ))}
                     </select>
-                    <button type="button" className={styles.runButton} onClick={uploadCompiledProgram} disabled={connectionState !== 'connected' || !compiledFiles.length || !deviceInfo || !deviceInfo.capabilities.supportsMultiMpy6 || uploading}>
+                    <button type="button" className={styles.runButton} onClick={uploadCompiledProgram} disabled={connectionState !== 'connected' || !compiledFiles.length || !deviceInfo || !deviceInfo.capabilities.supportsMultiMpy6 || !deviceInfo.capabilities.numberOfSlots || uploading}>
                         {uploading ? 'Wysyłanie...' : 'Wyślij MPY i uruchom'}
                     </button>
                     <button type="button" className={styles.stopButton} onClick={stopProgram} disabled={connectionState !== 'connected'}>STOP</button>
@@ -788,7 +789,7 @@ const SpikeWorkspace = () => {
                 {hubStatus ? <span>HUB FLAGS: 0x{hubStatus.flags.toString(16).toUpperCase()}</span> : null}
                 <span>{savedStatus ? 'SAVED' : 'SAVE ERROR'}</span>
                 <span>{code.split('\n').length} LINES</span>
-                <span>{isRunning ? 'REPL ACTIVE' : 'PYBRICKS'}</span>
+                <span>{isRunning ? 'PROGRAM ACTIVE' : 'PYBRICKS'}</span>
             </footer>
         </div>
     );
