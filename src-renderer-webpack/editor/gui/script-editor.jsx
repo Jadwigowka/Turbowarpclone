@@ -1,6 +1,17 @@
 import React, {useMemo, useRef, useState} from 'react';
 import styles from './script-editor.css';
 
+const Prism = require('prismjs');
+require('prismjs/components/prism-clike');
+require('prismjs/components/prism-python');
+
+const scratchTextGrammar = {
+    comment: /#.*/,
+    keyword: /KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ|POWTÓRZ|RAZY|KONIEC|JEŻELI|W PRZECIWNYM RAZIE|KIEDY OTRZYMAM|KIEDY KLAWISZ/gi,
+    function: /PRZESUŃ|OBRÓĆ|USTAW|POKAŻ|UKRYJ|ZAGRAJ|CZEKAJ/gi,
+    number: /\\b\\d+(?:\\.\\d+)?\\b/g
+};
+
 const STORAGE_KEY = 'turbowarp-studio:script-files';
 
 const initialFiles = [
@@ -35,13 +46,15 @@ const ScriptEditor = () => {
             return initialFiles;
         }
     });
-    const [activeId, setActiveId] = useState(1);
+    const [activeId, setActiveId] = useState(() => files[0] ? files[0].id : 1);
     const [dirtyIds, setDirtyIds] = useState([]);
     const [search, setSearch] = useState('');
     const [searchIndex, setSearchIndex] = useState(-1);
     const fileInput = useRef(null);
     const searchInput = useRef(null);
     const editorInput = useRef(null);
+    const highlightInput = useRef(null);
+    const lineNumberInput = useRef(null);
     const activeFile = files.find(file => file.id === activeId) || files[0];
 
     const markDirty = id => {
@@ -54,6 +67,11 @@ const ScriptEditor = () => {
         ));
         markDirty(activeId);
     };
+
+    const highlightedCode = useMemo(() => {
+        const grammar = activeFile.language === 'python' ? Prism.languages.python : scratchTextGrammar;
+        return Prism.highlight(activeFile.content, grammar, activeFile.language);
+    }, [activeFile.content, activeFile.language]);
 
     const diagnostics = useMemo(() => {
         const lines = activeFile.content.split('\n');
@@ -195,6 +213,17 @@ const ScriptEditor = () => {
         editor.setSelectionRange(lineStart, lineEnd === -1 ? activeFile.content.length : lineEnd);
     };
 
+    const onEditorScroll = event => {
+        const editor = event.currentTarget;
+        if (highlightInput.current) {
+            highlightInput.current.scrollTop = editor.scrollTop;
+            highlightInput.current.scrollLeft = editor.scrollLeft;
+        }
+        if (lineNumberInput.current) {
+            lineNumberInput.current.scrollTop = editor.scrollTop;
+        }
+    };
+
     const onEditorKeyDown = event => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
             event.preventDefault();
@@ -307,20 +336,26 @@ const ScriptEditor = () => {
                 </div>
 
                 <div className={styles.codeArea}>
-                    <div className={styles.lineNumbers} aria-hidden="true">
+                    <div ref={lineNumberInput} className={styles.lineNumbers} aria-hidden="true">
                         {visibleLines.map(line => <div key={line}>{line}</div>)}
                     </div>
-                    <textarea
-                        ref={editorInput}
-                        className={styles.codeInput}
-                        value={activeFile.content}
-                        onChange={event => updateContent(event.target.value)}
-                        onKeyDown={onEditorKeyDown}
-                        spellCheck={false}
-                        autoCapitalize="off"
-                        autoComplete="off"
-                        aria-label={`Code editor: ${activeFile.name}`}
-                    />
+                    <div className={styles.codePane}>
+                        <pre ref={highlightInput} className={styles.codeHighlight} aria-hidden="true">
+                            <code dangerouslySetInnerHTML={{__html: highlightedCode + (highlightedCode.endsWith('\\n') ? ' ' : '')}} />
+                        </pre>
+                        <textarea
+                            ref={editorInput}
+                            className={styles.codeInput}
+                            value={activeFile.content}
+                            onChange={event => updateContent(event.target.value)}
+                            onKeyDown={onEditorKeyDown}
+                            onScroll={onEditorScroll}
+                            spellCheck={false}
+                            autoCapitalize="off"
+                            autoComplete="off"
+                            aria-label={`Code editor: ${activeFile.name}`}
+                        />
+                    </div>
                 </div>
 
                 <div className={styles.statusBar}>
