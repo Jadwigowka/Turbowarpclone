@@ -81,6 +81,23 @@ for (const [source, line] of invalidPrograms) {
         assert.ok(Math.abs(directional.state.y - expectedY) < 0.000001);
     }
 
+    const variablesProgram = parseScratchText([
+        'USTAW ZMIENNĄ punkty NA 2',
+        'ZMIENIAJ ZMIENNĄ punkty O 3',
+        'JEŻELI punkty >= 5',
+        '    POWIEDZ "Wynik: {punkty}"',
+        'W PRZECIWNYM RAZIE',
+        '    POWIEDZ "Za mało"',
+        'KONIEC'
+    ].join('\\n'));
+    const variablesResult = await runScratchText(variablesProgram);
+    assert.strictEqual(variablesResult.state.variables.punkty, 5);
+    assert.strictEqual(variablesResult.state.speech, 'Wynik: 5');
+
+    const missingVariable = await runScratchText(parseScratchText('JEŻELI nieznana == 0\\nPOKAŻ\\nKONIEC'));
+    assert.strictEqual(missingVariable.state.visible, true);
+    assert.strictEqual(missingVariable.state.variables.nieznana, undefined);
+
     const conditional = parseScratchText([
         'USTAW X NA 12',
         'JEŻELI X > 10',
