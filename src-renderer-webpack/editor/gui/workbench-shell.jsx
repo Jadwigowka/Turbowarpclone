@@ -141,6 +141,12 @@ const WorkbenchShell = ({children}) => {
                                         <span>Python i Scratch Text, pliki projektu, interpreter i podgląd.</span>
                                         <em>Otwórz edytor →</em>
                                     </button>
+                                    <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('assets')}>
+                                        <span className={styles.homeCardIcon}>▤</span>
+                                        <strong>Biblioteka zasobów</strong>
+                                        <span>Importuj, przeglądaj i pobieraj lokalne grafiki, dźwięki oraz pliki.</span>
+                                        <em>Otwórz bibliotekę →</em>
+                                    </button>
                                     <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('spike')}>
                                         <span className={styles.homeCardIcon}>▣</span>
                                         <strong>LEGO SPIKE</strong>
