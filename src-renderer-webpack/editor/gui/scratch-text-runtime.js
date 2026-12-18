@@ -11,12 +11,12 @@ const fail = (line, message) => {
     throw error;
 };
 
-const parseCondition = (source, line) => {
-    const match = source.match(/^([\p{L}_][\p{L}\p{N}_]*)\s*(>=|<=|==|!=|>|<)\s*(-?\d+(?:\.\d+)?)$/iu);
-    if (!match) {
-        fail(line, 'Condition must compare X, Y, ROZMIAR, KIERUNEK or a variable with a number.');
+const parseOperand = source => {
+    const value = source.trim();
+    if (/^-?\\d+(?:\\.\\d+)?$/.test(value)) {
+        return {type: 'number', value: Number(value)};
     }
-    const name = match[1].toLocaleLowerCase();
+    const name = value.toLocaleLowerCase();
     const builtins = {
         x: 'x',
         y: 'y',
@@ -24,10 +24,20 @@ const parseCondition = (source, line) => {
         kierunek: 'direction'
     };
     return {
-        variable: builtins[name] || 'custom',
-        name: builtins[name] ? null : match[1],
+        type: builtins[name] ? 'property' : 'variable',
+        name: builtins[name] || value
+    };
+};
+
+const parseCondition = (source, line) => {
+    const match = source.match(/^([\\p{L}_][\\p{L}\\p{N}_]*)\\s*(>=|<=|==|!=|>|<)\\s*(-?\\d+(?:\\.\\d+)?|[\\p{L}_][\\p{L}\\p{N}_]*)$/iu);
+    if (!match) {
+        fail(line, 'Condition must compare a sprite property or variable with a number or another variable.');
+    }
+    return {
+        left: parseOperand(match[1]),
         operator: match[2],
-        value: Number(match[3])
+        right: parseOperand(match[3])
     };
 };
 
@@ -78,7 +88,7 @@ const parseCommand = (source, line) => {
         if (match[1].length > 32 || RESERVED_VARIABLES.includes(match[1].toLocaleLowerCase())) {
             fail(line, 'Variable names must be at most 32 characters and cannot use built-in property names.');
         }
-        return {type: 'setVariable', name: match[1], value: Number(match[2]), line};
+        return {type: 'setVariable', name: match[1], value: parseOperand(match[2]), line};
     }
 
     match = source.match(/^ZMIENIAJ\s+ZMIENNĄ\s+([\p{L}_][\p{L}\p{N}_]*)\s+O\s+(-?\d+(?:\.\d+)?)$/iu);
@@ -86,7 +96,7 @@ const parseCommand = (source, line) => {
         if (match[1].length > 32 || RESERVED_VARIABLES.includes(match[1].toLocaleLowerCase())) {
             fail(line, 'Variable names must be at most 32 characters and cannot use built-in property names.');
         }
-        return {type: 'changeVariable', name: match[1], value: Number(match[2]), line};
+        return {type: 'changeVariable', name: match[1], value: parseOperand(match[2]), line};
     }
 
     match = source.match(/^USTAW\s+KIERUNEK\s+NA\s+(-?\d+(?:\.\d+)?)$/i);
@@ -242,11 +252,17 @@ const syncProjectVariable = (target, name, value, line) => {
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
+const resolveOperand = (operand, state) => {
+    if (operand.type === 'number') return operand.value;
+    if (operand.type === 'property') return state[operand.name];
+    return Object.prototype.hasOwnProperty.call(state.variables, operand.name)
+        ? state.variables[operand.name]
+        : 0;
+};
+
 const evaluateCondition = (condition, state) => {
-    const left = condition.variable === 'custom'
-        ? (Object.prototype.hasOwnProperty.call(state.variables, condition.name) ? state.variables[condition.name] : 0)
-        : state[condition.variable];
-    const right = condition.value;
+    const left = resolveOperand(condition.left, state);
+    const right = resolveOperand(condition.right, state);
     switch (condition.operator) {
     case '>': return left > right;
     case '<': return left < right;
@@ -360,8 +376,8 @@ const runScratchText = async (program, options = {}) => {
                 if (!Object.prototype.hasOwnProperty.call(state.variables, node.name) && Object.keys(state.variables).length >= MAX_VARIABLES) {
                     fail(node.line, 'A script can use up to ' + MAX_VARIABLES + ' local variables.');
                 }
-                state.variables[node.name] = node.value;
-                syncProjectVariable(options.target, node.name, node.value, node.line);
+                state.variables[node.name] = resolveOperand(node.value, state);
+                syncProjectVariable(options.target, node.name, state.variables[node.name], node.line);
                 emitState();
                 log(node.name + ' = ' + node.value, node.line);
                 break;
@@ -369,7 +385,7 @@ const runScratchText = async (program, options = {}) => {
                 if (!Object.prototype.hasOwnProperty.call(state.variables, node.name) && Object.keys(state.variables).length >= MAX_VARIABLES) {
                     fail(node.line, 'A script can use up to ' + MAX_VARIABLES + ' local variables.');
                 }
-                state.variables[node.name] = (state.variables[node.name] || 0) + node.value;
+                state.variables[node.name] = (state.variables[node.name] || 0) + resolveOperand(node.value, state);
                 syncProjectVariable(options.target, node.name, state.variables[node.name], node.line);
                 emitState();
                 log(node.name + ' = ' + state.variables[node.name], node.line);
