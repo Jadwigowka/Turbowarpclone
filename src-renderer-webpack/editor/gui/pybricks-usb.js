@@ -1,0 +1,379 @@
+// SPDX-License-Identifier: MIT
+// Pybricks USB protocol integration adapted from pybricks/pybricks-code.
+// Copyright (c) 2020-2026 The Pybricks Authors.
+// https://github.com/pybricks/pybricks-code
+// See THIRD_PARTY_NOTICES.md for license information.
+
+const USB_CLASS = 0xff;
+const USB_SUBCLASS = 0xc5;
+const USB_PROTOCOL = 0xf5;
+
+const USB_REQUEST_GATT = 0x01;
+const USB_REQUEST_PYBRICKS = 0x02;
+
+const USB_IN_RESPONSE = 0x01;
+const USB_IN_EVENT = 0x02;
+const USB_OUT_SUBSCRIBE = 0x01;
+const USB_OUT_COMMAND = 0x02;
+
+const UUID_DEVICE_NAME = 0x2a00;
+const UUID_FIRMWARE_REVISION = 0x2a26;
+const UUID_SOFTWARE_REVISION = 0x2a28;
+const UUID_HUB_CAPABILITIES = 0x0003;
+
+const COMMAND_STOP_USER_PROGRAM = 0x00;
+const COMMAND_START_USER_PROGRAM = 0x01;
+const COMMAND_START_REPL = 0x02;
+const COMMAND_WRITE_STDIN = 0x06;
+const BUILTIN_REPL = 0x80;
+const EVENT_STATUS_REPORT = 0x00;
+const EVENT_WRITE_STDOUT = 0x01;
+
+const decoder = new TextDecoder('utf-8');
+
+const toError = value => value instanceof Error ? value : new Error(String(value));
+
+const decodeText = data => {
+    if (!data) return '';
+    return decoder.decode(new Uint8Array(data.buffer, data.byteOffset, data.byteLength)).replace(/\0+$/, '');
+};
+
+const parseCapabilities = data => {
+    if (!data || data.byteLength < 11) {
+        throw new Error('Hub returned an incomplete capabilities response.');
+    }
+    const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    const flags = view.getUint32(2, true);
+    return {
+        maxWriteSize: view.getUint16(0, true),
+        flags,
+        maxUserProgramSize: view.getUint32(6, true),
+        numberOfSlots: view.getUint8(10),
+        hasRepl: Boolean(flags & 1),
+        supportsMultiMpy6: Boolean(flags & (1 << 1))
+    };
+};
+
+const parseUsbMessage = data => {
+    if (!data || data.byteLength < 1) return null;
+    const type = data.getUint8(0);
+    if (type === USB_IN_RESPONSE) {
+        if (data.byteLength < 5) throw new Error('Malformed Pybricks USB response.');
+        return {type: 'response', statusCode: data.getUint32(1, true)};
+    }
+    if (type === USB_IN_EVENT) {
+        if (data.byteLength < 2) return null;
+        const eventType = data.getUint8(1);
+        if (eventType === EVENT_STATUS_REPORT && data.byteLength >= 6) {
+            return {
+                type: 'status',
+                flags: data.getUint32(2, true),
+                runningProgramId: data.byteLength > 6 ? data.getUint8(6) : 0,
+                selectedSlot: data.byteLength > 7 ? data.getUint8(7) : 0
+            };
+        }
+        if (eventType === EVENT_WRITE_STDOUT) {
+            const bytes = new Uint8Array(data.buffer, data.byteOffset + 2, data.byteLength - 2);
+            return {type: 'stdout', text: decoder.decode(bytes)};
+        }
+        return {
+            type: 'event',
+            eventType,
+            data: new Uint8Array(data.buffer, data.byteOffset + 2, data.byteLength - 2)
+        };
+    }
+    return {type: 'unknown', messageType: type};
+};
+
+class PybricksUsbTransport {
+    constructor(options = {}) {
+        this.usb = options.usb || (typeof navigator !== 'undefined' ? navigator.usb : null);
+        this.onEvent = options.onEvent || (() => {});
+        this.device = null;
+        this.interfaceNumber = null;
+        this.inEndpoint = null;
+        this.outEndpoint = null;
+        this.connected = false;
+        this.stopping = false;
+        this.readerTask = null;
+        this.pendingResponse = null;
+        this.commandQueue = Promise.resolve();
+        this.disconnectListener = null;
+    }
+
+    async readCharacteristic(request, value, length = 64) {
+        const result = await this.device.controlTransferIn({
+            requestType: 'class',
+            recipient: 'interface',
+            request,
+            value,
+            index: 0
+        }, length);
+        if (!result || result.status !== 'ok' || !result.data) {
+            throw new Error('Could not read hub information (USB control transfer failed).');
+        }
+        return result.data;
+    }
+
+    async connect() {
+        if (!this.usb || typeof this.usb.requestDevice !== 'function') {
+            throw new Error('WebUSB is unavailable in this application environment.');
+        }
+        if (this.connected || this.device) {
+            throw new Error('A hub is already connected.');
+        }
+
+        let device;
+        try {
+            device = await this.usb.requestDevice({
+                filters: [{
+                    classCode: USB_CLASS,
+                    subclassCode: USB_SUBCLASS,
+                    protocolCode: USB_PROTOCOL
+                }]
+            });
+            await device.open();
+            if (!device.configuration) {
+                await device.selectConfiguration(1);
+            }
+
+            const iface = device.configuration.interfaces.find(item =>
+                item.alternate.interfaceClass === USB_CLASS &&
+                item.alternate.interfaceSubclass === USB_SUBCLASS &&
+                item.alternate.interfaceProtocol === USB_PROTOCOL
+            );
+            if (!iface) throw new Error('The selected USB device does not expose a Pybricks interface.');
+
+            const inEndpoint = iface.alternate.endpoints.find(endpoint =>
+                endpoint.direction === 'in' && endpoint.type === 'bulk'
+            );
+            const outEndpoint = iface.alternate.endpoints.find(endpoint =>
+                endpoint.direction === 'out' && endpoint.type === 'bulk'
+            );
+            if (!inEndpoint || !outEndpoint) {
+                throw new Error('The Pybricks USB interface is missing a bulk endpoint.');
+            }
+
+            await device.claimInterface(iface.interfaceNumber);
+            this.device = device;
+            this.interfaceNumber = iface.interfaceNumber;
+            this.inEndpoint = inEndpoint;
+            this.outEndpoint = outEndpoint;
+
+            const [deviceNameData, firmwareData, softwareData, capabilitiesData] = await Promise.all([
+                this.readCharacteristic(USB_REQUEST_GATT, UUID_DEVICE_NAME),
+                this.readCharacteristic(USB_REQUEST_GATT, UUID_FIRMWARE_REVISION),
+                this.readCharacteristic(USB_REQUEST_GATT, UUID_SOFTWARE_REVISION),
+                this.readCharacteristic(USB_REQUEST_PYBRICKS, UUID_HUB_CAPABILITIES, 20)
+            ]);
+
+            const info = {
+                name: decodeText(deviceNameData),
+                firmwareVersion: decodeText(firmwareData),
+                softwareVersion: decodeText(softwareData),
+                vendorId: device.vendorId,
+                productId: device.productId,
+                productName: device.productName || 'Pybricks Hub',
+                capabilities: parseCapabilities(capabilitiesData)
+            };
+
+            this.connected = true;
+            this.stopping = false;
+            this.readerTask = this.readLoop();
+            this.disconnectListener = event => {
+                if (event.device === device) {
+                    this.handlePhysicalDisconnect();
+                }
+            };
+            this.usb.addEventListener('disconnect', this.disconnectListener);
+
+            const subscribe = new Uint8Array([USB_OUT_SUBSCRIBE, 1]);
+            const subscribed = await device.transferOut(outEndpoint.endpointNumber, subscribe);
+            if (!subscribed || subscribed.status !== 'ok') {
+                throw new Error('Could not subscribe to hub status events.');
+            }
+
+            this.onEvent({type: 'connected', info});
+            return info;
+        } catch (error) {
+            this.connected = false;
+            this.stopping = true;
+            if (device) {
+                try {
+                    if (device.opened) await device.close();
+                } catch (closeError) {
+                    // Preserve the original connection error.
+                }
+            }
+            this.device = null;
+            this.interfaceNumber = null;
+            this.inEndpoint = null;
+            this.outEndpoint = null;
+            throw toError(error);
+        }
+    }
+
+    async readLoop() {
+        while (this.connected && !this.stopping && this.device && this.inEndpoint) {
+            try {
+                const result = await this.device.transferIn(
+                    this.inEndpoint.endpointNumber,
+                    this.inEndpoint.packetSize
+                );
+                if (!this.connected || this.stopping) break;
+                if (!result || result.status !== 'ok' || !result.data) continue;
+                const message = parseUsbMessage(result.data);
+                if (!message) continue;
+                if (message.type === 'response') {
+                    const pending = this.pendingResponse;
+                    if (pending) {
+                        this.pendingResponse = null;
+                        pending.resolve(message.statusCode);
+                    }
+                } else {
+                    this.onEvent(message);
+                }
+            } catch (error) {
+                if (this.connected && !this.stopping) {
+                    this.onEvent({type: 'error', error: toError(error).message});
+                }
+                break;
+            }
+        }
+    }
+
+    sendCommand(commandBytes) {
+        const run = () => this.sendCommandNow(commandBytes);
+        const result = this.commandQueue.then(run, run);
+        this.commandQueue = result.catch(() => {});
+        return result;
+    }
+
+    async sendCommandNow(commandBytes) {
+        if (!this.connected || !this.device || !this.outEndpoint) {
+            throw new Error('No Pybricks hub is connected.');
+        }
+        if (this.pendingResponse) {
+            throw new Error('Another Pybricks command is still waiting for a response.');
+        }
+
+        const payload = new Uint8Array(commandBytes.length + 1);
+        payload[0] = USB_OUT_COMMAND;
+        payload.set(commandBytes, 1);
+
+        const responsePromise = new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => {
+                if (this.pendingResponse && this.pendingResponse.timeout === timeout) {
+                    this.pendingResponse = null;
+                    reject(new Error('Timed out waiting for a response from the Hub.'));
+                }
+            }, 2000);
+            this.pendingResponse = {
+                timeout,
+                resolve: statusCode => {
+                    clearTimeout(timeout);
+                    if (statusCode !== 0) reject(new Error('Hub rejected the command (status ' + statusCode + ').'));
+                    else resolve();
+                },
+                reject: error => {
+                    clearTimeout(timeout);
+                    reject(error);
+                }
+            };
+        });
+
+        try {
+            const result = await this.device.transferOut(this.outEndpoint.endpointNumber, payload);
+            if (!result || result.status !== 'ok') {
+                const pending = this.pendingResponse;
+                this.pendingResponse = null;
+                if (pending) pending.reject(new Error('USB command transfer failed.'));
+                throw new Error('USB command transfer failed.');
+            }
+        } catch (error) {
+            const pending = this.pendingResponse;
+            this.pendingResponse = null;
+            if (pending) pending.reject(toError(error));
+            throw error;
+        }
+        return responsePromise;
+    }
+
+    async startRepl() {
+        if (!this.connected) throw new Error('Connect a Hub first.');
+        const info = await this.getInfo();
+        if (!info.capabilities.hasRepl) {
+            throw new Error('This Pybricks firmware does not advertise REPL support.');
+        }
+        await this.sendCommand([COMMAND_START_USER_PROGRAM, BUILTIN_REPL]);
+        this.onEvent({type: 'repl-started'});
+    }
+
+    async writeStdin(text) {
+        if (!this.connected) throw new Error('Connect a Hub first.');
+        const bytes = new TextEncoder().encode(text);
+        const maxPayload = Math.max(1, (this.lastInfo?.capabilities.maxWriteSize || 20) - 1);
+        for (let offset = 0; offset < bytes.length; offset += maxPayload) {
+            await this.sendCommand([
+                COMMAND_WRITE_STDIN,
+                ...bytes.slice(offset, offset + maxPayload)
+            ]);
+        }
+    }
+
+    async stopProgram() {
+        if (!this.connected) throw new Error('Connect a Hub first.');
+        await this.sendCommand([COMMAND_STOP_USER_PROGRAM]);
+    }
+
+    getInfo() {
+        return Promise.resolve(this.lastInfo || null);
+    }
+
+    async disconnect() {
+        if (!this.device) return;
+        const device = this.device;
+        this.stopping = true;
+        this.connected = false;
+        if (this.usb && this.disconnectListener) {
+            this.usb.removeEventListener('disconnect', this.disconnectListener);
+        }
+        if (this.pendingResponse) {
+            this.pendingResponse.reject(new Error('Hub disconnected.'));
+            this.pendingResponse = null;
+        }
+        try {
+            if (device.opened) await device.close();
+        } finally {
+            this.reset();
+            this.onEvent({type: 'disconnected'});
+        }
+    }
+
+    handlePhysicalDisconnect() {
+        this.connected = false;
+        this.stopping = true;
+        if (this.pendingResponse) {
+            this.pendingResponse.reject(new Error('Hub disconnected.'));
+            this.pendingResponse = null;
+        }
+        this.reset();
+        this.onEvent({type: 'disconnected'});
+    }
+
+    reset() {
+        this.device = null;
+        this.interfaceNumber = null;
+        this.inEndpoint = null;
+        this.outEndpoint = null;
+        this.disconnectListener = null;
+        this.lastInfo = null;
+    }
+}
+
+module.exports = {
+    PybricksUsbTransport,
+    parseCapabilities,
+    parseUsbMessage,
+    uuid16: uuid => parseInt(uuid.slice(4, 8), 16)
+};
