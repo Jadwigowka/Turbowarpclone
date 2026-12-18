@@ -46,14 +46,21 @@ assert.ok(driveBase.includes('Motor(Port.F, Direction.COUNTERCLOCKWISE)'));
 const ultrasonic = createTemplate('ultrasonic', {...settings, sensorPort: 'E'});
 assert.ok(ultrasonic.includes('UltrasonicSensor(Port.E)'));
 assert.ok(ultrasonic.includes('distance_sensor.distance()'));
+assert.ok(ultrasonic.includes('print(distance)'));
+assert.ok(!ultrasonic.includes('hub.display'));
 
 const color = createTemplate('color', {...settings, sensorPort: 'F'});
 assert.ok(color.includes('ColorSensor(Port.F)'));
 assert.ok(color.includes('color_sensor.reflection()'));
+assert.ok(color.includes('print(detected_color, reflection)'));
 
 const gyro = createTemplate('gyro', settings);
 assert.ok(gyro.includes('hub.imu.reset_heading(0)'));
 assert.ok(gyro.includes('hub.imu.heading()'));
+assert.throws(
+    () => createTemplate('gyro', {...settings, hubType: 'EssentialHub'}),
+    error => error.message.includes('requires a SPIKE Prime hub')
+);
 
 assert.throws(
     () => createTemplate('motors', {...settings, leftPort: 'Z'}),
