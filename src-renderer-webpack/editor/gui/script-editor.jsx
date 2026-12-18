@@ -1,18 +1,20 @@
-import React, {useMemo, useState} from 'react';
+import React, {useMemo, useRef, useState} from 'react';
 import styles from './script-editor.css';
+
+const STORAGE_KEY = 'turbowarp-studio:script-files';
 
 const initialFiles = [
     {
         id: 1,
         name: 'main.py',
         language: 'python',
-        content: 'def main():\n    print("Hello from TurboWarp Studio")\n\nif __name__ == "__main__":\n    main()\n'
+        content: 'def main():\\n    print("Hello from TurboWarp Studio")\\n\\nif __name__ == "__main__":\\n    main()\\n'
     },
     {
         id: 2,
         name: 'movement.tw',
         language: 'scratchtext',
-        content: 'KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ\nPOWTÓRZ 10 RAZY\n    PRZESUŃ O 10 KROKÓW\n    OBRÓĆ O 15 STOPNI\nKONIEC\n'
+        content: 'KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ\\nPOWTÓRZ 10 RAZY\\n    PRZESUŃ O 10 KROKÓW\\n    OBRÓĆ O 15 STOPNI\\nKONIEC\\n'
     }
 ];
 
@@ -21,37 +23,56 @@ const languageLabels = {
     scratchtext: 'Scratch Text'
 };
 
+const getLanguage = name => name.toLowerCase().endsWith('.tw') ? 'scratchtext' : 'python';
+
 const ScriptEditor = () => {
     const [files, setFiles] = useState(() => {
         try {
-            const stored = localStorage.getItem('turbowarp-studio:script-files');
-            return stored ? JSON.parse(stored) : initialFiles;
+            const stored = localStorage.getItem(STORAGE_KEY);
+            const parsed = stored ? JSON.parse(stored) : null;
+            return Array.isArray(parsed) && parsed.length > 0 ? parsed : initialFiles;
         } catch (error) {
             return initialFiles;
         }
     });
     const [activeId, setActiveId] = useState(1);
+    const [dirtyIds, setDirtyIds] = useState([]);
     const [search, setSearch] = useState('');
-    const [saved, setSaved] = useState(true);
+    const [searchIndex, setSearchIndex] = useState(0);
+    const fileInput = useRef(null);
+    const searchInput = useRef(null);
+    const editorInput = useRef(null);
     const activeFile = files.find(file => file.id === activeId) || files[0];
+
+    const markDirty = id => {
+        setDirtyIds(current => current.includes(id) ? current : [...current, id]);
+    };
 
     const updateContent = value => {
         setFiles(current => current.map(file =>
             file.id === activeId ? {...file, content: value} : file
         ));
-        setSaved(false);
+        markDirty(activeId);
     };
 
     const diagnostics = useMemo(() => {
-        const lines = activeFile.content.split('\n');
+        const lines = activeFile.content.split('\\n');
         const warnings = [];
         lines.forEach((line, index) => {
-            if (/[ \t]+$/.test(line)) {
+            if (/[ \\t]+$/.test(line)) {
                 warnings.push({line: index + 1, message: 'Trailing whitespace'});
             }
         });
         return warnings;
     }, [activeFile.content]);
+
+    const matchingLines = useMemo(() => {
+        if (!search.trim()) return [];
+        const query = search.toLocaleLowerCase();
+        return activeFile.content.split('\\n')
+            .map((line, index) => ({line, number: index + 1}))
+            .filter(item => item.line.toLocaleLowerCase().includes(query));
+    }, [activeFile.content, search]);
 
     const createFile = () => {
         const id = Math.max(0, ...files.map(file => file.id)) + 1;
@@ -59,35 +80,128 @@ const ScriptEditor = () => {
             id,
             name: `script-${id}.py`,
             language: 'python',
-            content: '# New Python script\n'
+            content: '# New Python script\\n'
         };
         setFiles(current => [...current, file]);
         setActiveId(id);
-        setSaved(false);
+        markDirty(id);
     };
 
     const changeLanguage = language => {
         const extension = language === 'python' ? 'py' : 'tw';
         setFiles(current => current.map(file => file.id === activeId
-            ? {...file, language, name: file.name.slice(0, file.name.lastIndexOf('.')) + `.${extension}`}
+            ? {...file, language, name: file.name.replace(/\\.[^.]+$/, '') + `.${extension}`}
             : file
         ));
-        setSaved(false);
+        markDirty(activeId);
     };
 
     const saveDraft = () => {
         try {
-            localStorage.setItem('turbowarp-studio:script-files', JSON.stringify(files));
-            setSaved(true);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+            setDirtyIds([]);
         } catch (error) {
-            setSaved(false);
+            // Keep the dirty indicators visible when browser storage is unavailable.
         }
+    };
+
+    const renameFile = () => {
+        const nextName = window.prompt('New file name:', activeFile.name);
+        if (!nextName || !nextName.trim()) return;
+        const name = nextName.trim();
+        if (/[\\/\\\\]/.test(name)) {
+            window.alert('A file name cannot contain / or \\\\.');
+            return;
+        }
+        if (files.some(file => file.id !== activeId && file.name.toLowerCase() === name.toLowerCase())) {
+            window.alert('A file with this name already exists.');
+            return;
+        }
+        const language = getLanguage(name);
+        setFiles(current => current.map(file => file.id === activeId
+            ? {...file, name, language}
+            : file
+        ));
+        markDirty(activeId);
+    };
+
+    const deleteFile = () => {
+        if (files.length === 1) {
+            window.alert('The project must contain at least one file.');
+            return;
+        }
+        if (!window.confirm(`Delete "${activeFile.name}"?`)) return;
+        const remaining = files.filter(file => file.id !== activeId);
+        setFiles(remaining);
+        setActiveId(remaining[0].id);
+        setDirtyIds(current => current.filter(id => id !== activeId));
+    };
+
+    const importFile = event => {
+        const selected = event.target.files && event.target.files[0];
+        if (!selected) return;
+        if (files.some(file => file.name.toLowerCase() === selected.name.toLowerCase())) {
+            window.alert('A file with this name already exists in the project.');
+            event.target.value = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            const id = Math.max(0, ...files.map(file => file.id)) + 1;
+            const name = selected.name || `import-${id}.txt`;
+            const file = {
+                id,
+                name,
+                language: getLanguage(name),
+                content: String(reader.result || '')
+            };
+            setFiles(current => [...current, file]);
+            setActiveId(id);
+            markDirty(id);
+            event.target.value = '';
+        };
+        reader.onerror = () => {
+            window.alert('The selected file could not be read.');
+            event.target.value = '';
+        };
+        reader.readAsText(selected);
+    };
+
+    const exportFile = () => {
+        const blob = new Blob([activeFile.content], {type: 'text/plain;charset=utf-8'});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = activeFile.name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    };
+
+    const jumpToMatch = direction => {
+        if (matchingLines.length === 0) return;
+        const nextIndex = (searchIndex + direction + matchingLines.length) % matchingLines.length;
+        setSearchIndex(nextIndex);
+        const lineNumber = matchingLines[nextIndex].number;
+        const editor = editorInput.current;
+        if (!editor) return;
+        const lineStart = activeFile.content.split('\\n').slice(0, lineNumber - 1).join('\\n').length +
+            (lineNumber > 1 ? 1 : 0);
+        const lineEnd = activeFile.content.indexOf('\\n', lineStart);
+        editor.focus();
+        editor.setSelectionRange(lineStart, lineEnd === -1 ? activeFile.content.length : lineEnd);
     };
 
     const onEditorKeyDown = event => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
             event.preventDefault();
             saveDraft();
+        }
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+            event.preventDefault();
+            searchInput.current.focus();
+            searchInput.current.select();
         }
         if (event.key === 'Tab') {
             event.preventDefault();
@@ -102,19 +216,27 @@ const ScriptEditor = () => {
         }
     };
 
-    const lineCount = activeFile.content.split('\n').length;
+    const lineCount = activeFile.content.split('\\n').length;
     const visibleLines = Array.from({length: lineCount}, (_, index) => index + 1);
-    const matchingLines = search.trim()
-        ? activeFile.content.split('\n').filter(line => line.toLowerCase().includes(search.toLowerCase())).length
-        : null;
+    const isDirty = dirtyIds.includes(activeId);
 
     return (
         <div className={styles.scriptEditor}>
             <div className={styles.fileSidebar}>
                 <div className={styles.panelHeading}>
                     <span>FILES</span>
-                    <button type="button" onClick={createFile} title="New file">+</button>
+                    <div className={styles.fileActions}>
+                        <button type="button" onClick={() => fileInput.current.click()} title="Import file">↑</button>
+                        <button type="button" onClick={createFile} title="New file">+</button>
+                    </div>
                 </div>
+                <input
+                    ref={fileInput}
+                    className={styles.hiddenInput}
+                    type="file"
+                    accept=".py,.tw,.txt,.md,.json,.js"
+                    onChange={importFile}
+                />
                 <div className={styles.fileList}>
                     {files.map(file => (
                         <button
@@ -124,12 +246,12 @@ const ScriptEditor = () => {
                             onClick={() => setActiveId(file.id)}
                         >
                             <span className={styles.fileType}>{file.language === 'python' ? 'Py' : 'Tw'}</span>
-                            <span>{file.name}</span>
-                            {file.id === activeId && !saved ? <span className={styles.unsavedDot} /> : null}
+                            <span className={styles.fileName}>{file.name}</span>
+                            {dirtyIds.includes(file.id) ? <span className={styles.unsavedDot} /> : null}
                         </button>
                     ))}
                 </div>
-                <div className={styles.fileSidebarFooter}>PROJECT FILES</div>
+                <div className={styles.fileSidebarFooter}>{files.length} PROJECT FILES</div>
             </div>
 
             <div className={styles.editorColumn}>
@@ -143,7 +265,7 @@ const ScriptEditor = () => {
                         >
                             <span className={styles.fileType}>{file.language === 'python' ? 'Py' : 'Tw'}</span>
                             {file.name}
-                            {file.id === activeId && !saved ? <span className={styles.unsavedDot} /> : null}
+                            {dirtyIds.includes(file.id) ? <span className={styles.unsavedDot} /> : null}
                         </button>
                     ))}
                     <button type="button" className={styles.newTab} onClick={createFile}>+</button>
@@ -159,14 +281,26 @@ const ScriptEditor = () => {
                         <option value="python">Python</option>
                         <option value="scratchtext">Scratch Text</option>
                     </select>
+                    <button type="button" className={styles.toolButton} onClick={renameFile}>Rename</button>
+                    <button type="button" className={styles.toolButton} onClick={deleteFile}>Delete</button>
                     <div className={styles.toolbarSpacer} />
                     <input
+                        ref={searchInput}
                         className={styles.search}
                         value={search}
-                        onChange={event => setSearch(event.target.value)}
+                        onChange={event => {
+                            setSearch(event.target.value);
+                            setSearchIndex(0);
+                        }}
                         placeholder="Search in file..."
                         aria-label="Search in file"
                     />
+                    <span className={styles.matchCount}>
+                        {search.trim() ? (matchingLines.length ? `${searchIndex + 1}/${matchingLines.length}` : '0 matches') : ''}
+                    </span>
+                    <button type="button" className={styles.toolButton} disabled={!matchingLines.length} onClick={() => jumpToMatch(-1)}>↑</button>
+                    <button type="button" className={styles.toolButton} disabled={!matchingLines.length} onClick={() => jumpToMatch(1)}>↓</button>
+                    <button type="button" className={styles.toolButton} onClick={exportFile}>Export</button>
                     <button type="button" className={styles.saveButton} onClick={saveDraft}>Save draft</button>
                 </div>
 
@@ -175,6 +309,7 @@ const ScriptEditor = () => {
                         {visibleLines.map(line => <div key={line}>{line}</div>)}
                     </div>
                     <textarea
+                        ref={editorInput}
                         className={styles.codeInput}
                         value={activeFile.content}
                         onChange={event => updateContent(event.target.value)}
@@ -189,9 +324,9 @@ const ScriptEditor = () => {
                 <div className={styles.statusBar}>
                     <span>{languageLabels[activeFile.language]}</span>
                     <span>{lineCount} lines</span>
-                    {matchingLines !== null ? <span>{matchingLines} matching lines</span> : null}
+                    {search.trim() ? <span>{matchingLines.length} matching lines</span> : null}
                     <span className={styles.statusSpacer} />
-                    <span>{saved ? 'Draft saved' : 'Unsaved changes'}</span>
+                    <span>{isDirty ? 'Unsaved changes' : 'Draft saved'}</span>
                     <span>{diagnostics.length} warnings</span>
                 </div>
             </div>
@@ -211,7 +346,7 @@ const ScriptEditor = () => {
                         </div>
                     ))}
                     <div className={styles.diagnosticNote}>
-                        This first editor version checks basic formatting only. Language parsing, autocomplete and debugging will be added separately.
+                        Static checks only. This editor does not yet parse or execute Python or Scratch Text.
                     </div>
                 </div>
             </aside>
