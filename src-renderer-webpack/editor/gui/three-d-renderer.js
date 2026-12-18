@@ -437,6 +437,14 @@ export const createSceneRenderer = canvas => {
 
     const pointerDown = event => {
         canvas.focus();
+        if (event.button === 1 || event.button === 2 || event.shiftKey) {
+            dragging = true;
+            pointerMoved = false;
+            lastPointer = [event.clientX, event.clientY];
+            gizmoDrag = {mode: 'pan'};
+            canvas.setPointerCapture(event.pointerId);
+            return;
+        }
         const axisHit = transformMode === 'move' || transformMode === 'rotate' || transformMode === 'scale'
             ? getAxisAtPointer(event.clientX, event.clientY)
             : null;
@@ -466,6 +474,29 @@ export const createSceneRenderer = canvas => {
     };
     const pointerMove = event => {
         if (!dragging) return;
+        if (gizmoDrag && gizmoDrag.mode === 'pan') {
+            if (!lastPointer) return;
+            const dx = event.clientX - lastPointer[0];
+            const dy = event.clientY - lastPointer[1];
+            const horizontal = Math.cos(pitch) * distance;
+            const eye = [
+                target[0] + Math.cos(yaw) * horizontal,
+                target[1] + Math.sin(pitch) * distance,
+                target[2] + Math.sin(yaw) * horizontal
+            ];
+            const forward = normalize(subtract(target, eye));
+            const right = normalize(cross(forward, [0, 1, 0]));
+            const up = normalize(cross(right, forward));
+            const worldPerPixel = (2 * distance * Math.tan(Math.PI / 8)) / Math.max(1, canvas.clientHeight);
+            target = [
+                target[0] - right[0] * dx * worldPerPixel + up[0] * dy * worldPerPixel,
+                target[1] - right[1] * dx * worldPerPixel + up[1] * dy * worldPerPixel,
+                target[2] - right[2] * dx * worldPerPixel + up[2] * dy * worldPerPixel
+            ];
+            lastPointer = [event.clientX, event.clientY];
+            if (Math.abs(dx) + Math.abs(dy) > 2) pointerMoved = true;
+            return;
+        }
         if (gizmoDrag) {
             const drag = gizmoDrag;
             const deltaX = event.clientX - drag.startX;
@@ -477,10 +508,13 @@ export const createSceneRenderer = canvas => {
                 const projectedPixelsPerUnit = Math.sqrt(drag.screenLengthSquared) /
                     Math.max(.65, Math.min(2.2, drag.distance * .22));
                 next[axisIndex] += pixelDelta / Math.max(.001, projectedPixelsPerUnit);
+                if (event.shiftKey) next[axisIndex] = Math.round(next[axisIndex] / .25) * .25;
             } else if (drag.mode === 'rotate') {
                 next[axisIndex] += (deltaX - deltaY) * .8;
+                if (event.shiftKey) next[axisIndex] = Math.round(next[axisIndex] / 15) * 15;
             } else {
                 next[axisIndex] = Math.max(.01, next[axisIndex] + pixelDelta * .02);
+                if (event.shiftKey) next[axisIndex] = Math.max(.01, Math.round(next[axisIndex] / .1) * .1);
             }
             if (typeof onTransformChange === 'function') {
                 onTransformChange(drag.id, drag.mode === 'move' ? 'position' : drag.mode === 'rotate' ? 'rotation' : 'scale', next);
@@ -510,6 +544,7 @@ export const createSceneRenderer = canvas => {
     canvas.addEventListener('pointerup', pointerUp);
     canvas.addEventListener('pointercancel', pointerUp);
     canvas.addEventListener('wheel', wheel, {passive: false});
+    canvas.addEventListener('contextmenu', event => event.preventDefault());
 
     render();
     return {
