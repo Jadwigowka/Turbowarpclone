@@ -10,6 +10,8 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 - Cube, sphere, and plane primitives.
 - Scene object list with selection, rename, duplicate, and delete.
 - Position, rotation (degrees), scale, and base-color properties.
+- Colored X/Y/Z axis gizmos for moving, rotating, and scaling the selected object.
+- Move / Rotate / Scale modes, with G / R / S keyboard shortcuts while the viewport is focused.
 - Scene state saved to the active local project through IndexedDB.
 - Scene JSON import/export using the `.tw3d.json` extension.
 
@@ -47,4 +49,4 @@ The workspace validates imported object types and transform vectors. Scene files
 
 ## Current limitations
 
-This is an early editor foundation. It has no mesh editing, external model import, textures, shadows, animation, physics, or transform gizmos yet. WebGL 2 support is required. Browser and GPU validation are still pending.
+This is an early editor foundation. Gizmos currently use basic axis lines; rotation rings, arrowheads, snapping, local-axis orientation, and precision handles are not implemented. There is no mesh editing, external model import, textures, shadows, animation, or physics yet. WebGL 2 support is required. Browser and GPU validation are still pending.
