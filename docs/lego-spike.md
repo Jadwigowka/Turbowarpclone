@@ -11,45 +11,46 @@ The LEGO SPIKE workspace is a Pybricks MicroPython programming environment inspi
 - Starter templates for motors, DriveBase, ultrasonic sensor, color sensor, and the PrimeHub IMU.
 - Hub selection, motor port mapping, and independent left/right motor mounting directions.
 
-## Hub connections
+## Hub connections and Plug & Play
 
-The workspace implements the Pybricks USB and Bluetooth Low Energy protocols.
+The workspace implements Pybricks USB and Bluetooth Low Energy connections.
 
-- USB discovery for LEGO SPIKE Prime and SPIKE Essential Pybricks hubs.
-- Bluetooth discovery using the Pybricks GATT service.
-- Firmware and Pybricks profile version detection.
-- Hub capability detection, including REPL support and program memory limits.
-- Status notifications and REPL stdout output.
-- Start the built-in REPL, send MicroPython input, and stop the running program.
-- Launch the Hub's built-in Port View and IMU calibration tools when the firmware advertises support.
-- USB device selection and Bluetooth selection use native Electron dialogs.
+- USB device selection through the system device picker.
+- Bluetooth device selection through the system Bluetooth picker.
+- Reconnect to previously authorized USB devices and previously paired Bluetooth devices without opening a picker when the platform exposes the relevant device APIs.
+- Detect firmware, Pybricks version, Hub model where available, REPL support, Multi-MPY6 support, program memory limits, write limits, and available program slots.
+- Receive Hub status events and REPL output.
+- Disconnect handling resets the workspace connection state.
 
-The hub must already have compatible Pybricks firmware installed. The workspace does not install or flash firmware.
+### One-click workflow
 
-## Uploading a compiled program
+Use **Plug & Play** to let the workspace:
+1. Search for a previously authorized USB Hub.
+2. If none is available, search previously paired Bluetooth devices.
+3. If neither can be reconnected automatically, open the USB device picker.
+4. Read Hub capabilities and verify that standalone Multi-MPY6 upload is supported.
+5. Compile the current Python project to MPY ABI 6.
+6. Package all top-level project modules as Multi-MPY6.
+7. Upload the package to the selected program slot and start it.
 
-- Use **Wczytaj MPY** to select one or more `.mpy` files compiled for MPY ABI 6.
-- Include `main.mpy` as the entry point. Additional files are packaged as importable modules using their filename without the `.mpy` extension.
-- Choose a Hub program slot and select **Wyślij MPY i uruchom**.
-- The workspace creates the Pybricks Multi-MPY6 container, checks the Hub's advertised capabilities and memory limit, invalidates the previous program metadata, transfers the payload in acknowledged chunks, finalizes the new program metadata, and starts the selected slot.
-- Upload progress is shown in the workspace. A failed transfer leaves the program metadata invalidated rather than marking a partial upload as a complete program.
+The first connection still requires user authorization through the operating system/browser picker. A Hub must already have compatible Pybricks firmware installed. The workspace does not install or flash firmware. Automatic reconnection depends on WebUSB/Web Bluetooth permissions previously granted by the user and API support in the runtime.
 
-The workspace includes the official `@pybricks/mpy-cross-v6` WebAssembly compiler. Use **Kompiluj .py i wyślij** to compile the project files, package them as Multi-MPY6, and upload the program to the selected Hub slot. If the project has no `main.py`, the active file becomes `main.mpy`. Precompiled MPY ABI 6 import remains available.
+## Uploading and running programs
 
-## Running code
-
-Connect over USB or Bluetooth, start the REPL, and use **Uruchom program** to send the active file as a Python \`exec(...)\` command. The terminal can also send individual MicroPython commands and displays output received from the Hub.
-
-This runs source through the interactive REPL. It is not the same as compiling and installing a standalone \`.mpy\` user program.
+- **Kompiluj .py i wyślij** compiles the source project, packages it as Multi-MPY6, uploads it, and starts the selected slot.
+- **Wczytaj MPY** remains available for importing precompiled MPY ABI 6 modules.
+- `main.py` is the entry module. If it is absent, the active editor file becomes `main.mpy`.
+- Upload checks Hub support, selected slot, maximum package size, and maximum write size.
+- The previous program metadata is invalidated before transfer. The new program is marked complete only after all acknowledged chunks are written.
+- The REPL workflow (**Uruchom przez REPL**) is separate from standalone compiled-program upload.
 
 ## Current limitations
 
-- No MPY cross-compiler is bundled, so standalone \`.mpy\` compilation and program-slot upload are not implemented.
-- Multi-file imports are stored in the local project but are not yet transferred to the Hub as a complete package.
-- There is no live sensor dashboard, motor control panel, or port monitor yet.
-- Firmware installation, recovery mode, and firmware updates are not implemented.
-- The official LEGO SPIKE Python runtime is separate from Pybricks and is not supported by this workspace.
-- Hardware connection and execution have not yet been verified against a physical Hub in this development environment.
+- The compiler currently handles flat, top-level `.py` modules. Nested Python packages and dependency discovery are not implemented.
+- The workspace generates Pybricks MicroPython, not the official LEGO SPIKE Python API.
+- Firmware installation, firmware recovery, and firmware updates are not implemented.
+- The Hub must support the Multi-MPY6 user-program protocol for one-click compiled upload.
+- Hardware connection and program execution still require validation on physical SPIKE Prime and SPIKE Essential Hubs. A successful CI/unit test does not prove hardware compatibility.
 
 ## Upstream attribution
 
