@@ -122,7 +122,7 @@ const ScriptEditor = () => {
     };
 
     const changeLanguage = language => {
-        const extension = language === 'python' ? 'py' : 'tw';
+        const extension = language === 'python' ? 'py' : language === 'scratchtext' ? 'tw' : 'txt';
         setFiles(current => current.map(file => file.id === activeId
             ? {...file, language, name: file.name.replace(/\.[^.]+$/, '') + `.${extension}`}
             : file
@@ -485,6 +485,7 @@ const ScriptEditor = () => {
                     >
                         <option value="python">Python</option>
                         <option value="scratchtext">Scratch Text</option>
+                        <option value="plaintext">Plain Text</option>
                     </select>
                     <button type="button" className={styles.toolButton} onClick={renameFile}>Rename</button>
                     <button type="button" className={styles.toolButton} onClick={deleteFile}>Delete</button>
