@@ -544,7 +544,7 @@ export const createSceneRenderer = canvas => {
                                 clientY - previous[1] - t * dy
                             );
                             if (distanceToRing < 10 && (!best || distanceToRing < best.distance)) {
-                                best = {axis, distance: distanceToRing, dx, dy, lengthSquared};
+                                best = {axis, center: origin, distance: distanceToRing, dx, dy, lengthSquared};
                             }
                         }
                     }
@@ -644,7 +644,11 @@ export const createSceneRenderer = canvas => {
                 screenY: axisHit.dy,
                 screenLengthSquared: axisHit.lengthSquared,
                 mode: transformMode,
-                distance
+                distance,
+                previousAngle: transformMode === 'rotate'
+                    ? Math.atan2(event.clientY - axisHit.center[1], event.clientX - axisHit.center[0])
+                    : 0,
+                accumulatedAngle: 0
             };
             dragging = true;
             pointerMoved = true;
@@ -694,7 +698,16 @@ export const createSceneRenderer = canvas => {
                 next[axisIndex] += pixelDelta / Math.max(.001, projectedPixelsPerUnit);
                 if (event.shiftKey) next[axisIndex] = Math.round(next[axisIndex] / .25) * .25;
             } else if (drag.mode === 'rotate') {
-                next[axisIndex] += (deltaX - deltaY) * .8;
+                const currentAngle = Math.atan2(
+                    event.clientY - drag.center[1],
+                    event.clientX - drag.center[0]
+                );
+                let angleDelta = currentAngle - drag.previousAngle;
+                if (angleDelta > Math.PI) angleDelta -= Math.PI * 2;
+                if (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
+                drag.accumulatedAngle += angleDelta;
+                drag.previousAngle = currentAngle;
+                next[axisIndex] = drag.startValue[axisIndex] + drag.accumulatedAngle * 180 / Math.PI;
                 if (event.shiftKey) next[axisIndex] = Math.round(next[axisIndex] / 15) * 15;
             } else {
                 next[axisIndex] = Math.max(.01, next[axisIndex] + pixelDelta * .02);
