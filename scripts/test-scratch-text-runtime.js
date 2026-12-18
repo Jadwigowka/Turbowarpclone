@@ -185,7 +185,7 @@ for (const [source, line] of invalidPrograms) {
         lookupOrCreateVariable(id, name) {
             const existing = Object.values(projectVariables).find(variable => variable.name === name);
             if (existing) return existing;
-            projectVariables[id] = {id, name, value: 0, isCloud: false};
+            projectVariables[id] = {id, name, type: '', value: 0, isCloud: false};
             return projectVariables[id];
         },
         lookupVariableByNameAndType(name, type) {
