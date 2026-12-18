@@ -265,7 +265,7 @@ for (const [source, line] of invalidPrograms) {
     const escapedBackslash = await runScratchText(parseScratchText('POWIEDZ "C:\\\\folder"'));
     assert.strictEqual(escapedBackslash.state.speech, 'C:\\folder');
 
-    const escapedNewline = await runScratchText(parseScratchText('POWIEDZ "linia 1\nlinia 2"'));
+    const escapedNewline = await runScratchText(parseScratchText('POWIEDZ "linia 1\\nlinia 2"'));
     assert.strictEqual(escapedNewline.state.speech, 'linia 1\nlinia 2');
 
     const hashInText = parseScratchText('POWIEDZ "tekst # nie jest komentarzem" # komentarz');
