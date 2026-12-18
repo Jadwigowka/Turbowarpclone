@@ -30,6 +30,9 @@ Direction follows Scratch conventions: 0° points up, 90° right, 180° down, an
 | `USTAW ROZMIAR NA 120` | Set size in percent |
 | `ZMIENIAJ ROZMIAR O 10` | Change size |
 | `ZMIENIAJ KIERUNEK O 15` | Change direction |
+| `USTAW ZMIENNĄ punkty NA 0` | Create or set a local numeric variable |
+| `ZMIENIAJ ZMIENNĄ punkty O 1` | Change a local variable |
+| `POWIEDZ \"Wynik: {punkty}\"` | Insert a variable value into speech text |
 | `POKAŻ` / `UKRYJ` | Show or hide the sprite |
 | `POWIEDZ "Cześć"` | Display a speech bubble and log the text |
 | `POWIEDZ "Cześć" PRZEZ 2 SEKUNDY` | Display speech for two seconds |
@@ -51,7 +54,7 @@ W PRZECIWNYM RAZIE
 KONIEC
 ```
 
-Conditions support `X`, `Y`, `ROZMIAR`, and `KIERUNEK`, with `>`, `<`, `>=`, `<=`, `==`, and `!=`.
+Conditions support `X`, `Y`, `ROZMIAR`, `KIERUNEK`, and local variables, with `>`, `<`, `>=`, `<=`, `==`, and `!=`. Local variables start at `0` when first read and are reset each time the script runs. They are interpreter variables, not Scratch project variables.
 
 Lines starting with `#` are comments. A hash inside a quoted speech string is treated as text.
 
