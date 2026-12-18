@@ -38,8 +38,17 @@ const parseCommand = (source, line) => {
     match = source.match(/^USTAW\s+ROZMIAR\s+NA\s+(\d+(?:\.\d+)?)\s*%?$/i);
     if (match) return {type: 'set', property: 'size', value: Number(match[1]), line};
 
-    match = source.match(/^ZMIENIAJ\s+ROZMIAR\s+O\s+(-?\d+(?:\.\d+)?)\s*%?$/i);
-    if (match) return {type: 'change', property: 'size', value: Number(match[1]), line};
+    match = source.match(/^USTAW\s+KIERUNEK\s+NA\s+(-?\d+(?:\.\d+)?)$/i);
+    if (match) return {type: 'set', property: 'direction', value: Number(match[1]), line};
+
+    match = source.match(/^ZMIENIAJ\s+(X|Y|KIERUNEK|ROZMIAR)\s+O\s+(-?\d+(?:\.\d+)?)\s*%?$/i);
+    if (match) {
+        const property = match[1].toLowerCase() === 'kierunek' ? 'direction' : match[1].toLowerCase() === 'rozmiar' ? 'size' : match[1].toLowerCase();
+        return {type: 'change', property, value: Number(match[2]), line};
+    }
+
+    match = source.match(/^IDŹ\s+DO\s+X\s+(-?\d+(?:\.\d+)?)\s+Y\s+(-?\d+(?:\.\d+)?)$/i);
+    if (match) return {type: 'goTo', x: Number(match[1]), y: Number(match[2]), line};
 
     match = source.match(/^POWIEDZ\s+"([^"]*)"(?:\s+PRZEZ\s+(\d+(?:\.\d+)?)\s+SEKUND(?:Ę|Y)?)?$/i);
     if (match) {
