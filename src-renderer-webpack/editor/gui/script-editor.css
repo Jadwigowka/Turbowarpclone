@@ -33,13 +33,32 @@
     letter-spacing: .12em;
 }
 
-.panelHeading button,
+.fileActions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.fileActions button,
 .newTab {
+    width: 25px;
+    height: 25px;
     border: 0;
+    border-radius: 4px;
     background: transparent;
     color: #aeb6c5;
-    font-size: 18px;
+    font-size: 17px;
     cursor: pointer;
+}
+
+.fileActions button:hover,
+.newTab:hover {
+    background: #343947;
+    color: #fff;
+}
+
+.hiddenInput {
+    display: none;
 }
 
 .fileList {
@@ -69,9 +88,16 @@
 }
 
 .fileType {
+    flex: 0 0 auto;
     color: #aaa4ff;
     font-size: 10px;
     font-weight: 800;
+}
+
+.fileName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .unsavedDot {
@@ -173,6 +199,35 @@
 .search {
     width: min(190px, 30%);
     padding: 0 8px;
+}
+
+.toolButton {
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid #3b424f;
+    border-radius: 4px;
+    background: #252a33;
+    color: #c4cad5;
+    font: inherit;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.toolButton:hover:not(:disabled) {
+    border-color: #65618f;
+    color: #fff;
+}
+
+.toolButton:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.matchCount {
+    min-width: 42px;
+    color: #8e98a8;
+    font-size: 9px;
+    text-align: center;
 }
 
 .saveButton {
@@ -311,5 +366,9 @@
 
     .search {
         width: 100px;
+    }
+
+    .matchCount {
+        display: none;
     }
 }
