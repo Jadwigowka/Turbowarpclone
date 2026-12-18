@@ -1,44 +1,47 @@
 # LEGO SPIKE workspace
 
-The LEGO SPIKE workspace currently provides an offline Pybricks MicroPython editor. It is separate from the Scratch Text interpreter and does not execute Python code inside TurboWarp.
+The LEGO SPIKE workspace is a Pybricks MicroPython programming environment inspired by the open-source Pybricks Code project.
 
-## Supported setup
+## Editor and project files
 
-- Hub selection: SPIKE Prime (`PrimeHub`) or SPIKE Essential (`EssentialHub`).
-- Motor ports: A–F.
-- Separate mounting direction for the left and right motors.
-- Sensor port selection.
-- Starter templates for motors, DriveBase, ultrasonic sensor, color sensor, and hub IMU (PrimeHub only).
-- Local draft persistence in browser storage.
-- Copy to clipboard and export to a `.py` file.
+- Multi-file project explorer with create, rename, delete, and switch-file actions.
+- Python source editor with Tab indentation.
+- Local project persistence in browser storage.
+- Import and export individual \`.py\` files.
+- Starter templates for motors, DriveBase, ultrasonic sensor, color sensor, and the PrimeHub IMU.
+- Hub selection, motor port mapping, and independent left/right motor mounting directions.
 
-Choose the hub and port configuration, select a template, and press **Generuj kod**. The generated source can be edited directly. Export the program and transfer it to the Hub using the Pybricks tools.
+## Hub connections
 
-## Example
+The workspace implements the Pybricks USB and Bluetooth Low Energy protocols.
 
-```python
-from pybricks.hubs import PrimeHub
-from pybricks.pupdevices import Motor
-from pybricks.parameters import Port, Direction
-from pybricks.tools import wait
+- USB discovery for LEGO SPIKE Prime and SPIKE Essential Pybricks hubs.
+- Bluetooth discovery using the Pybricks GATT service.
+- Firmware and Pybricks profile version detection.
+- Hub capability detection, including REPL support and program memory limits.
+- Status notifications and REPL stdout output.
+- Start the built-in REPL, send MicroPython input, and stop the running program.
+- USB device selection and Bluetooth selection use native Electron dialogs.
 
-hub = PrimeHub()
-left_motor = Motor(Port.A, Direction.COUNTERCLOCKWISE)
-right_motor = Motor(Port.B, Direction.CLOCKWISE)
+The hub must already have compatible Pybricks firmware installed. The workspace does not install or flash firmware.
 
-left_motor.run(500)
-right_motor.run(500)
-wait(1000)
-left_motor.stop()
-right_motor.stop()
-```
+## Running code
+
+Connect over USB or Bluetooth, start the REPL, and use **Uruchom program** to send the active file as a Python \`exec(...)\` command. The terminal can also send individual MicroPython commands and displays output received from the Hub.
+
+This runs source through the interactive REPL. It is not the same as compiling and installing a standalone \`.mpy\` user program.
 
 ## Current limitations
 
-- The workspace does not connect to a Hub.
-- USB/Bluetooth discovery, program transfer, execution, and live sensor telemetry are not implemented.
-- There is no Pybricks runtime embedded in the desktop app.
-- The current workspace generates Pybricks code only. The official LEGO SPIKE Python API is a separate runtime and is not interchangeable with Pybricks.
-- Generated examples are starting points; wheel diameter, axle track, motor direction, and sensor configuration must match the physical robot.
+- No MPY cross-compiler is bundled, so standalone \`.mpy\` compilation and program-slot upload are not implemented.
+- Multi-file imports are stored in the local project but are not yet transferred to the Hub as a complete package.
+- There is no live sensor dashboard, motor control panel, or port monitor yet.
+- Firmware installation, recovery mode, and firmware updates are not implemented.
+- The official LEGO SPIKE Python runtime is separate from Pybricks and is not supported by this workspace.
+- Hardware connection and execution have not yet been verified against a physical Hub in this development environment.
 
-For API details, use the [Pybricks documentation](https://docs.pybricks.com/en/stable/).
+## Upstream attribution
+
+The USB and Bluetooth transport implementation adapts protocol concepts and code from [Pybricks Code](https://github.com/pybricks/pybricks-code), Copyright (c) 2020–2026 The Pybricks Authors, under the MIT License. See \`licenses/PYBRICKS-CODE-MIT.txt\`.
+
+For API details, see the [Pybricks documentation](https://docs.pybricks.com/en/stable/).
