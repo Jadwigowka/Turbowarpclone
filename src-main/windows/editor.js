@@ -462,6 +462,35 @@ class EditorWindow extends ProjectRunningWindow {
       if (Buffer.byteLength(data, 'utf-8') > 5 * 1024 * 1024) {
         throw new Error('Project file exceeds the 5 MB limit.');
       }
+      const project = JSON.parse(data);
+      if (
+        !project ||
+        project.format !== 'turbowarp-studio-project' ||
+        project.version !== 1 ||
+        !Array.isArray(project.files) ||
+        project.files.length === 0 ||
+        project.files.length > 200
+      ) {
+        throw new Error('Unsupported or invalid TurboWarp Studio project.');
+      }
+      const projectFileNames = new Set();
+      for (const file of project.files) {
+        if (
+          !file ||
+          typeof file.name !== 'string' ||
+          typeof file.content !== 'string' ||
+          !file.name.trim() ||
+          file.name.includes('/') ||
+          file.name.includes(String.fromCharCode(92))
+        ) {
+          throw new Error('The project contains an invalid file.');
+        }
+        const normalizedName = file.name.trim().toLowerCase();
+        if (projectFileNames.has(normalizedName)) {
+          throw new Error('The project contains duplicate file names.');
+        }
+        projectFileNames.add(normalizedName);
+      }
 
       settings.lastDirectory = path.dirname(filePath);
       this.scriptProjectPath = filePath;
