@@ -54,6 +54,33 @@ for (const [source, line] of invalidPrograms) {
     assert.strictEqual(positionResult.state.y, -25);
     assert.strictEqual(positionResult.state.direction, 90);
 
+    const nested = parseScratchText([
+        'USTAW X NA 0',
+        'POWTÓRZ 2 RAZY',
+        '    ZMIENIAJ X O 1',
+        '    JEŻELI X >= 1',
+        '        POWIEDZ "nested"',
+        '    KONIEC',
+        'KONIEC'
+    ].join('\\n'));
+    const nestedResult = await runScratchText(nested);
+    assert.strictEqual(nestedResult.state.x, 2);
+    assert.strictEqual(nestedResult.state.speech, 'nested');
+
+    const cardinalDirections = [
+        [0, 0, 10],
+        [90, 10, 0],
+        [180, 0, -10],
+        [270, -10, 0]
+    ];
+    for (const [direction, expectedX, expectedY] of cardinalDirections) {
+        const directional = await runScratchText(parseScratchText(
+            'USTAW KIERUNEK NA ' + direction + '\\nPRZESUŃ O 10 KROKÓW'
+        ));
+        assert.ok(Math.abs(directional.state.x - expectedX) < 0.000001);
+        assert.ok(Math.abs(directional.state.y - expectedY) < 0.000001);
+    }
+
     const conditional = parseScratchText([
         'USTAW X NA 12',
         'JEŻELI X > 10',
