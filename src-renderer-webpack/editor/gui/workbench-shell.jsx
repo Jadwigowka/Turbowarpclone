@@ -53,7 +53,7 @@ const WorkbenchShell = ({children}) => {
                 </div>
                 <div className={styles.topbarActions}>
                     <span className={styles.status}>LOCAL PROJECT</span>
-                    <button className={styles.topButton} type="button">Project</button>
+                    <button className={styles.topButton} type="button" onClick={() => setActiveWorkspace("script")}>Project</button>
                 </div>
             </header>
 
