@@ -9,7 +9,7 @@ const templates = [
 ];
 
 const createTemplate = (id, settings) => {
-    const {hubType, leftPort, rightPort, sensorPort} = settings;
+    const {hubType, leftPort, rightPort, sensorPort, leftDirection, rightDirection} = settings;
     const hubImport = 'from pybricks.hubs import ' + hubType;
     const hubInit = 'hub = ' + hubType + '()';
 
@@ -21,8 +21,8 @@ const createTemplate = (id, settings) => {
             'from pybricks.tools import wait',
             '',
             hubInit,
-            'left_motor = Motor(Port.' + leftPort + ', Direction.COUNTERCLOCKWISE)',
-            'right_motor = Motor(Port.' + rightPort + ', Direction.CLOCKWISE)',
+            'left_motor = Motor(Port.' + leftPort + ', Direction.' + leftDirection + ')',
+            'right_motor = Motor(Port.' + rightPort + ', Direction.' + rightDirection + ')',
             '',
             'left_motor.run(500)',
             'right_motor.run(500)',
@@ -40,8 +40,8 @@ const createTemplate = (id, settings) => {
             'from pybricks.parameters import Port, Direction',
             '',
             hubInit,
-            'left_motor = Motor(Port.' + leftPort + ', Direction.COUNTERCLOCKWISE)',
-            'right_motor = Motor(Port.' + rightPort + ', Direction.CLOCKWISE)',
+            'left_motor = Motor(Port.' + leftPort + ', Direction.' + leftDirection + ')',
+            'right_motor = Motor(Port.' + rightPort + ', Direction.' + rightDirection + ')',
             'robot = DriveBase(left_motor, right_motor, wheel_diameter=56, axle_track=112)',
             '',
             'robot.straight(300)',
