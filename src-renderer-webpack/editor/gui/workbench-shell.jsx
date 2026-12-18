@@ -226,6 +226,12 @@ const WorkbenchShell = ({children}) => {
                                         <span>Pybricks, połączenie z Hubem, kompilacja i wysyłanie programu.</span>
                                         <em>Podłącz Huba →</em>
                                     </button>
+                                    <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('3d')}>
+                                        <span className={styles.homeCardIcon}>◇</span>
+                                        <strong>Edytor 3D</strong>
+                                        <span>Twórz sceny, dodawaj bryły i edytuj ich pozycję, obrót oraz skalę.</span>
+                                        <em>Otwórz scenę →</em>
+                                    </button>
                                 </div>
                                 <div className={styles.homeFooter}>
                                     <strong>Gotowe do pracy</strong>
