@@ -453,6 +453,10 @@ class EditorWindow extends ProjectRunningWindow {
       }
 
       const filePath = result.filePaths[0];
+      const fileStats = await fsPromises.stat(filePath);
+      if (fileStats.size > 5 * 1024 * 1024) {
+        throw new Error('Project file exceeds the 5 MB limit.');
+      }
       const data = await fsPromises.readFile(filePath, 'utf-8');
       if (Buffer.byteLength(data, 'utf-8') > 5 * 1024 * 1024) {
         throw new Error('Project file exceeds the 5 MB limit.');
@@ -482,6 +486,24 @@ class EditorWindow extends ProjectRunningWindow {
         project.files.length > 200
       ) {
         throw new Error('Unsupported or invalid TurboWarp Studio project.');
+      }
+      const projectFileNames = new Set();
+      for (const file of project.files) {
+        if (
+          !file ||
+          typeof file.name !== 'string' ||
+          typeof file.content !== 'string' ||
+          !file.name.trim() ||
+          file.name.includes('/') ||
+          file.name.includes(String.fromCharCode(92))
+        ) {
+          throw new Error('The project contains an invalid file.');
+        }
+        const normalizedName = file.name.trim().toLowerCase();
+        if (projectFileNames.has(normalizedName)) {
+          throw new Error('The project contains duplicate file names.');
+        }
+        projectFileNames.add(normalizedName);
       }
 
       const requestedName = typeof suggestedName === 'string' ? path.basename(suggestedName) : 'project.twproj';
