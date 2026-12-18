@@ -37,3 +37,6 @@ jobs:
       run: npm run webpack:compile
     - name: Package
       run: npm run electron:package:dir
+
+      - name: Test Pybricks source compiler
+        run: npm run test:pybricks-compiler
