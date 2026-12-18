@@ -26,9 +26,16 @@ const readVector = (value, fallback, minimum = -Infinity) => Array.isArray(value
 
 const normalizeScene = objects => {
     const usedIds = new Set();
-    return objects.filter(object =>
-        object && ['cube', 'sphere', 'plane'].includes(object.type)
-    ).slice(0, 500).map(object => {
+    return objects.filter(object => {
+        if (!object) return false;
+        if (['cube', 'sphere', 'plane'].includes(object.type)) return true;
+        if (object.type !== 'mesh' || !object.meshData) return false;
+        const {positions, normals} = object.meshData;
+        return Array.isArray(positions) && Array.isArray(normals) &&
+            positions.length >= 9 && positions.length <= 180000 &&
+            positions.length % 9 === 0 && normals.length === positions.length &&
+            positions.every(Number.isFinite) && normals.every(Number.isFinite);
+    }).slice(0, 500).map(object => {
         let id = typeof object.id === 'string' && object.id ? object.id : createId();
         if (usedIds.has(id)) id = createId();
         usedIds.add(id);
@@ -39,9 +46,69 @@ const normalizeScene = objects => {
             position: readVector(object.position, [0, .5, 0]),
             rotation: readVector(object.rotation, [0, 0, 0]),
             scale: readVector(object.scale, [1, 1, 1], .01),
-            color: /^#[0-9a-f]{6}$/i.test(object.color || '') ? object.color : '#7777dd'
+            color: /^#[0-9a-f]{6}$/i.test(object.color || '') ? object.color : '#7777dd',
+            ...(object.type === 'mesh' ? {
+                meshData: {
+                    positions: object.meshData.positions.map(Number),
+                    normals: object.meshData.normals.map(Number)
+                }
+            } : {})
         };
     });
+};
+
+const parseOBJ = source => {
+    const vertices = [];
+    const positions = [];
+    const normals = [];
+    const lines = source.split(/\\r?\\n/);
+    const resolveIndex = (index, length) => {
+        const value = Number(index);
+        if (!Number.isInteger(value) || value === 0) return -1;
+        return value > 0 ? value - 1 : length + value;
+    };
+    const addTriangle = (a, b, c) => {
+        const edgeA = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const edgeB = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        const normal = [
+            edgeA[1] * edgeB[2] - edgeA[2] * edgeB[1],
+            edgeA[2] * edgeB[0] - edgeA[0] * edgeB[2],
+            edgeA[0] * edgeB[1] - edgeA[1] * edgeB[0]
+        ];
+        const length = Math.hypot(...normal) || 1;
+        const unitNormal = normal.map(value => value / length);
+        [a, b, c].forEach(vertex => {
+            positions.push(...vertex);
+            normals.push(...unitNormal);
+        });
+        if (positions.length > 180000) throw new Error('Model OBJ przekracza limit 20 000 trójkątów.');
+    };
+    lines.forEach(line => {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) return;
+        const parts = trimmed.split(/\\s+/);
+        if (parts[0] === 'v') {
+            const vertex = parts.slice(1, 4).map(Number);
+            if (vertex.length !== 3 || !vertex.every(Number.isFinite)) {
+                throw new Error('Plik OBJ zawiera nieprawidłowy wierzchołek.');
+            }
+            vertices.push(vertex);
+        } else if (parts[0] === 'f') {
+            if (parts.length < 4) return;
+            const face = parts.slice(1).map(token => {
+                const index = resolveIndex(token.split('/')[0], vertices.length);
+                if (index < 0 || index >= vertices.length) {
+                    throw new Error('Plik OBJ zawiera nieprawidłowy indeks ściany.');
+                }
+                return vertices[index];
+            });
+            for (let index = 1; index < face.length - 1; index++) {
+                addTriangle(face[0], face[index], face[index + 1]);
+            }
+        }
+    });
+    if (!positions.length) throw new Error('Plik OBJ nie zawiera obsługiwanej geometrii.');
+    return {positions, normals};
 };
 
 const ThreeDWorkspace = () => {
@@ -195,7 +262,24 @@ const ThreeDWorkspace = () => {
         event.target.value = '';
         if (!file) return;
         try {
-            if (file.size > 10 * 1024 * 1024) throw new Error('Plik sceny przekracza limit 10 MB.');
+            if (file.size > 10 * 1024 * 1024) throw new Error('Plik przekracza limit 10 MB.');
+            if (file.name.toLowerCase().endsWith('.obj')) {
+                const meshData = parseOBJ(await file.text());
+                const importedObject = {
+                    id: createId(),
+                    name: file.name.replace(/\\.obj$/i, '').slice(0, 60) || 'OBJ Model',
+                    type: 'mesh',
+                    position: [0, .5, 0],
+                    rotation: [0, 0, 0],
+                    scale: [1, 1, 1],
+                    color: '#a8a8b8',
+                    meshData
+                };
+                setObjects(current => [...current, importedObject]);
+                setSelectedId(importedObject.id);
+                setError('');
+                return;
+            }
             const parsed = JSON.parse(await file.text());
             if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.objects)) {
                 throw new Error('Nieobsługiwany format sceny 3D.');
@@ -233,7 +317,7 @@ const ThreeDWorkspace = () => {
                             className={object.id === selectedId ? styles.objectSelected : styles.objectItem}
                             onClick={() => setSelectedId(object.id)}
                         >
-                            <span className={styles.objectGlyph}>{object.type === 'sphere' ? '●' : object.type === 'plane' ? '▱' : '■'}</span>
+                            <span className={styles.objectGlyph}>{object.type === 'sphere' ? '●' : object.type === 'plane' ? '▱' : object.type === 'mesh' ? '△' : '■'}</span>
                             <span>{object.name}</span>
                         </button>
                     ))}
@@ -267,7 +351,7 @@ const ThreeDWorkspace = () => {
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
                         <button type="button" onClick={exportScene}>Export scene</button>
                         <button type="button" onClick={() => importRef.current && importRef.current.click()}>Import scene</button>
-                        <input ref={importRef} type="file" accept=".json,.tw3d.json,application/json" onChange={importScene} />
+                        <input ref={importRef} type="file" accept=".obj,.json,.tw3d.json,model/obj,application/json" onChange={importScene} />
                     </div>
                 </div>
                 <div className={styles.viewport}>
