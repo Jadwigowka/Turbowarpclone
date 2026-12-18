@@ -14,6 +14,19 @@ const initialSettings = {
     rightDirection: 'CLOCKWISE'
 };
 
+const normalizeSettings = candidate => ({
+    hubType: ['PrimeHub', 'EssentialHub'].includes(candidate.hubType) ? candidate.hubType : initialSettings.hubType,
+    leftPort: ports.includes(candidate.leftPort) ? candidate.leftPort : initialSettings.leftPort,
+    rightPort: ports.includes(candidate.rightPort) ? candidate.rightPort : initialSettings.rightPort,
+    sensorPort: ports.includes(candidate.sensorPort) ? candidate.sensorPort : initialSettings.sensorPort,
+    leftDirection: ['CLOCKWISE', 'COUNTERCLOCKWISE'].includes(candidate.leftDirection)
+        ? candidate.leftDirection
+        : initialSettings.leftDirection,
+    rightDirection: ['CLOCKWISE', 'COUNTERCLOCKWISE'].includes(candidate.rightDirection)
+        ? candidate.rightDirection
+        : initialSettings.rightDirection
+});
+
 const readSavedWorkspace = () => {
     try {
         const saved = window.localStorage.getItem(STORAGE_KEY);
@@ -28,10 +41,9 @@ const readSavedWorkspace = () => {
 
 const SpikeWorkspace = () => {
     const saved = useMemo(readSavedWorkspace, []);
-    const [settings, setSettings] = useState({
-        ...initialSettings,
-        ...(saved && saved.settings ? saved.settings : {})
-    });
+    const [settings, setSettings] = useState(
+        normalizeSettings(saved && saved.settings ? saved.settings : initialSettings)
+    );
     const [selectedTemplate, setSelectedTemplate] = useState(
         saved && templates.some(template => template.id === saved.selectedTemplate)
             ? saved.selectedTemplate
