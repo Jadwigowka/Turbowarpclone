@@ -675,7 +675,7 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                                         opacity: runtimeState.visible ? 1 : 0
                                     }}
                                 >
-                                    🐱
+                                    ▲
                                 </div>
                             </div>
                             <div className={styles.stageCoordinates}>
