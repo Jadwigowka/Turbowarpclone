@@ -20,20 +20,20 @@ const WrappedGUI = compose(
 const GUIWithProps = () => (
   <WorkspaceShell>
     <WrappedGUI
-    isScratchDesktop
-    isFullScreen={EditorPreload.isInitiallyFullscreen()}
-    canEditTitle
+      isScratchDesktop
+      isFullScreen={EditorPreload.isInitiallyFullscreen()}
+      canEditTitle
 
-    // Cloud variables can be created, but not used.
-    canModifyCloudData
-    canUseCloud
-    cloudHost="wss://fake-clouddata-server.turbowarp.org"
+      // Cloud variables can be created, but not used.
+      canModifyCloudData
+      canUseCloud
+      cloudHost="wss://fake-clouddata-server.turbowarp.org"
 
-    backpackVisible
-    backpackHost="_local_"
+      backpackVisible
+      backpackHost="_local_"
 
-    showOpenFilePicker={showOpenFilePicker}
-    showSaveFilePicker={showSaveFilePicker}
+      showOpenFilePicker={showOpenFilePicker}
+      showSaveFilePicker={showSaveFilePicker}
     />
   </WorkspaceShell>
 );
