@@ -84,7 +84,7 @@ const WorkbenchShell = ({children}) => {
                 </div>
                 <div className={styles.topbarActions}>
                     <span className={styles.status}>LOCAL PROJECT</span>
-                    <button className={styles.topButton} type="button" onClick={() => setActiveWorkspace("script")}>Project</button>
+                    <button className={styles.topButton} type="button" onClick={() => setActiveWorkspace('home')}>Home</button>
                 </div>
             </header>
 
@@ -105,7 +105,7 @@ const WorkbenchShell = ({children}) => {
                     ))}
                     <div className={styles.sidebarFooter}>
                         <span className={styles.footerDot} />
-                        <span>Studio preview</span>
+                        <span>Ready for projects</span>
                     </div>
                 </nav>
 
@@ -125,7 +125,7 @@ const WorkbenchShell = ({children}) => {
                                 <div className={styles.homeHero}>
                                     <div className={styles.homeEyebrow}>TURBOWARP STUDIO</div>
                                     <h1>Co chcesz dzisiaj stworzyć?</h1>
-                                    <p>Wybierz środowisko. Projekty i ostatnio używane narzędzia są zapamiętywane lokalnie.</p>
+                                    <p>Wybierz środowisko. Ostatnio używany obszar roboczy jest zapamiętywany automatycznie.</p>
                                 </div>
                                 <div className={styles.homeCards}>
                                     <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('2d')}>
@@ -149,7 +149,7 @@ const WorkbenchShell = ({children}) => {
                                 </div>
                                 <div className={styles.homeFooter}>
                                     <strong>Gotowe do pracy</strong>
-                                    <span>Scratch i edytor skryptów działają lokalnie. LEGO SPIKE wymaga podłączenia kompatybilnego Huba.</span>
+                                    <span>Scratch i edytor skryptów są dostępne od razu. LEGO SPIKE wymaga podłączenia kompatybilnego Huba.</span>
                                 </div>
                             </div>
                         ) : null}
