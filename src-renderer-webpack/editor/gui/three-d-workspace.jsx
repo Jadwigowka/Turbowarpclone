@@ -393,7 +393,7 @@ const ThreeDWorkspace = () => {
                             }
                         }}
                     />
-                    <div className={styles.viewportHint}>Drag to orbit · Scroll to zoom · Drag colored axes to transform</div>
+                    <div className={styles.viewportHint}>Drag to orbit · Shift/right/middle-drag to pan · Scroll to zoom · Shift + gizmo drag to snap</div>
                     {error ? <div className={styles.viewportError}>{error}</div> : null}
                 </div>
                 <div className={styles.viewportStatus}>
