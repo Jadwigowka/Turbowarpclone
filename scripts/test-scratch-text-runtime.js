@@ -1,0 +1,73 @@
+const assert = require('assert');
+const {
+    parseScratchText,
+    runScratchText
+} = require('../src-renderer-webpack/editor/gui/scratch-text-runtime');
+
+const sample = [
+    'KIEDY KLIKNIĘTO ZIELONĄ FLAGĘ',
+    'POWTÓRZ 10 RAZY',
+    '    PRZESUŃ O 10 KROKÓW',
+    '    OBRÓĆ O 15 STOPNI',
+    'KONIEC'
+].join('\n');
+
+const parsed = parseScratchText(sample);
+assert.strictEqual(parsed.length, 1);
+assert.strictEqual(parsed[0].type, 'repeat');
+assert.strictEqual(parsed[0].count, 10);
+assert.strictEqual(parsed[0].body.length, 2);
+
+const invalidPrograms = [
+    ['KONIEC', 1],
+    ['POWTÓRZ 2 RAZY\nPRZESUŃ O 5 KROKÓW', 1],
+    ['JEŻELI X > 0\nPOKAŻ', 1],
+    ['NIEZNANA KOMENDA', 1],
+    ['POWTÓRZ 1001 RAZY\nKONIEC', 1]
+];
+
+for (const [source, line] of invalidPrograms) {
+    assert.throws(
+        () => parseScratchText(source),
+        error => error.line === line
+    );
+}
+
+(async () => {
+    const movement = parseScratchText([
+        'USTAW X NA 0',
+        'USTAW Y NA 0',
+        'POWTÓRZ 3 RAZY',
+        '    PRZESUŃ O 10 KROKÓW',
+        'KONIEC'
+    ].join('\n'));
+    const result = await runScratchText(movement);
+    assert.strictEqual(result.state.x, 0);
+    assert.ok(Math.abs(result.state.y - 30) < 0.000001);
+
+    const conditional = parseScratchText([
+        'USTAW X NA 12',
+        'JEŻELI X > 10',
+        '    POWIEDZ "OK"',
+        'W PRZECIWNYM RAZIE',
+        '    POWIEDZ "BŁĄD"',
+        'KONIEC'
+    ].join('\n'));
+    const logs = [];
+    const conditionalResult = await runScratchText(conditional, {
+        onLog: entry => logs.push(entry.message)
+    });
+    assert.strictEqual(conditionalResult.state.speech, 'OK');
+    assert.deepStrictEqual(logs, ['OK']);
+
+    const stoppedControl = {cancelled: true, cancelWait: null};
+    await assert.rejects(
+        runScratchText(parseScratchText('POKAŻ'), {control: stoppedControl}),
+        error => error.cancelled === true
+    );
+
+    process.stdout.write('Scratch Text runtime tests passed.\n');
+})().catch(error => {
+    process.stderr.write(error.stack + '\n');
+    process.exitCode = 1;
+});
