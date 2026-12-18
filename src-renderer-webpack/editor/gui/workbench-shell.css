@@ -1,4 +1,5 @@
-:global(*) {
+.workbench,
+.workbench * {
     box-sizing: border-box;
 }
 
