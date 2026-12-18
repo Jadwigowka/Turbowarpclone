@@ -1,6 +1,7 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import styles from './script-editor.css';
 import {createInitialState, parseScratchText, runScratchText} from './scratch-text-runtime';
+import {getScratchVM} from './scratch-vm-bridge';
 
 const Prism = require('prismjs');
 require('prismjs/components/prism-clike');
@@ -405,7 +406,7 @@ const ScriptEditor = ({projectName, setProjectName}) => {
         let vm = null;
         let target = null;
         if (runtimeMode === 'scratch') {
-            vm = window.vm;
+            vm = getScratchVM();
             if (!vm || !vm.runtime) {
                 setRuntimeError({line: 1, message: 'The Scratch VM is not ready. Open a project in the 2D workspace first.'});
                 setRuntimeStatus('error');
