@@ -22,7 +22,14 @@ const languageLabels = {
 };
 
 const ScriptEditor = () => {
-    const [files, setFiles] = useState(() => {\n        try {\n            const stored = localStorage.getItem('turbowarp-studio:script-files');\n            return stored ? JSON.parse(stored) : initialFiles;\n        } catch (error) {\n            return initialFiles;\n        }\n    });
+    const [files, setFiles] = useState(() => {
+        try {
+            const stored = localStorage.getItem('turbowarp-studio:script-files');
+            return stored ? JSON.parse(stored) : initialFiles;
+        } catch (error) {
+            return initialFiles;
+        }
+    });
     const [activeId, setActiveId] = useState(1);
     const [search, setSearch] = useState('');
     const [saved, setSaved] = useState(true);
@@ -68,7 +75,14 @@ const ScriptEditor = () => {
         setSaved(false);
     };
 
-    const saveDraft = () => {\n        try {\n            localStorage.setItem('turbowarp-studio:script-files', JSON.stringify(files));\n            setSaved(true);\n        } catch (error) {\n            setSaved(false);\n        }\n    };
+    const saveDraft = () => {
+        try {
+            localStorage.setItem('turbowarp-studio:script-files', JSON.stringify(files));
+            setSaved(true);
+        } catch (error) {
+            setSaved(false);
+        }
+    };
 
     const onEditorKeyDown = event => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
