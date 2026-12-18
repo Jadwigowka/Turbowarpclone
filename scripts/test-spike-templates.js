@@ -5,7 +5,9 @@ const settings = {
     hubType: 'PrimeHub',
     leftPort: 'A',
     rightPort: 'B',
-    sensorPort: 'C'
+    sensorPort: 'C',
+    leftDirection: 'COUNTERCLOCKWISE',
+    rightDirection: 'CLOCKWISE'
 };
 
 assert.deepStrictEqual(ports, ['A', 'B', 'C', 'D', 'E', 'F']);
@@ -23,17 +25,23 @@ assert.ok(motors.includes('Motor(Port.A, Direction.COUNTERCLOCKWISE)'));
 assert.ok(motors.includes('Motor(Port.B, Direction.CLOCKWISE)'));
 assert.ok(motors.includes('left_motor.run(500)'));
 assert.ok(motors.includes('right_motor.run(500)'));
+assert.ok(motors.includes('Direction.COUNTERCLOCKWISE'));
+assert.ok(motors.includes('Direction.CLOCKWISE'));
 
 const driveBase = createTemplate('drivebase', {
     ...settings,
     hubType: 'EssentialHub',
     leftPort: 'D',
-    rightPort: 'F'
+    rightPort: 'F',
+    leftDirection: 'CLOCKWISE',
+    rightDirection: 'COUNTERCLOCKWISE'
 });
 assert.ok(driveBase.includes('from pybricks.hubs import EssentialHub'));
 assert.ok(driveBase.includes('Motor(Port.D'));
 assert.ok(driveBase.includes('Motor(Port.F'));
 assert.ok(driveBase.includes('DriveBase('));
+assert.ok(driveBase.includes('Motor(Port.D, Direction.CLOCKWISE)'));
+assert.ok(driveBase.includes('Motor(Port.F, Direction.COUNTERCLOCKWISE)'));
 
 const ultrasonic = createTemplate('ultrasonic', {...settings, sensorPort: 'E'});
 assert.ok(ultrasonic.includes('UltrasonicSensor(Port.E)'));
@@ -46,6 +54,19 @@ assert.ok(color.includes('color_sensor.reflection()'));
 const gyro = createTemplate('gyro', settings);
 assert.ok(gyro.includes('hub.imu.reset_heading(0)'));
 assert.ok(gyro.includes('hub.imu.heading()'));
+
+assert.throws(
+    () => createTemplate('motors', {...settings, leftPort: 'Z'}),
+    error => error.message.includes('Ports must be selected')
+);
+assert.throws(
+    () => createTemplate('motors', {...settings, leftDirection: 'SIDEWAYS'}),
+    error => error.message.includes('Invalid motor direction')
+);
+assert.throws(
+    () => createTemplate('motors', {...settings, hubType: 'UnknownHub'}),
+    error => error.message.includes('Unsupported Pybricks hub type')
+);
 
 assert.throws(
     () => createTemplate('unknown', settings),
