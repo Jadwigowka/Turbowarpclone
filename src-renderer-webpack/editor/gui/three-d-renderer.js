@@ -510,7 +510,43 @@ export const createSceneRenderer = canvas => {
         if (!origin) return null;
         const size = Math.max(.65, Math.min(2.2, distance * .22));
         let best = null;
-        getGizmoAxes(selected).forEach(axis => {
+        const axes = getGizmoAxes(selected);
+        if (transformMode === 'rotate') {
+            axes.forEach(axis => {
+                let previous = null;
+                for (let index = 0; index <= 64; index++) {
+                    const angle = index / 64 * Math.PI * 2;
+                    const a = Math.cos(angle) * size;
+                    const b = Math.sin(angle) * size;
+                    const offset = axis.key === 'x' ? [0, a, b] : axis.key === 'y' ? [a, 0, b] : [a, b, 0];
+                    const point = projectPoint([
+                        selected.position[0] + offset[0],
+                        selected.position[1] + offset[1],
+                        selected.position[2] + offset[2]
+                    ], viewProjection, rect);
+                    if (previous && point) {
+                        const dx = point[0] - previous[0];
+                        const dy = point[1] - previous[1];
+                        const lengthSquared = dx * dx + dy * dy;
+                        if (lengthSquared > 0) {
+                            const t = Math.max(0, Math.min(1,
+                                ((clientX - previous[0]) * dx + (clientY - previous[1]) * dy) / lengthSquared
+                            ));
+                            const distanceToRing = Math.hypot(
+                                clientX - previous[0] - t * dx,
+                                clientY - previous[1] - t * dy
+                            );
+                            if (distanceToRing < 10 && (!best || distanceToRing < best.distance)) {
+                                best = {axis, distance: distanceToRing, dx, dy, lengthSquared};
+                            }
+                        }
+                    }
+                    previous = point;
+                }
+            });
+            return best;
+        }
+        axes.forEach(axis => {
             const endpointWorld = [
                 selected.position[0] + axis.vector[0] * size,
                 selected.position[1] + axis.vector[1] * size,
