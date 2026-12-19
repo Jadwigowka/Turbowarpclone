@@ -635,6 +635,14 @@ const ThreeDWorkspace = () => {
     };
     appendSceneRows(null, 0);
 
+    const collapseAllGroups = () => {
+        setCollapsedGroups(Object.fromEntries(groups.map(group => [group.id, true])));
+    };
+
+    const expandAllGroups = () => {
+        setCollapsedGroups({});
+    };
+
     const createEmptyGroup = () => {
         if (activeParentGroupUnavailable) return;
         const group = {
@@ -992,6 +1000,10 @@ const ThreeDWorkspace = () => {
                     <button type="button" onClick={createGroup} disabled={!selectedIds.length || selectedIds.some(id => { const object = objects.find(item => item.id === id); return !object || object.type === 'group'; }) || new Set(selectedIds.map(id => objects.find(object => object.id === id)?.parentId || null)).size > 1}>Group selected</button>
                 </div>
                 <div className={styles.panelHeading}>SCENE <span>{objects.filter(object => object.type !== 'group').length} objects</span></div>
+                <div className={styles.sceneTreeActions}>
+                    <button type="button" onClick={expandAllGroups} disabled={!groups.length}>Expand all</button>
+                    <button type="button" onClick={collapseAllGroups} disabled={!groups.length}>Collapse all</button>
+                </div>
                 <input
                     className={styles.sceneSearch}
                     type="search"

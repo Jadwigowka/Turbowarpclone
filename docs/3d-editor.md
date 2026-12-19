@@ -40,7 +40,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Search the scene | Type part of an object or group name in the Scene search field; matching nested items reveal their ancestor path |
 | Organize objects | Select one or more objects and choose Group selected; use Parent group in Properties or drag a row onto a group to reparent it |
 | Transform a group | Select a group and use Move / Rotate / Scale; all descendants inherit its transform |
-| Collapse a group | Arrow beside the group in the Scene panel |
+| Collapse a group | Arrow beside the group in the Scene panel, or Collapse all / Expand all for the full hierarchy |
 | Group visibility / lock | Eye and lock controls beside each group; these states apply to all children |
 | Visibility | Eye control beside each object |
 | Transform lock | Lock control beside each object or Lock selected action; locked objects remain selectable but cannot be transformed |
