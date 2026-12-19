@@ -9,14 +9,14 @@ const base = {
     module: {
         rules: [
             {
-                test: /\.jsx?$/,
+                test: /\\.jsx?$/,
                 loader: 'babel-loader',
                 options: {
                     presets: ['@babel/preset-env', '@babel/preset-react']
                 }
             },
             {
-                test: /\.(svg|png|wav|gif|jpg|mp3|woff2|hex)$/,
+                test: /\\.(svg|png|wav|gif|jpg|mp3|woff2|hex)$/,
                 loader: 'file-loader',
                 options: {
                     outputPath: 'static/assets/',
@@ -24,7 +24,7 @@ const base = {
                 }
             },
             {
-                test: /\.css$/,
+                test: /\\.css$/,
                 use: [
                     {
                         loader: 'style-loader'
@@ -95,6 +95,7 @@ module.exports = [
             })
         ],
         resolve: {
+            extensions: ['.mjs', '.js', '.jsx', '.json', '.wasm'],
             alias: {
                 'scratch-gui$': path.resolve(__dirname, 'node_modules/scratch-gui/src/index.js'),
                 'scratch-render-fonts$': path.resolve(__dirname, 'node_modules/scratch-gui/src/lib/tw-scratch-render-fonts'),
