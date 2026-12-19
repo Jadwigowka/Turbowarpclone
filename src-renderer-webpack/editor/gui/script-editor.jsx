@@ -197,9 +197,27 @@ const ScriptEditor = ({projectName, setProjectName}) => {
     };
 
     const changeLanguage = language => {
+        if (language === activeFile.language) return;
+        let nextContent = activeFile.content;
+        if (activeFile.language === 'scratchtext' && language === 'python') {
+            try {
+                nextContent = convertScratchTextToPython(activeFile.content, parseScratchText);
+            } catch (error) {
+                window.alert('Nie można przekonwertować Scratch Text na Python: ' + error.message);
+                return;
+            }
+        } else if (activeFile.language === 'python' && language === 'scratchtext') {
+            try {
+                nextContent = convertPythonToScratchText(activeFile.content);
+            } catch (error) {
+                window.alert('Nie można przekonwertować Python na Scratch Text' +
+                    (error.line ? ' (linia ' + error.line + ')' : '') + ': ' + error.message);
+                return;
+            }
+        }
         const extension = language === 'python' ? 'py' : language === 'scratchtext' ? 'tw' : 'txt';
         setFiles(current => current.map(file => file.id === activeId
-            ? {...file, language, name: file.name.replace(/\.[^.]+$/, '') + `.${extension}`}
+            ? {...file, language, content: nextContent, name: file.name.replace(/\.[^.]+$/, '') + '.' + extension}
             : file
         ));
         markDirty(activeId);
