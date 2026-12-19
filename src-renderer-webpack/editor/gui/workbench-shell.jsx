@@ -7,15 +7,15 @@ import ThreeDWorkspace from './three-d-workspace.jsx';
 import {createProject, exportActiveProject, getActiveProject, importProject, renameActiveProject, PROJECT_CHANGE_EVENT} from './project-store';
 
 const workspaces = [
-    {id: 'home', label: 'Home', icon: '⌂'},
-    {id: '2d', label: '2D', icon: '▧'},
-    {id: '3d', label: '3D', icon: '◇'},
-    {id: 'script', label: 'Script', icon: '⌘'},
-    {id: 'visual', label: 'Visual', icon: '▦'},
-    {id: 'assets', label: 'Assets', icon: '▤'},
-    {id: 'animation', label: 'Animation', icon: '◷'},
-    {id: 'debug', label: 'Debug', icon: '⌁'},
-    {id: 'spike', label: 'LEGO SPIKE', icon: '▣'}
+    {id: 'home', label: 'Start', icon: '⌂'},
+    {id: '2d', label: 'Scratch 2D', icon: '2D'},
+    {id: '3d', label: 'Scena 3D', icon: '3D'},
+    {id: 'script', label: 'Skrypty', icon: 'Py'},
+    {id: 'visual', label: 'Grafy', icon: 'G'},
+    {id: 'assets', label: 'Zasoby', icon: 'A'},
+    {id: 'animation', label: 'Animacja', icon: 'An'},
+    {id: 'debug', label: 'Debuger', icon: 'D'},
+    {id: 'spike', label: 'LEGO SPIKE', icon: 'SP'}
 ];
 
 const workspaceInfo = {
@@ -153,18 +153,18 @@ const WorkbenchShell = ({children}) => {
                     <input className={styles.projectNameInput} aria-label="Nazwa projektu" value={projectName} onChange={handleRenameProject} onBlur={handleSaveProjectName} />
                 </div>
                 <div className={styles.topbarActions}>
-                    <span className={styles.status}>LOCAL PROJECT</span>
+                    <span className={styles.status}>Projekt lokalny</span>
                     <button className={styles.topButton} type="button" onClick={handleCreateProject}>Nowy</button>
                     <button className={styles.topButton} type="button" onClick={handleExportProject}>Eksport</button>
                     <button className={styles.topButton} type="button" onClick={() => importProjectRef.current?.click()}>Import</button>
                     <input ref={importProjectRef} type="file" accept=".json,.twstudio.json,application/json" style={{display: 'none'}} onChange={handleImportProject} />
-                    <button className={styles.topButton} type="button" onClick={() => setActiveWorkspace('home')}>Home</button>
+                    
                 </div>
             </header>
 
             <div className={styles.workspace}>
                 <nav className={styles.sidebar} aria-label="Workspace navigation">
-                    <div className={styles.sidebarLabel}>WORKSPACE</div>
+                    <div className={styles.sidebarLabel}>OBSZARY ROBOCZE</div>
                     {workspaces.map(item => (
                         <button
                             key={item.id}
@@ -179,58 +179,58 @@ const WorkbenchShell = ({children}) => {
                     ))}
                     <div className={styles.sidebarFooter}>
                         <span className={styles.footerDot} />
-                        <span>Ready for projects</span>
+                        <span>Projekt lokalny</span>
                     </div>
                 </nav>
 
                 <main className={styles.main}>
                     <div className={styles.workspaceBar}>
                         <div className={styles.breadcrumb}>
-                            <span>PROJECT</span>
+                            <span>Projekt</span>
                             <span className={styles.breadcrumbDivider}>/</span>
                             <strong>{workspaces.find(item => item.id === activeWorkspace).label}</strong>
                         </div>
-                        <div className={styles.workspaceHint}>TURBOWARP ENGINE</div>
+                        
                     </div>
 
                     <section className={styles.content}>
                         {activeWorkspace === 'home' ? (
                             <div className={styles.homeDashboard}>
                                 <div className={styles.homeHero}>
-                                    <div className={styles.homeEyebrow}>TURBOWARP STUDIO</div>
-                                    <h1>Co chcesz dzisiaj stworzyć?</h1>
-                                    <p>Wybierz środowisko. Ostatnio używany obszar roboczy jest zapamiętywany automatycznie.</p>
+                                    <div className={styles.homeEyebrow}>PROJEKT</div>
+                                    <h1>Obszary robocze</h1>
+                                    <p>Wybierz edytor, w którym chcesz pracować.</p>
                                 </div>
                                 <div className={styles.homeCards}>
                                     <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('2d')}>
                                         <span className={styles.homeCardIcon}>▧</span>
                                         <strong>Scratch 2D</strong>
-                                        <span>Uruchom edytor blokowy, scenę i podgląd projektu.</span>
-                                        <em>Otwórz edytor →</em>
+                                        <span>Edytor blokowy i podgląd projektu.</span>
+                                        <em>Otwórz</em>
                                     </button>
                                     <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('script')}>
                                         <span className={styles.homeCardIcon}>⌘</span>
                                         <strong>Edytor skryptów</strong>
-                                        <span>Python i Scratch Text, pliki projektu, interpreter i podgląd.</span>
+                                        <span>Python, Scratch Text i pliki projektu.</span>
                                         <em>Otwórz edytor →</em>
                                     </button>
                                     <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('assets')}>
                                         <span className={styles.homeCardIcon}>▤</span>
                                         <strong>Biblioteka zasobów</strong>
-                                        <span>Importuj, przeglądaj i pobieraj lokalne grafiki, dźwięki oraz pliki.</span>
-                                        <em>Otwórz bibliotekę →</em>
+                                        <span>Pliki graficzne, dźwięki i pozostałe zasoby.</span>
+                                        <em>Otwórz</em>
                                     </button>
                                     <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('spike')}>
                                         <span className={styles.homeCardIcon}>▣</span>
                                         <strong>LEGO SPIKE</strong>
-                                        <span>Pybricks, połączenie z Hubem, kompilacja i wysyłanie programu.</span>
-                                        <em>Podłącz Huba →</em>
+                                        <span>Programowanie Huba w Pybricks MicroPython.</span>
+                                        <em>Otwórz</em>
                                     </button>
                                     <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('3d')}>
                                         <span className={styles.homeCardIcon}>◇</span>
                                         <strong>Edytor 3D</strong>
-                                        <span>Twórz sceny, dodawaj bryły i edytuj ich pozycję, obrót oraz skalę.</span>
-                                        <em>Otwórz scenę →</em>
+                                        <span>Obiekty 3D, transformacje i hierarchia sceny.</span>
+                                        <em>Otwórz</em>
                                     </button>
                                 </div>
                                 <div className={styles.homeFooter}>
@@ -251,10 +251,10 @@ const WorkbenchShell = ({children}) => {
                                 <div className={styles.comingSoonIcon}>
                                     {workspaces.find(item => item.id === activeWorkspace).icon}
                                 </div>
-                                <div className={styles.eyebrow}>WORKSPACE MODULE</div>
+                                
                                 <h1>{workspaceInfo[activeWorkspace].title}</h1>
                                 <p>{workspaceInfo[activeWorkspace].description}</p>
-                                <div className={styles.moduleStatus}>PLANNED MODULE <span /></div>
+                                <div className={styles.moduleStatus}>Moduł niedostępny</div>
                             </div>
                         )}
                     </section>
