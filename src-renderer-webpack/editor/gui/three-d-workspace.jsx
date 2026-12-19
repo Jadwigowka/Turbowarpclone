@@ -827,23 +827,33 @@ const ThreeDWorkspace = () => {
         const handleHistoryShortcut = event => {
             const target = event.target;
             if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-            if (!(event.ctrlKey || event.metaKey)) return;
             const key = event.key.toLowerCase();
-            if (key === 'a' && event.shiftKey) {
+            if (event.ctrlKey || event.metaKey) {
+                if (key === 'a' && event.shiftKey) {
+                    event.preventDefault();
+                    clearSelection();
+                } else if (key === 'a') {
+                    event.preventDefault();
+                    selectAllObjects();
+                } else if (key === 'z' && event.shiftKey) {
+                    event.preventDefault();
+                    redo();
+                } else if (key === 'z') {
+                    event.preventDefault();
+                    undo();
+                } else if (key === 'y') {
+                    event.preventDefault();
+                    redo();
+                } else if (key === 'g') {
+                    event.preventDefault();
+                    createGroup();
+                }
+            } else if (key === 'delete' || key === 'backspace') {
                 event.preventDefault();
-                clearSelection();
-            } else if (key === 'a') {
+                deleteSelected();
+            } else if (key === 'd' && event.shiftKey) {
                 event.preventDefault();
-                selectAllObjects();
-            } else if (key === 'z' && event.shiftKey) {
-                event.preventDefault();
-                redo();
-            } else if (key === 'z') {
-                event.preventDefault();
-                undo();
-            } else if (key === 'y') {
-                event.preventDefault();
-                redo();
+                duplicateSelected();
             }
         };
         window.addEventListener('keydown', handleHistoryShortcut);
