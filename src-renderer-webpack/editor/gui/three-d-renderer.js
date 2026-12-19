@@ -828,6 +828,40 @@ export const createSceneRenderer = canvas => {
             if (!views[view]) return;
             [yaw, pitch] = views[view];
         },
+        focusSelected() {
+            const selected = objects.find(object => object.id === selectedId);
+            if (!selected || selected.visible === false) return false;
+            target = [...(selected.position || [0, 0, 0])];
+            const scale = selected.scale || [1, 1, 1];
+            const radius = Math.max(...scale.map(value => Math.abs(value))) *
+                (selected.type === 'plane' ? .75 : selected.type === 'mesh' ? 1.3 : .9);
+            distance = Math.max(2.5, Math.min(30, radius * 3.2));
+            return true;
+        },
+        frameScene() {
+            const visible = objects.filter(object => object.visible !== false);
+            if (!visible.length) {
+                this.resetCamera();
+                return false;
+            }
+            const bounds = visible.map(object => {
+                const position = object.position || [0, 0, 0];
+                const scale = object.scale || [1, 1, 1];
+                const radius = Math.max(...scale.map(value => Math.abs(value))) *
+                    (object.type === 'plane' ? .75 : object.type === 'mesh' ? 1.3 : .9);
+                return {position, radius};
+            });
+            const minimum = [0, 1, 2].map(axis => Math.min(...bounds.map(item => item.position[axis] - item.radius)));
+            const maximum = [0, 1, 2].map(axis => Math.max(...bounds.map(item => item.position[axis] + item.radius)));
+            target = minimum.map((value, axis) => (value + maximum[axis]) * .5);
+            const radius = Math.max(...bounds.map(item => Math.hypot(
+                item.position[0] - target[0],
+                item.position[1] - target[1],
+                item.position[2] - target[2]
+            ) + item.radius));
+            distance = Math.max(3, Math.min(30, radius * 3.2));
+            return true;
+        },
         resetCamera() {
             yaw = Math.PI / 4;
             pitch = .42;
