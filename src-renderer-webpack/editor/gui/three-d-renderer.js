@@ -332,7 +332,7 @@ const worldRayToLocal = (origin, direction, object, objects) => {
     if (!inverse) return null;
     return {
         origin: transformPoint(inverse, origin),
-        direction: normalize(transformPoint(inverse, direction, true))
+        direction: transformPoint(inverse, direction, true)
     };
 };
 
@@ -457,15 +457,26 @@ export const createSceneRenderer = canvas => {
     let transformMode = 'move';
     let gizmoDrag = null;
 
+    const getParentGroup = object => objects.find(candidate => candidate.id === object.parentId && candidate.type === 'group');
     const isObjectVisible = object => {
-        if (!object || object.visible === false) return false;
-        const parent = objects.find(candidate => candidate.id === object.parentId);
-        return !parent || parent.visible !== false;
+        const visited = new Set();
+        let current = object;
+        while (current && !visited.has(current.id)) {
+            if (current.visible === false) return false;
+            visited.add(current.id);
+            current = getParentGroup(current);
+        }
+        return true;
     };
     const isObjectLocked = object => {
-        if (!object) return true;
-        const parent = objects.find(candidate => candidate.id === object.parentId);
-        return object.locked === true || Boolean(parent && parent.locked === true);
+        const visited = new Set();
+        let current = object;
+        while (current && !visited.has(current.id)) {
+            if (current.locked === true) return true;
+            visited.add(current.id);
+            current = getParentGroup(current);
+        }
+        return !object;
     };
 
     const drawMesh = (mesh, model, color, viewProjection, lighting = true) => {
@@ -542,12 +553,11 @@ export const createSceneRenderer = canvas => {
     let axisSpace = 'global';
     const getGizmoAxes = selected => {
         if (axisSpace !== 'local' || !selected) return axisDefinitions;
-        const rotation = (selected.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
-        const rotate = vector => rotateVectorZ(
-            rotateVectorY(rotateVectorX(vector, rotation[0]), rotation[1]),
-            rotation[2]
-        );
-        return axisDefinitions.map(axis => ({...axis, vector: normalize(rotate(axis.vector))}));
+        const matrix = worldMatrix(selected, objects);
+        return axisDefinitions.map((axis, index) => ({
+            ...axis,
+            vector: normalize([matrix[index * 4], matrix[index * 4 + 1], matrix[index * 4 + 2]])
+        }));
     };
 
     const drawTransformGizmo = (viewProjection) => {
@@ -557,10 +567,15 @@ export const createSceneRenderer = canvas => {
         const size = Math.max(.65, Math.min(2.2, distance * .22));
         let model = translation(position[0], position[1], position[2]);
         if (axisSpace === 'local') {
-            const rotation = (selected.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
-            model = multiply(model, rotationZ(rotation[2]));
-            model = multiply(model, rotationY(rotation[1]));
-            model = multiply(model, rotationX(rotation[0]));
+            const world = worldMatrix(selected, objects);
+            const basis = identity();
+            for (let axis = 0; axis < 3; axis++) {
+                const vector = normalize([world[axis * 4], world[axis * 4 + 1], world[axis * 4 + 2]]);
+                basis[axis * 4] = vector[0];
+                basis[axis * 4 + 1] = vector[1];
+                basis[axis * 4 + 2] = vector[2];
+            }
+            model = multiply(model, basis);
         }
         model = multiply(model, scaling(size, size, size));
         if (transformMode === 'rotate') {
