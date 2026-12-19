@@ -40,6 +40,18 @@ class MultiplayerExtension {
                 {opcode: 'roomId', blockType: 'reporter', text: 'room ID'},
                 {opcode: 'playerCount', blockType: 'reporter', text: 'players in room'},
                 {
+                    opcode: 'playerIdAt',
+                    blockType: 'reporter',
+                    text: 'player ID at [INDEX]',
+                    arguments: {INDEX: {type: 'number', defaultValue: 1}}
+                },
+                {
+                    opcode: 'playerNameAt',
+                    blockType: 'reporter',
+                    text: 'player name at [INDEX]',
+                    arguments: {INDEX: {type: 'number', defaultValue: 1}}
+                },
+                {
                     opcode: 'setPosition',
                     blockType: 'command',
                     text: 'set my position x: [X] y: [Y]',
@@ -266,6 +278,16 @@ class MultiplayerExtension {
 
     playerCount () {
         return this.players.size;
+    }
+
+    playerIdAt (args) {
+        const player = Array.from(this.players.values())[Math.floor(Number(args.INDEX)) - 1];
+        return player ? player.id : '';
+    }
+
+    playerNameAt (args) {
+        const player = Array.from(this.players.values())[Math.floor(Number(args.INDEX)) - 1];
+        return player ? player.name : '';
     }
 
     setPosition (args) {

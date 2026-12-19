@@ -20,6 +20,14 @@ const server = http.createServer((request, response) => {
 
 const wss = new WebSocketServer({noServer: true, maxPayload: MAX_MESSAGE_BYTES});
 
+const heartbeat = setInterval(() => {
+    for (const client of wss.clients) {
+        if (client.readyState === WebSocket.OPEN) client.ping();
+    }
+}, 30000);
+
+server.on('close', () => clearInterval(heartbeat));
+
 server.on('upgrade', (request, socket, head) => {
     if (request.url !== '/ws') {
         socket.write('HTTP/1.1 404 Not Found\r\n\r\n');
