@@ -9,7 +9,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 - Ground grid and X/Z axis guides.
 - Cube, sphere, and plane primitives.
 - Import Wavefront OBJ models (triangulated polygon faces; generated flat normals) and basic GLB 2.0 models with embedded binary geometry (triangle primitives, float32 positions/normals, uint8/uint16/uint32 indices). Both formats have 10 MB file / 20,000 triangle limits.
-- Recursive scene hierarchy with nested groups, multi-selection, selected-object outline, rename, duplicate, delete, visibility toggles, and transform locks. Groups can be collapsed, nested, and reparented. Child world transforms compose through every parent group: position, rotation, and scale all inherit. Reparenting preserves world transforms where the resulting transform can be represented as position/rotation/scale. Group visibility and locks apply through the full ancestor chain. Hidden objects are not rendered or selectable in the viewport; locked objects remain selectable but cannot be transformed.
+- Recursive scene hierarchy with nested groups, multi-selection, scene search, selected-object outline, rename, duplicate, delete, visibility toggles, and transform locks. Groups can be collapsed, nested, and reparented. Child world transforms compose through every parent group: position, rotation, and scale all inherit. Reparenting preserves world transforms where the resulting transform can be represented as position/rotation/scale. Group visibility and locks apply through the full ancestor chain. Hidden objects are not rendered or selectable in the viewport; locked objects remain selectable but cannot be transformed.
 - Position, rotation (degrees), scale, and base-color properties.
 - Colored X/Y/Z gizmos with directional arrowheads for axis movement and scaling, XY / XZ / YZ plane handles for two-axis movement, a center handle for uniform scaling, plus selectable rotation rings in Rotate mode. Rotation drag tracks pointer angle around the gizmo center. Global and Local axis spaces are supported.
 - Hold Shift while dragging a gizmo to snap movement, rotation, and scale. The three snap increments are configurable in the viewport toolbar; set any increment to 0 to disable snapping for that transform.
@@ -34,6 +34,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Reset transform mode | Escape |
 | Undo / redo | Toolbar buttons, Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, or Ctrl/Cmd+Y |
 | Duplicate / rename / delete | Scene panel buttons |
+| Search the scene | Type part of an object or group name in the Scene search field; matching nested items reveal their ancestor path |
 | Organize objects | Select one or more objects and choose Group selected; use Parent group in Properties to move it between groups |
 | Transform a group | Select a group and use Move / Rotate / Scale; all descendants inherit its transform |
 | Collapse a group | Arrow beside the group in the Scene panel |
