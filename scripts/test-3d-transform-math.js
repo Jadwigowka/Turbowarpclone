@@ -74,7 +74,7 @@ assert.strictEqual(decomposeMatrix(createLocalMatrix(object(
 ))), null);
 
 const shearedParent = object('shear-parent', 'group', null, [0, 0, 0], [0, 0, 45], [2, 1, 1]);
-const shearedChild = object('shear-child', 'cube', 'shear-parent', [0, 0, 0], [0, 0, 0], [1, 3, 1]);
+const shearedChild = object('shear-child', 'cube', 'shear-parent', [0, 0, 0], [0, 0, 20], [1, 1, 1]);
 const shearedWorld = getWorldMatrix(shearedChild, [shearedParent, shearedChild]);
 assert.strictEqual(decomposeMatrix(shearedWorld), null);
 
