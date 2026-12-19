@@ -606,7 +606,7 @@ export const createSceneRenderer = canvas => {
         drawMesh(axes.z, identity(), [.28, .48, .82], viewProjection, false);
 
         objects.forEach(object => {
-            if (object.visible === false) return;
+            if (object.visible === false || object.type === 'group') return;
             const mesh = object.type === 'mesh' ? customMeshes.get(object.id) : meshes[object.type];
             if (mesh) drawMesh(mesh, modelMatrix(object), hexToRgb(object.color), viewProjection, true);
         });
@@ -644,7 +644,7 @@ export const createSceneRenderer = canvas => {
         let nearest = null;
         let nearestDistance = Infinity;
         objects.forEach(object => {
-            if (object.visible === false) return;
+            if (object.visible === false || object.type === 'group') return;
             const hitDistance = intersectObject(rayOrigin, direction, object);
             if (hitDistance < nearestDistance) {
                 nearest = object;
