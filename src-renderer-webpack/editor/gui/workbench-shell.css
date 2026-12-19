@@ -9,8 +9,8 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: #17191f;
-    color: #e7eaf0;
+    background: #1e1e1e;
+    color: #e5e5e5;
     font-family: Inter, "Segoe UI", Arial, sans-serif;
     color-scheme: dark;
 }
@@ -22,8 +22,8 @@
     align-items: center;
     justify-content: space-between;
     padding: 0 16px;
-    background: #20232b;
-    border-bottom: 1px solid #303540;
+    background: #252525;
+    border-bottom: 1px solid #3b3b3b;
 }
 
 .brand,
@@ -46,7 +46,7 @@
     display: grid;
     place-items: center;
     border-radius: 6px;
-    background: #6b63d9;
+    background: #478cbf;
     color: white;
     font-size: 15px;
     font-weight: 800;
@@ -55,7 +55,7 @@
 .projectName {
     margin-left: 12px;
     padding-left: 16px;
-    border-left: 1px solid #3a3f4a;
+    border-left: 1px solid #505050;
     color: #a7adba;
     font-weight: 450;
 }
@@ -64,7 +64,7 @@
     width: 170px;
     min-width: 90px;
     border: 0;
-    border-bottom: 1px solid #3a3f4a;
+    border-bottom: 1px solid #505050;
     padding: 4px 5px;
     background: transparent;
     color: #a7adba;
@@ -83,11 +83,11 @@
 }
 
 .topButton {
-    border: 1px solid #414754;
+    border: 1px solid #505050;
     border-radius: 5px;
     padding: 5px 10px;
-    background: #292d37;
-    color: #e7eaf0;
+    background: #303030;
+    color: #e5e5e5;
     font: inherit;
     font-size: 11px;
 }
@@ -105,8 +105,8 @@
     flex-direction: column;
     gap: 4px;
     padding: 18px 10px 12px;
-    background: #20232b;
-    border-right: 1px solid #303540;
+    background: #252525;
+    border-right: 1px solid #3b3b3b;
 }
 
 .sidebarLabel {
@@ -131,19 +131,19 @@
 }
 
 .navItem:hover {
-    background: #292e39;
+    background: #353535;
     color: #f3f5f8;
 }
 
 .navItemActive {
-    border-color: #494a78;
-    background: #33334d;
+    border-color: #478cbf;
+    background: #34495e;
     color: #fff;
 }
 
 .navIcon {
     width: 17px;
-    color: #a6a0ff;
+    color: #70b5e3;
     font-size: 15px;
     text-align: center;
 }
@@ -181,8 +181,8 @@
     align-items: center;
     justify-content: space-between;
     padding: 0 16px;
-    background: #1b1e25;
-    border-bottom: 1px solid #303540;
+    background: #252525;
+    border-bottom: 1px solid #3b3b3b;
 }
 
 .breadcrumb {
@@ -209,7 +209,7 @@
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    background: #17191f;
+    background: #1e1e1e;
 }
 
 .editorHost {
@@ -234,10 +234,10 @@
     display: grid;
     place-items: center;
     margin: 0 auto 22px;
-    border: 1px solid #41415f;
+    border: 1px solid #3c6685;
     border-radius: 13px;
     background: #29283e;
-    color: #aaa4ff;
+    color: #70b5e3;
     font-size: 25px;
 }
 
@@ -317,7 +317,7 @@
 
 .homeEyebrow {
     margin-bottom: 12px;
-    color: #a6a0ff;
+    color: #70b5e3;
     font-size: 10px;
     font-weight: 750;
     letter-spacing: .16em;
@@ -353,7 +353,7 @@
     padding: 20px;
     border: 1px solid #363c49;
     border-radius: 9px;
-    background: #20242d;
+    background: #292929;
     color: #e8ebf2;
     text-align: left;
     font: inherit;
@@ -363,7 +363,7 @@
 
 .homeCard:hover {
     transform: translateY(-2px);
-    border-color: #7771c9;
+    border-color: #5aa4d9;
     background: #272b38;
 }
 
@@ -373,10 +373,10 @@
     height: 38px;
     place-items: center;
     margin-bottom: 18px;
-    border: 1px solid #48456f;
+    border: 1px solid #3c6685;
     border-radius: 8px;
-    background: #302f4b;
-    color: #b6b0ff;
+    background: #34495e;
+    color: #8bc5ed;
     font-size: 20px;
 }
 
@@ -394,7 +394,7 @@
 .homeCard em {
     margin-top: auto;
     padding-top: 20px;
-    color: #b6b0ff;
+    color: #8bc5ed;
     font-size: 11px;
     font-style: normal;
     font-weight: 700;
