@@ -6,7 +6,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 
 - WebGL 2 renderer with switchable perspective and orthographic projection.
 - Orbit camera, scroll-wheel zoom, pan (Shift + drag or middle/right mouse drag), focus selected object, frame all visible objects, and fixed Front / Right / Top / 3D camera presets.
-- Ground grid and X/Z axis guides.
+- Ground grid and X/Z axis guides, each independently toggleable in the viewport toolbar.
 - Cube, sphere, and plane primitives.
 - Import Wavefront OBJ models (triangulated polygon faces; generated flat normals) and basic GLB 2.0 models with embedded binary geometry (triangle primitives, float32 positions/normals, uint8/uint16/uint32 indices). Both formats have 10 MB file / 20,000 triangle limits.
 - Recursive scene hierarchy with nested groups, multi-selection, scene search, selected-object and group-bounds outlines, rename, duplicate, delete, visibility toggles, and transform locks. Visibility and lock state can be changed for multiple selected rows at once; multiple objects can be aligned or evenly distributed along world X, Y, or Z. Groups can be collapsed, nested, and reparented. Child world transforms compose through every parent group: position, rotation, and scale all inherit. Reparenting preserves world transforms where the resulting transform can be represented as position/rotation/scale. Group visibility and locks apply through the full ancestor chain. Hidden objects are not rendered or selectable in the viewport; locked objects remain selectable but cannot be transformed.
@@ -32,6 +32,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Reset transform | Reset transform button in Properties; resets position, rotation, and scale |
 | Transform mode | Move (G), Rotate (R), Scale (S) toolbar buttons or keyboard shortcuts while the viewport is focused |
 | Axis space | Global / Local toggle; Local follows the selected object's rotation |
+| Viewport guides | Toggle Grid and Axes independently in the toolbar |
 | Reset transform mode | Escape |
 | Undo / redo | Toolbar buttons, Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, or Ctrl/Cmd+Y |
 | Duplicate / rename / delete | Scene panel buttons; Shift+D duplicates, Delete / Backspace deletes |
