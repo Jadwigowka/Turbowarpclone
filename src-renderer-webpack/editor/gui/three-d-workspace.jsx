@@ -595,6 +595,8 @@ const ThreeDWorkspace = () => {
                                 >{space === 'global' ? 'Global' : 'Local'}</button>
                             ))}
                         </div>
+                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.focusSelected()} disabled={!selectedObject || selectedObject.visible === false}>Focus (F)</button>
+                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.frameScene()} disabled={!objects.some(object => object.visible !== false)}>Frame all (Home)</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
                         <button type="button" onClick={exportScene}>Export scene</button>
                         <button type="button" onClick={() => importRef.current && importRef.current.click()}>Import scene</button>
@@ -613,6 +615,12 @@ const ThreeDWorkspace = () => {
                                 event.preventDefault();
                                 setTransformMode(mode);
                                 if (rendererRef.current) rendererRef.current.setTransformMode(mode);
+                            } else if (event.key.toLowerCase() === 'f') {
+                                event.preventDefault();
+                                if (rendererRef.current) rendererRef.current.focusSelected();
+                            } else if (event.key === 'Home') {
+                                event.preventDefault();
+                                if (rendererRef.current) rendererRef.current.frameScene();
                             } else if (event.key === 'Escape') {
                                 setTransformMode('move');
                                 if (rendererRef.current) rendererRef.current.setTransformMode('move');
