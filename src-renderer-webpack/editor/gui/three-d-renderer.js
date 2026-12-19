@@ -239,7 +239,7 @@ const hexToRgb = value => {
     ];
 };
 
-const getWorldPosition = object => {
+const getWorldPosition = (object, objects) => {
     const position = object.position || [0, 0, 0];
     const parent = objects.find(candidate => candidate.id === object.parentId);
     return parent
@@ -247,8 +247,8 @@ const getWorldPosition = object => {
         : [...position];
 };
 
-const modelMatrix = object => {
-    const position = getWorldPosition(object);
+const modelMatrix = (object, objects) => {
+    const position = getWorldPosition(object, objects);
     const rotation = (object.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
     const scale = object.scale || [1, 1, 1];
     let matrix = translation(position[0], position[1], position[2]);
@@ -286,8 +286,8 @@ const rotateVectorZ = (vector, angle) => {
     return [vector[0] * c - vector[1] * s, vector[0] * s + vector[1] * c, vector[2]];
 };
 
-const worldRayToLocal = (origin, direction, object) => {
-    const position = getWorldPosition(object);
+const worldRayToLocal = (origin, direction, object, objects) => {
+    const position = getWorldPosition(object, objects);
     const rotation = (object.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
     const scale = object.scale || [1, 1, 1];
     if (scale.some(value => Math.abs(value) < .000001)) return null;
@@ -338,8 +338,8 @@ const rayTriangleDistance = (origin, direction, a, b, c) => {
     return distance >= 0 ? distance : Infinity;
 };
 
-const intersectObject = (origin, direction, object) => {
-    const ray = worldRayToLocal(origin, direction, object);
+const intersectObject = (origin, direction, object, objects) => {
+    const ray = worldRayToLocal(origin, direction, object, objects);
     if (!ray) return Infinity;
     if (object.type === 'cube') {
         return rayBoxDistance(ray.origin, ray.direction, [-.5, -.5, -.5], [.5, .5, .5]);
@@ -520,7 +520,7 @@ export const createSceneRenderer = canvas => {
     const drawTransformGizmo = (viewProjection) => {
         const selected = objects.find(object => object.id === selectedId);
         if (!selected || !isObjectVisible(selected) || isObjectLocked(selected)) return;
-        const position = getWorldPosition(selected);
+        const position = getWorldPosition(selected, objects);
         const size = Math.max(.65, Math.min(2.2, distance * .22));
         let model = translation(position[0], position[1], position[2]);
         if (axisSpace === 'local') {
@@ -628,7 +628,7 @@ export const createSceneRenderer = canvas => {
         objects.forEach(object => {
             if (!isObjectVisible(object) || object.type === 'group') return;
             const mesh = object.type === 'mesh' ? customMeshes.get(object.id) : meshes[object.type];
-            if (mesh) drawMesh(mesh, modelMatrix(object), hexToRgb(object.color), viewProjection, true);
+            if (mesh) drawMesh(mesh, modelMatrix(object, objects), hexToRgb(object.color), viewProjection, true);
         });
         drawTransformGizmo(viewProjection);
         animationFrame = window.requestAnimationFrame(render);
@@ -665,7 +665,7 @@ export const createSceneRenderer = canvas => {
         let nearestDistance = Infinity;
         objects.forEach(object => {
             if (!isObjectVisible(object) || object.type === 'group') return;
-            const hitDistance = intersectObject(rayOrigin, direction, object);
+            const hitDistance = intersectObject(rayOrigin, direction, object, objects);
             if (hitDistance < nearestDistance) {
                 nearest = object;
                 nearestDistance = hitDistance;
@@ -865,7 +865,7 @@ export const createSceneRenderer = canvas => {
                 return false;
             }
             const bounds = visible.map(object => {
-                const position = getWorldPosition(object);
+                const position = getWorldPosition(object, objects);
                 const scale = object.scale || [1, 1, 1];
                 const radius = Math.max(...scale.map(value => Math.abs(value))) *
                     (object.type === 'plane' ? .75 : object.type === 'mesh' ? 1.3 : .9);
