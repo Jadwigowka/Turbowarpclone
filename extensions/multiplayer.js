@@ -19,13 +19,13 @@
             this.playerName = 'Player';
             this.playerId = '';
             this.players = [];
-            this.lastMessage = '';
-            this.lastSender = '';
-            this.lastError = '';
-            this.lastEvent = '';
+            this._lastMessage = '';
+            this._lastSender = '';
+            this._lastError = '';
+            this._lastEvent = '';
             this.variables = Object.create(null);
             this.positions = Object.create(null);
-            this.connected = false;
+            this._connected = false;
             this.joined = false;
         }
 
@@ -73,14 +73,14 @@
                 this.socket.send(JSON.stringify(data));
                 return true;
             }
-            this.lastError = 'Not connected';
+            this._lastError = 'Not connected';
             return false;
         }
 
         connect(args) {
             const url = String(args.URL || '').trim();
             if (!/^wss?:\/\/[^ ]+$/i.test(url)) {
-                this.lastError = 'Server URL must start with ws:// or wss://';
+                this._lastError = 'Server URL must start with ws:// or wss://';
                 return;
             }
             this.disconnect();
@@ -89,23 +89,23 @@
                 const socket = new WebSocket(url);
                 this.socket = socket;
                 socket.onopen = () => {
-                    this.connected = true;
-                    this.lastError = '';
-                    this.lastEvent = 'connected';
+                    this._connected = true;
+                    this._lastError = '';
+                    this._lastEvent = 'connected';
                 };
                 socket.onmessage = event => this._handleMessage(event.data);
                 socket.onerror = () => {
-                    this.lastError = 'WebSocket connection failed';
+                    this._lastError = 'WebSocket connection failed';
                 };
                 socket.onclose = () => {
-                    this.connected = false;
+                    this._connected = false;
                     this.joined = false;
                     this.playerId = '';
                     this.players = [];
-                    this.lastEvent = 'disconnected';
+                    this._lastEvent = 'disconnected';
                 };
             } catch (error) {
-                this.lastError = String(error && error.message || error);
+                this._lastError = String(error && error.message || error);
             }
         }
 
@@ -116,7 +116,7 @@
                 oldSocket.onclose = null;
                 oldSocket.close();
             }
-            this.connected = false;
+            this._connected = false;
             this.joined = false;
             this.playerId = '';
             this.players = [];
@@ -126,12 +126,12 @@
         joinRoom(args) {
             const room = String(args.ROOM || '').trim();
             const name = String(args.NAME || 'Player').trim();
-            if (!this.connected) {
-                this.lastError = 'Connect to a server first';
+            if (!this._connected) {
+                this._lastError = 'Connect to a server first';
                 return;
             }
             if (!/^[a-zA-Z0-9_-]{1,32}$/.test(room)) {
-                this.lastError = 'Room name: 1–32 letters, numbers, _ or -';
+                this._lastError = 'Room name: 1–32 letters, numbers, _ or -';
                 return;
             }
             this.room = room;
@@ -164,7 +164,7 @@
             try {
                 data = JSON.parse(raw);
             } catch (error) {
-                this.lastError = 'Invalid message received from server';
+                this._lastError = 'Invalid message received from server';
                 return;
             }
 
@@ -173,7 +173,7 @@
                 this.joined = true;
                 this.playerId = String(data.playerId || '');
                 this.players = Array.isArray(data.players) ? data.players : [];
-                this.lastEvent = 'joined';
+                this._lastEvent = 'joined';
                 break;
             case 'players':
                 this.players = Array.isArray(data.players) ? data.players : [];
@@ -182,33 +182,33 @@
                 if (data.player && data.player.id) {
                     this.players = this.players.filter(p => p.id !== data.player.id).concat(data.player);
                 }
-                this.lastSender = String(data.player && data.player.id || '');
-                this.lastEvent = 'player joined';
+                this._lastSender = String(data.player && data.player.id || '');
+                this._lastEvent = 'player joined';
                 this._startHat('whenPlayerJoined');
                 break;
             case 'player_left':
                 this.players = this.players.filter(p => p.id !== data.playerId);
-                this.lastSender = String(data.playerId || '');
-                this.lastEvent = 'player left';
+                this._lastSender = String(data.playerId || '');
+                this._lastEvent = 'player left';
                 this._startHat('whenPlayerLeft');
                 break;
             case 'message':
-                this.lastMessage = String(data.message ?? '');
-                this.lastSender = String(data.from || '');
-                this.lastEvent = 'message';
+                this._lastMessage = String(data.message ?? '');
+                this._lastSender = String(data.from || '');
+                this._lastEvent = 'message';
                 this._startHat('whenMessageReceived');
                 break;
             case 'variable':
                 this.variables[String(data.key)] = String(data.value ?? '');
-                this.lastSender = String(data.playerId || '');
-                this.lastEvent = 'variable';
+                this._lastSender = String(data.playerId || '');
+                this._lastEvent = 'variable';
                 this._startHat('whenSharedVariable');
                 break;
             case 'position':
                 this.positions[String(data.playerId)] = {x: Number(data.x) || 0, y: Number(data.y) || 0};
                 break;
             case 'error':
-                this.lastError = String(data.message || 'Server error');
+                this._lastError = String(data.message || 'Server error');
                 break;
             }
         }
@@ -219,15 +219,15 @@
             }
         }
 
-        connected() { return this.connected; }
+        connected() { return this._connected; }
         inRoom() { return this.joined; }
         myId() { return this.playerId; }
         playerCount() { return this.players.length; }
         playerList() { return this.players.map(p => p.id).join(', '); }
-        lastMessage() { return this.lastMessage; }
-        lastSender() { return this.lastSender; }
-        lastEvent() { return this.lastEvent; }
-        lastError() { return this.lastError; }
+        lastMessage() { return this._lastMessage; }
+        lastSender() { return this._lastSender; }
+        lastEvent() { return this._lastEvent; }
+        lastError() { return this._lastError; }
         getSharedVariable(args) { return this.variables[String(args.KEY)] ?? ''; }
         getPlayerX(args) {
             const player = this._findPlayer(args.PLAYER);
@@ -240,9 +240,9 @@
         _findPlayer(id) {
             const key = String(id || '');
             const player = this.players.find(p => p.id === key);
-            if (player) return player;
             const pos = this.positions[key];
-            return pos ? pos : null;
+            if (pos) return pos;
+            return player || null;
         }
     }
 
