@@ -380,15 +380,12 @@ const ThreeDWorkspace = () => {
 
     const selectSceneObject = (id, event) => {
         if (event && (event.ctrlKey || event.metaKey)) {
-            setSelectedIds(current => {
-                const next = current.includes(id) ? current.filter(item => item !== id) : [...current, id];
-                if (!next.length) {
-                    setSelectedId('');
-                    return [];
-                }
-                if (!next.includes(selectedId)) setSelectedId(id);
-                return next;
-            });
+            const next = selectedIds.includes(id)
+                ? selectedIds.filter(item => item !== id)
+                : [...selectedIds, id];
+            setSelectedIds(next);
+            if (!next.length) setSelectedId('');
+            else if (!next.includes(selectedId)) setSelectedId(next[next.length - 1]);
             return;
         }
         setSelectedId(id);
@@ -471,6 +468,7 @@ const ThreeDWorkspace = () => {
             }));
             setObjects(current => [...current, groupCopy, ...childCopies]);
             setSelectedId(groupCopy.id);
+            setSelectedIds([groupCopy.id]);
             return;
         }
         const copy = {
@@ -488,15 +486,16 @@ const ThreeDWorkspace = () => {
 
     const deleteSelected = () => {
         if (!selectedObject) return;
-        const remaining = selectedObject.type === 'group'
-            ? objects.filter(object => object.id !== selectedId).map(object =>
-                object.parentId === selectedId ? {
-                    ...object,
-                    parentId: null,
-                    position: object.position.map((value, axis) => value + selectedObject.position[axis])
-                } : object
-            )
-            : objects.filter(object => object.id !== selectedId);
+        const deletedIds = new Set(selectedIds.length ? selectedIds : [selectedId]);
+        const deletedGroups = objects.filter(object => deletedIds.has(object.id) && object.type === 'group');
+        const remaining = objects.filter(object => !deletedIds.has(object.id)).map(object => {
+            const parent = deletedGroups.find(group => group.id === object.parentId);
+            return parent ? {
+                ...object,
+                parentId: null,
+                position: object.position.map((value, axis) => value + parent.position[axis])
+            } : object;
+        });
         setObjects(remaining);
         setSelectedId(remaining[0] ? remaining[0].id : '');
         setSelectedIds(remaining[0] ? [remaining[0].id] : []);
@@ -554,6 +553,7 @@ const ThreeDWorkspace = () => {
                 };
                 setObjects(current => [...current, importedObject]);
                 setSelectedId(importedObject.id);
+                setSelectedIds([importedObject.id]);
                 setError('');
                 return;
             }
@@ -564,6 +564,7 @@ const ThreeDWorkspace = () => {
             const imported = normalizeScene(parsed.objects);
             setObjects(imported);
             setSelectedId(imported[0] ? imported[0].id : '');
+            setSelectedIds(imported[0] ? [imported[0].id] : []);
             setSceneName(String(parsed.sceneName || 'Imported Scene').slice(0, 60));
             setError('');
         } catch (importError) {
@@ -610,7 +611,7 @@ const ThreeDWorkspace = () => {
                                         object.id === selectedId ? styles.objectSelected : styles.objectItem,
                                         object.visible === false ? styles.objectHidden : '',
                                         object.locked ? styles.objectLocked : ''
-                                    ].join(' ')} onClick={() => setSelectedId(object.id)} title={object.name}>
+                                    ].join(' ')} onClick={event => selectSceneObject(object.id, event)} title={object.name}>
                                         <span className={styles.objectGlyph}>{object.type === 'sphere' ? '●' : object.type === 'plane' ? '▱' : object.type === 'mesh' ? '△' : '■'}</span>
                                         <span className={styles.objectName}>{object.name}</span>
                                     </button>
