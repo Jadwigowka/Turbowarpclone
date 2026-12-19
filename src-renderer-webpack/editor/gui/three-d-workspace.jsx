@@ -1103,8 +1103,11 @@ const ThreeDWorkspace = () => {
                         <div className={styles.transformModes} role="group" aria-label="Camera view">
                             {[
                                 ['front', 'Front'],
+                                ['back', 'Back'],
                                 ['right', 'Right'],
+                                ['left', 'Left'],
                                 ['top', 'Top'],
+                                ['bottom', 'Bottom'],
                                 ['perspective', '3D']
                             ].map(([view, label]) => (
                                 <button

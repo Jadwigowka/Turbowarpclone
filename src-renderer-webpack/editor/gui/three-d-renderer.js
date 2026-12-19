@@ -1160,7 +1160,8 @@ export const createSceneRenderer = canvas => {
                 back: [-Math.PI / 2, 0],
                 right: [0, 0],
                 left: [Math.PI, 0],
-                top: [0, 1.35]
+                top: [0, 1.35],
+                bottom: [0, -1.35]
             };
             if (!views[view]) return;
             [yaw, pitch] = views[view];
