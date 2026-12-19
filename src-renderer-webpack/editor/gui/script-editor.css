@@ -4,7 +4,7 @@
     display: flex;
     min-width: 0;
     min-height: 0;
-    background: #1e1e1e;
+    background: #242424;
     color: #dce1ea;
     font-family: Inter, "Segoe UI", Arial, sans-serif;
     font-size: 12px;
@@ -15,8 +15,8 @@
     flex: 0 0 190px;
     flex-direction: column;
     min-width: 0;
-    background: #252525;
-    border-right: 1px solid #3b3b3b;
+    background: #383838;
+    border-right: 1px solid #1b1b1b;
 }
 
 .panelHeading {
@@ -26,7 +26,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 0 12px;
-    border-bottom: 1px solid #3b3b3b;
+    border-bottom: 1px solid #1b1b1b;
     color: #8992a2;
     font-size: 9px;
     font-weight: 750;
@@ -44,7 +44,7 @@
     width: 25px;
     height: 25px;
     border: 0;
-    border-radius: 4px;
+    border-radius: 2px;
     background: transparent;
     color: #aeb6c5;
     font-size: 17px;
@@ -73,7 +73,7 @@
     height: 31px;
     padding: 0 8px;
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: 2px;
     background: transparent;
     color: #b7bfcc;
     text-align: left;
@@ -82,14 +82,14 @@
 }
 
 .fileItemActive {
-    border-color: #34495e;
-    background: #34495e;
+    border-color: #3d5f86;
+    background: #3d5f86;
     color: #fff;
 }
 
 .fileType {
     flex: 0 0 auto;
-    color: #70b5e3;
+    color: #9abdf0;
     font-size: 10px;
     font-weight: 800;
 }
@@ -111,7 +111,7 @@
 .fileSidebarFooter {
     margin-top: auto;
     padding: 12px;
-    border-top: 1px solid #3b3b3b;
+    border-top: 1px solid #1b1b1b;
     color: #697283;
     font-size: 9px;
     letter-spacing: .1em;
@@ -131,8 +131,8 @@
     height: 37px;
     flex: 0 0 37px;
     overflow-x: auto;
-    background: #252525;
-    border-bottom: 1px solid #3b3b3b;
+    background: #383838;
+    border-bottom: 1px solid #1b1b1b;
 }
 
 .tab {
@@ -142,7 +142,7 @@
     min-width: 112px;
     padding: 0 12px;
     border: 0;
-    border-right: 1px solid #3b3b3b;
+    border-right: 1px solid #1b1b1b;
     border-bottom: 2px solid transparent;
     background: transparent;
     color: #929baa;
@@ -151,8 +151,8 @@
 }
 
 .tabActive {
-    border-bottom-color: #478cbf;
-    background: #303030;
+    border-bottom-color: #699ce8;
+    background: #383838;
     color: #f0f2f7;
 }
 
@@ -166,8 +166,8 @@
     gap: 9px;
     min-height: 42px;
     padding: 0 12px;
-    border-bottom: 1px solid #3b3b3b;
-    background: #252525;
+    border-bottom: 1px solid #1b1b1b;
+    background: #383838;
 }
 
 .languageLabel {
@@ -180,9 +180,9 @@
 .toolbar select,
 .search {
     height: 26px;
-    border: 1px solid #505050;
-    border-radius: 4px;
-    background: #2b2b2b;
+    border: 1px solid #555555;
+    border-radius: 2px;
+    background: #383838;
     color: #dce1ea;
     font: inherit;
     font-size: 11px;
@@ -204,9 +204,9 @@
 .toolButton {
     height: 26px;
     padding: 0 8px;
-    border: 1px solid #505050;
-    border-radius: 4px;
-    background: #2b2b2b;
+    border: 1px solid #555555;
+    border-radius: 2px;
+    background: #383838;
     color: #c4cad5;
     font: inherit;
     font-size: 10px;
@@ -233,9 +233,9 @@
 .saveButton {
     height: 26px;
     padding: 0 10px;
-    border: 1px solid #514d83;
-    border-radius: 4px;
-    background: #393653;
+    border: 1px solid #3d5f86;
+    border-radius: 2px;
+    background: #3d5f86;
     color: #eeedff;
     font: inherit;
     font-size: 10px;
@@ -247,7 +247,7 @@
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    background: #1e1e1e;
+    background: #242424;
 }
 
 .lineNumbers {
@@ -302,7 +302,7 @@
     background: transparent;
     color: transparent;
     -webkit-text-fill-color: transparent;
-    caret-color: #b4adff;
+    caret-color: #9abdf0;
     overflow: auto;
 }
 
@@ -318,7 +318,7 @@
 
 .codeHighlight :global(.token.keyword),
 .codeHighlight :global(.token.boolean) {
-    color: #c4a4ff;
+    color: #b7a4e0;
 }
 
 .codeHighlight :global(.token.string),
@@ -345,7 +345,7 @@
     height: 26px;
     padding: 0 11px;
     border: 1px solid #477b65;
-    border-radius: 4px;
+    border-radius: 2px;
     background: #294b3d;
     color: #d9f5e6;
     font: inherit;
@@ -364,8 +364,8 @@
     gap: 12px;
     min-height: 0;
     padding: 9px 12px;
-    border-top: 1px solid #3b3b3b;
-    background: #252525;
+    border-top: 1px solid #1b1b1b;
+    background: #383838;
 }
 
 .runtimeConsole {
@@ -434,7 +434,7 @@
     min-height: 0;
     overflow: hidden;
     border: 1px solid #414957;
-    border-radius: 4px;
+    border-radius: 2px;
     background-color: #222a34;
     background-image:
         linear-gradient(rgba(132, 148, 170, .08) 1px, transparent 1px),
@@ -460,7 +460,7 @@
     padding: 5px 8px;
     overflow: hidden;
     border: 1px solid #d9dce4;
-    border-radius: 9px;
+    border-radius: 2px;
     background: #f5f5f7;
     color: #242832;
     font-size: 10px;
@@ -506,8 +506,8 @@
     gap: 15px;
     min-height: 25px;
     padding: 0 10px;
-    border-top: 1px solid #3b3b3b;
-    background: #2b2b2b;
+    border-top: 1px solid #1b1b1b;
+    background: #383838;
     color: #8e98a8;
     font-size: 9px;
 }
@@ -521,8 +521,8 @@
     flex: 0 0 220px;
     flex-direction: column;
     min-width: 0;
-    border-left: 1px solid #3b3b3b;
-    background: #252525;
+    border-left: 1px solid #1b1b1b;
+    background: #383838;
 }
 
 .inspectorBody {
@@ -539,7 +539,7 @@
     display: flex;
     gap: 8px;
     padding: 8px 6px;
-    border-bottom: 1px solid #3b3b3b;
+    border-bottom: 1px solid #1b1b1b;
 }
 
 .warning > span {
@@ -598,7 +598,7 @@
 
 .variablesSection {
     margin-top: 16px;
-    border-top: 1px solid #3b3b3b;
+    border-top: 1px solid #1b1b1b;
 }
 
 .variablesSection > .panelHeading {
@@ -617,9 +617,9 @@
     justify-content: space-between;
     gap: 8px;
     padding: 6px 7px;
-    border: 1px solid #3b3b3b;
-    border-radius: 4px;
-    background: #2b2b2b;
+    border: 1px solid #1b1b1b;
+    border-radius: 2px;
+    background: #383838;
     font: 10px "SFMono-Regular", Consolas, monospace;
 }
 
