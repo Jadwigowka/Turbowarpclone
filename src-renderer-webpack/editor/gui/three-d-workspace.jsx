@@ -481,11 +481,7 @@ const ThreeDWorkspace = () => {
 
     useEffect(() => {
         if (rendererRef.current) rendererRef.current.setSelectedId(selectedId);
-        const selected = objects.find(object => object.id === selectedId);
-        if (selected && selected.type === 'group') {
-            setTransformMode('move');
-            if (rendererRef.current) rendererRef.current.setTransformMode('move');
-        }
+
     }, [selectedId]);
 
     const selectSceneObject = (id, event) => {
@@ -707,7 +703,7 @@ const ThreeDWorkspace = () => {
                     <button type="button" onClick={() => addObject('cube')}>+ Cube</button>
                     <button type="button" onClick={() => addObject('sphere')}>+ Sphere</button>
                     <button type="button" onClick={() => addObject('plane')}>+ Plane</button>
-                    <button type="button" onClick={createGroup} disabled={!selectedIds.length || selectedIds.some(id => { const object = objects.find(item => item.id === id); return !object || object.type === 'group'; })}>Group selected</button>
+                    <button type="button" onClick={createGroup} disabled={!selectedIds.length || selectedIds.some(id => { const object = objects.find(item => item.id === id); return !object || object.type === 'group'; }) || new Set(selectedIds.map(id => objects.find(object => object.id === id)?.parentId || null)).size > 1}>Group selected</button>
                 </div>
                 <div className={styles.panelHeading}>SCENE <span>{objects.filter(object => object.type !== 'group').length} objects</span></div>
                 <div className={styles.objectList}>
@@ -763,7 +759,7 @@ const ThreeDWorkspace = () => {
                                     key={mode}
                                     type="button"
                                     className={transformMode === mode ? styles.modeActive : ''}
-                                    disabled={selectedObject && selectedObject.type === 'group' && mode !== 'move'}
+                                    
                                     aria-pressed={transformMode === mode}
                                     onClick={() => {
                                         setTransformMode(mode);
@@ -830,7 +826,7 @@ const ThreeDWorkspace = () => {
                         onKeyDown={event => {
                             const modes = {g: 'move', r: 'rotate', s: 'scale'};
                             const mode = modes[event.key.toLowerCase()];
-                            if (mode && !(selectedObject && selectedObject.type === 'group' && mode !== 'move')) {
+                            if (mode) {
                                 event.preventDefault();
                                 setTransformMode(mode);
                                 if (rendererRef.current) rendererRef.current.setTransformMode(mode);
@@ -868,24 +864,28 @@ const ThreeDWorkspace = () => {
                         <label className={styles.propertyLabel}>Type
                             <input value={selectedObject.type} readOnly />
                         </label>
-                        {selectedObject.type !== 'group' ? (
-                            <label className={styles.propertyLabel}>Group
-                                <select value={selectedObject.parentId || ''} onChange={event => {
-                                    const oldParent = groups.find(group => group.id === selectedObject.parentId);
-                                    const newParent = groups.find(group => group.id === event.target.value);
-                                    const worldPosition = selectedObject.position.map((value, axis) => value + (oldParent ? oldParent.position[axis] : 0));
-                                    const position = worldPosition.map((value, axis) => value - (newParent ? newParent.position[axis] : 0));
-                                    setObjects(current => current.map(object => object.id === selectedId ? {...object, parentId: newParent ? newParent.id : null, position} : object));
-                                }}>
-                                    <option value="">No group</option>
-                                    {groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
-                                </select>
-                            </label>
-                        ) : <div className={styles.propertiesFootnote}>Group is an organizational folder. Its children keep independent transforms.</div>}
+                        <label className={styles.propertyLabel}>Parent group
+                            <select value={selectedObject.parentId || ''} onChange={event => {
+                                const newParent = groups.find(group => group.id === event.target.value) || null;
+                                if (newParent && (newParent.id === selectedId || getAncestorGroups(newParent).some(group => group.id === selectedId))) return;
+                                const transform = reparentTransform(selectedObject, newParent, objects);
+                                if (!transform) return;
+                                setObjects(current => current.map(object => object.id === selectedId
+                                    ? {...object, parentId: newParent ? newParent.id : null, ...transform}
+                                    : object
+                                ));
+                            }}>
+                                <option value="">Scene root</option>
+                                {groups.filter(group =>
+                                    group.id !== selectedId &&
+                                    !getAncestorGroups(group).some(ancestor => ancestor.id === selectedId)
+                                ).map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
+                            </select>
+                        </label>
                         <label className={styles.propertyLabel}>Color
                             <input className={styles.colorInput} type="color" value={selectedObject.color} onChange={event => updateSelected('color', 0, event.target.value)} />
                         </label>
-                        {(selectedObject.type === 'group' ? ['position'] : ['position', 'rotation', 'scale']).map(property => (
+                        {['position', 'rotation', 'scale'].map(property => (
                             <div className={styles.transformGroup} key={property}>
                                 <div className={styles.transformHeading}>{property}</div>
                                 <div className={styles.axisInputs}>
@@ -907,7 +907,7 @@ const ThreeDWorkspace = () => {
                 )}
                 <div className={styles.propertiesFootnote}>
                     {selectedObject && selectedObject.type === 'group'
-                        ? 'Group position is inherited by its children. Child rotation and scale remain independent.'
+                        ? 'Position, rotation and scale are inherited by nested child objects.'
                         : selectedTransformLocked
                             ? 'Object or its parent group is locked. Unlock it in the Scene panel to edit transforms.'
                             : 'Transforms are measured in scene units. Rotation values are degrees.'}
