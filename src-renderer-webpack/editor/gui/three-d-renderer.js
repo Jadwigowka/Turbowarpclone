@@ -1131,6 +1131,7 @@ export const createSceneRenderer = canvas => {
                 movePlaneHandles.xy, movePlaneHandles.xz, movePlaneHandles.yz].forEach(mesh => {
                 gl.deleteBuffer(mesh.positionBuffer);
                 gl.deleteBuffer(mesh.normalBuffer);
+                gl.deleteBuffer(mesh.indexBuffer);
             });
             gl.deleteProgram(shader.program);
         }
