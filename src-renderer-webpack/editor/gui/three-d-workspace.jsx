@@ -792,6 +792,17 @@ const ThreeDWorkspace = () => {
         }));
     };
 
+    const toggleSelectedProperty = property => {
+        const selectedObjects = objects.filter(object => selectedIds.includes(object.id));
+        if (!selectedObjects.length) return;
+        const shouldEnable = selectedObjects.some(object =>
+            property === 'visible' ? object.visible === false : object.locked !== true
+        );
+        setObjects(current => current.map(object =>
+            selectedIds.includes(object.id) ? {...object, [property]: shouldEnable} : object
+        ));
+    };
+
     const exportScene = () => {
         const blob = new Blob([JSON.stringify({version: 1, sceneName, objects}, null, 2)], {type: 'application/json'});
         const url = URL.createObjectURL(blob);
@@ -952,6 +963,12 @@ const ThreeDWorkspace = () => {
                     <button type="button" onClick={duplicateSelected} disabled={!selectedObject}>Duplicate</button>
                     <button type="button" onClick={renameSelected} disabled={!selectedObject || selectedIds.length > 1}>Rename</button>
                     <button type="button" onClick={deleteSelected} disabled={!selectedObject}>Delete</button>
+                    <button type="button" onClick={() => toggleSelectedProperty('visible')} disabled={!selectedIds.length}>
+                        {selectedIds.length && selectedIds.every(id => objects.find(object => object.id === id)?.visible !== false) ? 'Hide selected' : 'Show selected'}
+                    </button>
+                    <button type="button" onClick={() => toggleSelectedProperty('locked')} disabled={!selectedIds.length}>
+                        {selectedIds.length && selectedIds.every(id => objects.find(object => object.id === id)?.locked === true) ? 'Unlock selected' : 'Lock selected'}
+                    </button>
                 </div>
                 <div className={styles.panelFootnote}>Ctrl/Cmd-click selects multiple objects. Eye toggles visibility; lock prevents transforms.</div>
             </aside>
