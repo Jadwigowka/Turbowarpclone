@@ -1,0 +1,171 @@
+/*
+ * Godot-inspired editor chrome.
+ * Keep Scratch's category colors and stage artwork intact; theme the surrounding
+ * application chrome, dock panels, controls, dialogs and custom workspaces.
+ */
+:global(:root) {
+    --godot-bg: #1e1e1e;
+    --godot-panel: #252525;
+    --godot-panel-raised: #2b2b2b;
+    --godot-panel-hover: #353535;
+    --godot-border: #3b3b3b;
+    --godot-border-strong: #505050;
+    --godot-text: #e5e5e5;
+    --godot-muted: #a0a0a0;
+    --godot-accent: #478cbf;
+    --godot-accent-hover: #5aa4d9;
+    --godot-selection: #34495e;
+    --godot-danger: #a83b3b;
+    --godot-success: #3d8055;
+    color-scheme: dark;
+}
+:global(html), :global(body), :global(#app) {
+    background: var(--godot-bg);
+    color: var(--godot-text);
+}
+:global(body) {
+    scrollbar-color: #555 #252525;
+}
+:global(*) {
+    scrollbar-width: thin;
+    scrollbar-color: #555 #252525;
+}
+:global(*::-webkit-scrollbar) {
+    width: 10px;
+    height: 10px;
+}
+:global(*::-webkit-scrollbar-track) {
+    background: #222;
+}
+:global(*::-webkit-scrollbar-thumb) {
+    border: 2px solid #222;
+    border-radius: 6px;
+    background: #555;
+}
+:global(*::-webkit-scrollbar-thumb:hover) {
+    background: #707070;
+}
+:global(button), :global(input), :global(select), :global(textarea) {
+    font-family: inherit;
+}
+:global(button) {
+    transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+:global(button:focus-visible), :global(input:focus-visible),
+:global(select:focus-visible), :global(textarea:focus-visible) {
+    outline: 2px solid var(--godot-accent);
+    outline-offset: 1px;
+}
+/* Scratch application chrome */
+:global(.gui) {
+    background: var(--godot-bg);
+    color: var(--godot-text);
+}
+:global(.menu-bar), :global(.menu-bar_menu-bar), :global(.menu-bar_menu-bar-item) {
+    background: var(--godot-panel);
+    color: var(--godot-text);
+}
+:global(.menu-bar) {
+    border-bottom: 1px solid var(--godot-border);
+    box-shadow: none;
+}
+:global(.menu-bar_menu-bar-item) {
+    border-radius: 3px;
+}
+:global(.menu-bar_menu-bar-item:hover), :global(.menu-bar_menu-bar-item.active) {
+    background: var(--godot-panel-hover);
+}
+:global(.gui_tab), :global(.gui_tab-list) {
+    background: var(--godot-panel);
+}
+:global(.gui_tab) {
+    border-color: var(--godot-border);
+    color: var(--godot-muted);
+}
+:global(.gui_tab.is-selected), :global(.gui_tab[aria-selected="true"]) {
+    border-bottom: 2px solid var(--godot-accent);
+    color: var(--godot-text);
+}
+:global(.blocklyToolboxDiv), :global(.blocklyFlyout), :global(.blocklyFlyoutBackground) {
+    background-color: var(--godot-panel) !important;
+}
+:global(.blocklyTreeRow:hover), :global(.blocklyTreeRow.blocklyTreeSelected) {
+    background: var(--godot-panel-hover) !important;
+}
+:global(.blocklyMainBackground) {
+    stroke: var(--godot-border) !important;
+}
+:global(.blocklyScrollbarHandle) {
+    fill: #666 !important;
+}
+:global(.stage-header_stage-header-wrapper), :global(.stage-header_stage-menu), :global(.stage-header_stage-size-row) {
+    background: var(--godot-panel);
+    color: var(--godot-text);
+}
+:global(.stage-wrapper), :global(.stage_stage) {
+    background: #151515;
+}
+:global(.monitor_monitor) {
+    border: 1px solid var(--godot-border);
+    border-radius: 3px;
+    box-shadow: 0 2px 6px #0008;
+}
+:global(.react-tabs__tab-list) {
+    border-bottom: 1px solid var(--godot-border);
+    background: var(--godot-panel);
+}
+:global(.react-tabs__tab) {
+    border: 0;
+    border-radius: 3px 3px 0 0;
+    color: var(--godot-muted);
+}
+:global(.react-tabs__tab--selected) {
+    border-bottom: 2px solid var(--godot-accent);
+    background: var(--godot-panel-raised);
+    color: var(--godot-text);
+}
+:global(input), :global(select), :global(textarea) {
+    border-color: var(--godot-border-strong);
+    background-color: #202020;
+    color: var(--godot-text);
+}
+:global(input:hover), :global(select:hover), :global(textarea:hover) {
+    border-color: #686868;
+}
+:global(input:focus), :global(select:focus), :global(textarea:focus) {
+    border-color: var(--godot-accent);
+}
+:global(.modal_modal-overlay), :global(.modal-content), :global(.prompt_modal-content) {
+    color: var(--godot-text);
+}
+:global(.modal-content), :global(.prompt_modal-content) {
+    border: 1px solid var(--godot-border);
+    border-radius: 5px;
+    background: var(--godot-panel);
+    box-shadow: 0 12px 40px #0009;
+}
+/* Consistent Godot-like dock styling for the custom editors */
+:global(.workspace3d), :global(.spikeWorkspace) {
+    background: var(--godot-bg);
+    color: var(--godot-text);
+    font-family: Inter, "Segoe UI", sans-serif;
+}
+:global(.workspace3d) {
+    --dock-bg: #252525;
+    --dock-raised: #2b2b2b;
+    --dock-border: #3b3b3b;
+    --dock-accent: #478cbf;
+}
+:global(.spikeWorkspace) {
+    --dock-bg: #252525;
+    --dock-raised: #2b2b2b;
+    --dock-border: #3b3b3b;
+    --dock-accent: #478cbf;
+}
+:global(.workspace3d button:hover), :global(.spikeWorkspace button:hover) {
+    border-color: var(--godot-accent);
+}
+:global(.workspace3d button:focus-visible), :global(.spikeWorkspace button:focus-visible) {
+    outline: 2px solid var(--godot-accent);
+    outline-offset: 1px;
+}
