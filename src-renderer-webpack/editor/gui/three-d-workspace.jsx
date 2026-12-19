@@ -26,10 +26,8 @@ const readVector = (value, fallback, minimum = -Infinity) => Array.isArray(value
 
 const {
     identityMatrix,
-    multiplyMatrices,
     invertMatrix,
     getWorldMatrix,
-    decomposeMatrix,
     reparentTransform
 } = require('./three-d-math');
 
