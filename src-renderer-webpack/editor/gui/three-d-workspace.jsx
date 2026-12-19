@@ -421,6 +421,21 @@ const ThreeDWorkspace = () => {
 
     const duplicateSelected = () => {
         if (!selectedObject) return;
+        if (selectedObject.type === 'group') {
+            const groupCopy = {...selectedObject, id: createId(), name: selectedObject.name + ' Copy'};
+            const childCopies = objects.filter(object => object.parentId === selectedId).map(object => ({
+                ...object,
+                id: createId(),
+                name: object.name + ' Copy',
+                parentId: groupCopy.id,
+                position: [object.position[0] + .75, object.position[1], object.position[2] + .5],
+                visible: true,
+                locked: false
+            }));
+            setObjects(current => [...current, groupCopy, ...childCopies]);
+            setSelectedId(groupCopy.id);
+            return;
+        }
         const copy = {
             ...selectedObject,
             id: createId(),
@@ -626,7 +641,7 @@ const ThreeDWorkspace = () => {
                                 >{space === 'global' ? 'Global' : 'Local'}</button>
                             ))}
                         </div>
-                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.focusSelected()} disabled={!selectedObject || selectedObject.visible === false}>Focus (F)</button>
+                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.focusSelected()} disabled={!selectedObject || selectedObject.visible === false || selectedObject.type === 'group'}>Focus (F)</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.frameScene()} disabled={!objects.some(object => object.visible !== false)}>Frame all (Home)</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
                         <button type="button" onClick={exportScene}>Export scene</button>
@@ -712,9 +727,11 @@ const ThreeDWorkspace = () => {
                     </>
                 )}
                 <div className={styles.propertiesFootnote}>
-                    {selectedObject && selectedObject.locked
-                        ? 'Object is locked. Unlock it in the Scene panel to edit transforms.'
-                        : 'Transforms are measured in scene units. Rotation values are degrees.'}
+                    {selectedObject && selectedObject.type === 'group'
+                        ? 'Group is an organizational folder. Move objects into it with the Group selector.'
+                        : selectedObject && selectedObject.locked
+                            ? 'Object is locked. Unlock it in the Scene panel to edit transforms.'
+                            : 'Transforms are measured in scene units. Rotation values are degrees.'}
                 </div>
             </aside>
         </div>
