@@ -828,6 +828,8 @@ export const createSceneRenderer = canvas => {
             selectedId = id || '';
         },
         setTransformMode(mode) {
+            const selected = objects.find(object => object.id === selectedId);
+            if (selected && selected.type === 'group' && mode !== 'move') return;
             if (['move', 'rotate', 'scale'].includes(mode)) transformMode = mode;
         },
         setAxisSpace(space) {
