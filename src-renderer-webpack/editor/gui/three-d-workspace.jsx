@@ -364,6 +364,11 @@ const ThreeDWorkspace = () => {
 
     useEffect(() => {
         if (rendererRef.current) rendererRef.current.setSelectedId(selectedId);
+        const selected = objects.find(object => object.id === selectedId);
+        if (selected && selected.type === 'group') {
+            setTransformMode('move');
+            if (rendererRef.current) rendererRef.current.setTransformMode('move');
+        }
     }, [selectedId]);
 
     const groups = objects.filter(object => object.type === 'group');
