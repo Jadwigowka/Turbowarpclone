@@ -55,6 +55,7 @@
 
 .sceneNameLabel input,
 .propertyLabel input,
+.propertyLabel select,
 .axisInputs input {
     width: 100%;
     min-width: 0;
@@ -102,10 +103,16 @@
     gap: 3px;
 }
 
-.objectRow {
+.objectRow,
+.objectChildRow {
     display: flex;
     align-items: center;
     gap: 2px;
+}
+
+.objectChildRow {
+    padding-left: 17px;
+    border-left: 1px solid #3a414e;
 }
 
 .objectItem,
