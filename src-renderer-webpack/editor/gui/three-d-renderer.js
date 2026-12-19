@@ -500,7 +500,7 @@ export const createSceneRenderer = canvas => {
 
     const drawTransformGizmo = (viewProjection) => {
         const selected = objects.find(object => object.id === selectedId);
-        if (!selected || selected.visible === false || selected.locked) return;
+        if (!selected || selected.visible === false || selected.locked || selected.type === 'group') return;
         const position = selected.position || [0, 0, 0];
         const size = Math.max(.65, Math.min(2.2, distance * .22));
         let model = translation(position[0], position[1], position[2]);
@@ -529,7 +529,7 @@ export const createSceneRenderer = canvas => {
 
     const getAxisAtPointer = (clientX, clientY) => {
         const selected = objects.find(object => object.id === selectedId);
-        if (!selected || selected.visible === false || selected.locked) return null;
+        if (!selected || selected.visible === false || selected.locked || selected.type === 'group') return null;
         const rect = canvas.getBoundingClientRect();
         const {viewProjection} = getCameraState(rect.width / rect.height);
         const origin = projectPoint(selected.position, viewProjection, rect);
