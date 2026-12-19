@@ -1,6 +1,7 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import styles from './script-editor.css';
 import {createInitialState, parseScratchText, runScratchText} from './scratch-text-runtime';
+import {convertScratchTextToPython, convertPythonToScratchText} from './scratch-python-converter';
 import {getScratchVM} from './scratch-vm-bridge';
 import {loadWorkspaceData, saveWorkspaceData, PROJECT_CHANGE_EVENT} from './project-store';
 
@@ -196,12 +197,56 @@ const ScriptEditor = ({projectName, setProjectName}) => {
     };
 
     const changeLanguage = language => {
+        if (language === activeFile.language) return;
+        let nextContent = activeFile.content;
+        if (activeFile.language === 'scratchtext' && language === 'python') {
+            try {
+                nextContent = convertScratchTextToPython(activeFile.content, parseScratchText);
+            } catch (error) {
+                window.alert('Nie można przekonwertować Scratch Text na Python: ' + error.message);
+                return;
+            }
+        } else if (activeFile.language === 'python' && language === 'scratchtext') {
+            try {
+                nextContent = convertPythonToScratchText(activeFile.content);
+            } catch (error) {
+                window.alert('Nie można przekonwertować Python na Scratch Text' +
+                    (error.line ? ' (linia ' + error.line + ')' : '') + ': ' + error.message);
+                return;
+            }
+        }
         const extension = language === 'python' ? 'py' : language === 'scratchtext' ? 'tw' : 'txt';
         setFiles(current => current.map(file => file.id === activeId
-            ? {...file, language, name: file.name.replace(/\.[^.]+$/, '') + `.${extension}`}
+            ? {...file, language, content: nextContent, name: file.name.replace(/\.[^.]+$/, '') + '.' + extension}
             : file
         ));
         markDirty(activeId);
+    };
+
+    const convertActiveFile = () => {
+        if (!['python', 'scratchtext'].includes(activeFile.language)) return;
+        const nextLanguage = activeFile.language === 'scratchtext' ? 'python' : 'scratchtext';
+        try {
+            const converted = nextLanguage === 'python'
+                ? convertScratchTextToPython(activeFile.content, parseScratchText)
+                : convertPythonToScratchText(activeFile.content);
+            const extension = nextLanguage === 'python' ? 'py' : 'tw';
+            setFiles(current => current.map(file => file.id === activeId
+                ? {
+                    ...file,
+                    language: nextLanguage,
+                    name: file.name.replace(/\.[^.]+$/, '') + '.' + extension,
+                    content: converted
+                }
+                : file
+            ));
+            markDirty(activeId);
+            setSearch('');
+            setSearchIndex(-1);
+            setRuntimeError(null);
+        } catch (error) {
+            window.alert('Konwersja nie powiodła się' + (error.line ? ' (linia ' + error.line + ')' : '') + ': ' + error.message);
+        }
     };
 
     const saveDraft = async () => {
@@ -657,6 +702,16 @@ const ScriptEditor = ({projectName, setProjectName}) => {
                         <option value="scratchtext">Scratch Text</option>
                         <option value="plaintext">Plain Text</option>
                     </select>
+                    {['python', 'scratchtext'].includes(activeFile.language) ? (
+                        <button
+                            type="button"
+                            className={styles.toolButton}
+                            onClick={convertActiveFile}
+                            title="Konwertuj obsługiwany podzbiór instrukcji do drugiego języka"
+                        >
+                            {activeFile.language === 'scratchtext' ? '→ Python' : '→ Scratch Text'}
+                        </button>
+                    ) : null}
                     {activeFile.language === 'scratchtext' ? (
                         <>
                             <label className={styles.languageLabel} htmlFor="scratch-runtime-mode">RUN TARGET</label>
