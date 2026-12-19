@@ -500,7 +500,7 @@ export const createSceneRenderer = canvas => {
 
     const drawTransformGizmo = (viewProjection) => {
         const selected = objects.find(object => object.id === selectedId);
-        if (!selected || selected.visible === false || selected.locked) return;
+        if (!selected || selected.visible === false || selected.locked || selected.type === 'group') return;
         const position = selected.position || [0, 0, 0];
         const size = Math.max(.65, Math.min(2.2, distance * .22));
         let model = translation(position[0], position[1], position[2]);
@@ -529,7 +529,7 @@ export const createSceneRenderer = canvas => {
 
     const getAxisAtPointer = (clientX, clientY) => {
         const selected = objects.find(object => object.id === selectedId);
-        if (!selected || selected.visible === false || selected.locked) return null;
+        if (!selected || selected.visible === false || selected.locked || selected.type === 'group') return null;
         const rect = canvas.getBoundingClientRect();
         const {viewProjection} = getCameraState(rect.width / rect.height);
         const origin = projectPoint(selected.position, viewProjection, rect);
@@ -606,7 +606,7 @@ export const createSceneRenderer = canvas => {
         drawMesh(axes.z, identity(), [.28, .48, .82], viewProjection, false);
 
         objects.forEach(object => {
-            if (object.visible === false) return;
+            if (object.visible === false || object.type === 'group') return;
             const mesh = object.type === 'mesh' ? customMeshes.get(object.id) : meshes[object.type];
             if (mesh) drawMesh(mesh, modelMatrix(object), hexToRgb(object.color), viewProjection, true);
         });
@@ -644,7 +644,7 @@ export const createSceneRenderer = canvas => {
         let nearest = null;
         let nearestDistance = Infinity;
         objects.forEach(object => {
-            if (object.visible === false) return;
+            if (object.visible === false || object.type === 'group') return;
             const hitDistance = intersectObject(rayOrigin, direction, object);
             if (hitDistance < nearestDistance) {
                 nearest = object;
@@ -830,7 +830,7 @@ export const createSceneRenderer = canvas => {
         },
         focusSelected() {
             const selected = objects.find(object => object.id === selectedId);
-            if (!selected || selected.visible === false) return false;
+            if (!selected || selected.visible === false || selected.type === 'group') return false;
             target = [...(selected.position || [0, 0, 0])];
             const scale = selected.scale || [1, 1, 1];
             const radius = Math.max(...scale.map(value => Math.abs(value))) *
@@ -839,7 +839,7 @@ export const createSceneRenderer = canvas => {
             return true;
         },
         frameScene() {
-            const visible = objects.filter(object => object.visible !== false);
+            const visible = objects.filter(object => object.visible !== false && object.type !== 'group');
             if (!visible.length) {
                 this.resetCamera();
                 return false;

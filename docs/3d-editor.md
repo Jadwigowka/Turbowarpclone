@@ -9,7 +9,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 - Ground grid and X/Z axis guides.
 - Cube, sphere, and plane primitives.
 - Import Wavefront OBJ models (triangulated polygon faces; generated flat normals) and basic GLB 2.0 models with embedded binary geometry (triangle primitives, float32 positions/normals, uint8/uint16/uint32 indices). Both formats have 10 MB file / 20,000 triangle limits.
-- Scene object list with selection, rename, duplicate, delete, visibility toggles, and transform locks. Hidden objects are not rendered or selectable in the viewport; locked objects remain selectable but cannot be transformed.
+- Scene hierarchy with organizational groups, selection, rename, duplicate, delete, visibility toggles, and transform locks. Groups can contain objects and can be collapsed; child transforms remain independent. Hidden objects are not rendered or selectable in the viewport; locked objects remain selectable but cannot be transformed.
 - Position, rotation (degrees), scale, and base-color properties.
 - Colored X/Y/Z gizmos with visible endpoint handles for moving and scaling, plus selectable rotation rings in Rotate mode. Rotation drag tracks pointer angle around the gizmo center. Global and Local axis spaces are supported.
 - Hold Shift while dragging a gizmo to snap movement to 0.25 units, rotation to 15 degrees, or scale to 0.1 increments.
@@ -32,6 +32,8 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Axis space | Global / Local toggle; Local follows the selected object's rotation |
 | Reset transform mode | Escape |
 | Duplicate / rename / delete | Scene panel buttons |
+| Organize objects | Select an object and choose Group selected; use the Group selector in Properties to move it between groups |
+| Collapse a group | Arrow beside the group in the Scene panel |
 | Visibility | Eye control beside each object |
 | Transform lock | Lock control beside each object; locked objects remain selectable but cannot be transformed |
 | Fixed camera view | Front / Right / Top / 3D buttons |
@@ -45,7 +47,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 
 ## Scene format
 
-Scene files are JSON with a version field and an array of objects. Each object stores an ID, name, type, position, rotation, scale, visibility, lock state, and hex base color. Imported OBJ and GLB objects store triangulated vertex positions and normals. GLB import currently supports embedded binary geometry and triangle primitives; external buffers, sparse accessors, morph targets, non-triangle primitives, and material/texture data are not imported.
+Scene files are JSON with a version field and an array of objects. Each scene entry stores an ID, name, type, optional parent group ID, position, rotation, scale, visibility, lock state, and hex base color. Groups are organizational folders; they do not yet apply transforms to their children. Imported OBJ and GLB objects store triangulated vertex positions and normals. GLB import currently supports embedded binary geometry and triangle primitives; external buffers, sparse accessors, morph targets, non-triangle primitives, and material/texture data are not imported.
 
 The workspace validates imported object types and transform vectors. Scene files are limited to 10 MB.
 
@@ -53,7 +55,7 @@ The workspace validates imported object types and transform vectors. Scene files
 
 1. Add arrowheads, true 3D drag-plane handling, and improved transform feedback.
 2. Broader glTF/GLB support and OBJ material support.
-3. Hierarchy and parent-child transforms.
+3. Parent-child transform inheritance and group-level transforms.
 4. Textures, material parameters, and lighting controls.
 5. Additional camera controls and view navigation.
 6. Animation timeline and keyframes.
