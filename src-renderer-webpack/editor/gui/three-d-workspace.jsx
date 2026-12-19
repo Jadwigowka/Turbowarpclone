@@ -574,13 +574,27 @@ const ThreeDWorkspace = () => {
     const duplicateSelected = () => {
         if (!selectedObject) return;
         if (selectedObject.type === 'group') {
-            const groupCopy = {...selectedObject, id: createId(), name: selectedObject.name + ' Copy'};
-            const childCopies = objects.filter(object => object.parentId === selectedId).map(object => ({
+            const subtree = [];
+            const collectChildren = parentId => objects.filter(object => object.parentId === parentId).forEach(object => {
+                subtree.push(object);
+                if (object.type === 'group') collectChildren(object.id);
+            });
+            collectChildren(selectedId);
+            const idMap = new Map([[selectedId, createId()]]);
+            subtree.forEach(object => idMap.set(object.id, createId()));
+            const groupCopy = {
+                ...selectedObject,
+                id: idMap.get(selectedId),
+                name: selectedObject.name + ' Copy',
+                position: [selectedObject.position[0] + .75, selectedObject.position[1], selectedObject.position[2] + .5],
+                visible: true,
+                locked: false
+            };
+            const childCopies = subtree.map(object => ({
                 ...object,
-                id: createId(),
+                id: idMap.get(object.id),
                 name: object.name + ' Copy',
-                parentId: groupCopy.id,
-                position: [object.position[0] + .75, object.position[1], object.position[2] + .5],
+                parentId: idMap.get(object.parentId) || object.parentId,
                 visible: true,
                 locked: false
             }));
@@ -810,7 +824,7 @@ const ThreeDWorkspace = () => {
                                 >{space === 'global' ? 'Global' : 'Local'}</button>
                             ))}
                         </div>
-                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.focusSelected()} disabled={!selectedObject || selectedObject.visible === false || (selectedParentGroup && selectedParentGroup.visible === false)}>Focus (F)</button>
+                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.focusSelected()} disabled={!selectedObject || selectedObject.visible === false || getAncestorGroups(selectedObject).some(group => group.visible === false)}>Focus (F)</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.frameScene()} disabled={!objects.some(object => object.visible !== false)}>Frame all (Home)</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
                         <button type="button" onClick={exportScene}>Export scene</button>
