@@ -405,6 +405,23 @@
     margin-bottom: 2px;
 }
 
+.resetTransformButton {
+    min-height: 29px;
+    border: 1px solid #444a59;
+    border-radius: 4px;
+    padding: 0 8px;
+    background: #252a34;
+    color: #cbd2de;
+    font: inherit;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.resetTransformButton:disabled {
+    cursor: not-allowed;
+    opacity: .4;
+}
+
 .colorInput {
     height: 32px !important;
     padding: 3px !important;
