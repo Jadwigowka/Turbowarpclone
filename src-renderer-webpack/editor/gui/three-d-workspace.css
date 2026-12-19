@@ -219,6 +219,12 @@
     gap: 6px;
 }
 
+.addButtons button:disabled,
+.sceneActions button:disabled {
+    cursor: not-allowed;
+    opacity: .4;
+}
+
 .sceneActions button:disabled {
     cursor: not-allowed;
     opacity: .4;
