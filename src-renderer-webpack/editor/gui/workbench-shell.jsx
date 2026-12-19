@@ -234,8 +234,7 @@ const WorkbenchShell = ({children}) => {
                                     </button>
                                 </div>
                                 <div className={styles.homeFooter}>
-                                    <strong>Gotowe do pracy</strong>
-                                    <span>Scratch i edytor skryptów są dostępne od razu. LEGO SPIKE wymaga podłączenia kompatybilnego Huba.</span>
+                                    Scratch 2D i edytor skryptów są dostępne od razu. LEGO SPIKE wymaga podłączenia Huba.
                                 </div>
                             </div>
                         ) : null}
