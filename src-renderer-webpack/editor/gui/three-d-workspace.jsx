@@ -277,6 +277,7 @@ const ThreeDWorkspace = () => {
     const [sceneName, setSceneName] = useState('Scene');
     const [transformMode, setTransformMode] = useState('move');
     const [axisSpace, setAxisSpace] = useState('global');
+    const [projectionMode, setProjectionMode] = useState('perspective');
 
     const selectedObject = objects.find(object => object.id === selectedId) || null;
 
@@ -518,6 +519,20 @@ const ThreeDWorkspace = () => {
                                 >{label}</button>
                             ))}
                         </div>
+                        <div className={styles.transformModes} role="group" aria-label="Projection mode">
+                            {['perspective', 'orthographic'].map(mode => (
+                                <button
+                                    key={mode}
+                                    type="button"
+                                    className={projectionMode === mode ? styles.modeActive : ''}
+                                    aria-pressed={projectionMode === mode}
+                                    onClick={() => {
+                                        setProjectionMode(mode);
+                                        if (rendererRef.current) rendererRef.current.setProjectionMode(mode);
+                                    }}
+                                >{mode === 'perspective' ? 'Perspective' : 'Orthographic'}</button>
+                            ))}
+                        </div>
                         <div className={styles.transformModes} role="group" aria-label="Transform axis space">
                             {['global', 'local'].map(space => (
                                 <button
@@ -562,7 +577,7 @@ const ThreeDWorkspace = () => {
                 <div className={styles.viewportStatus}>
                     <span>{objects.length} object{objects.length === 1 ? '' : 's'}</span>
                     <span>Grid: 1 unit</span>
-                    <span>Camera: orbit</span>
+                    <span>Projection: {projectionMode === 'perspective' ? 'Perspective' : 'Orthographic'}</span>
                 </div>
             </section>
 
