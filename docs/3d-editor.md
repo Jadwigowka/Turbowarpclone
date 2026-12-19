@@ -32,7 +32,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Axis space | Global / Local toggle; Local follows the selected object's rotation |
 | Reset transform mode | Escape |
 | Duplicate / rename / delete | Scene panel buttons |
-| Organize objects | Select one or more objects and choose Group selected; use the Group selector in Properties to move it between groups |
+| Organize objects | Select one or more objects and choose Group selected; use Parent group in Properties to move it between groups |
 | Transform a group | Select a group and use Move / Rotate / Scale; all descendants inherit its transform |
 | Collapse a group | Arrow beside the group in the Scene panel |
 | Group visibility / lock | Eye and lock controls beside each group; these states apply to all children |
