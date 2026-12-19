@@ -647,6 +647,14 @@ const ThreeDWorkspace = () => {
         }));
     };
 
+    const resetSelectedTransform = () => {
+        if (!selectedObject || selectedTransformLocked) return;
+        setObjects(current => current.map(object => object.id === selectedId
+            ? {...object, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1]}
+            : object
+        ));
+    };
+
     const duplicateSelected = () => {
         if (!selectedObject) return;
         if (selectedObject.type === 'group') {
@@ -1113,6 +1121,12 @@ const ThreeDWorkspace = () => {
                         <label className={styles.propertyLabel}>Color
                             <input className={styles.colorInput} type="color" value={selectedObject.color} onChange={event => updateSelected('color', 0, event.target.value)} />
                         </label>
+                        <button
+                            type="button"
+                            className={styles.resetTransformButton}
+                            onClick={resetSelectedTransform}
+                            disabled={selectedTransformLocked}
+                        >Reset transform</button>
                         {['position', 'rotation', 'scale'].map(property => (
                             <div className={styles.transformGroup} key={property}>
                                 <div className={styles.transformHeading}>{property}</div>
