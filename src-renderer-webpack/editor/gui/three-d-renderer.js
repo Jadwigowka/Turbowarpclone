@@ -551,7 +551,7 @@ export const createSceneRenderer = canvas => {
         if (!selected || !isObjectVisible(selected) || isObjectLocked(selected)) return null;
         const rect = canvas.getBoundingClientRect();
         const {viewProjection} = getCameraState(rect.width / rect.height);
-        const selectedPosition = getWorldPosition(selected);
+        const selectedPosition = getWorldPosition(selected, objects);
         const origin = projectPoint(selectedPosition, viewProjection, rect);
         if (!origin) return null;
         const size = Math.max(.65, Math.min(2.2, distance * .22));
