@@ -33,6 +33,12 @@ const {
     reparentTransform
 } = require('./three-d-math');
 
+const transformDirection = (matrix, vector) => [
+    matrix[0] * vector[0] + matrix[4] * vector[1] + matrix[8] * vector[2],
+    matrix[1] * vector[0] + matrix[5] * vector[1] + matrix[9] * vector[2],
+    matrix[2] * vector[0] + matrix[6] * vector[1] + matrix[10] * vector[2]
+];
+
 const normalizeScene = objects => {
     const usedIds = new Set();
     const normalized = objects.filter(object => {
