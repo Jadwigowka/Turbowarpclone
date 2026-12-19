@@ -402,6 +402,7 @@ const ThreeDWorkspace = () => {
     const [projectionMode, setProjectionMode] = useState('perspective');
     const [snapSettings, setSnapSettings] = useState({move: .25, rotate: 15, scale: .1});
     const [collapsedGroups, setCollapsedGroups] = useState({});
+    const [sceneFilter, setSceneFilter] = useState('');
 
     const selectedObject = objects.find(object => object.id === selectedId) || null;
 
@@ -562,10 +563,26 @@ const ThreeDWorkspace = () => {
         selectedObject.locked || getAncestorGroups(selectedObject).some(group => group.locked)
     ));
     const sceneRows = [];
+    const normalizedFilter = sceneFilter.trim().toLocaleLowerCase();
+    const filteredIds = new Set();
+    if (normalizedFilter) {
+        objects.filter(object => object.name.toLocaleLowerCase().includes(normalizedFilter)).forEach(object => {
+            filteredIds.add(object.id);
+            getAncestorGroups(object).forEach(group => filteredIds.add(group.id));
+            if (object.type === 'group') {
+                const includeDescendants = groupId => objects.filter(child => child.parentId === groupId).forEach(child => {
+                    filteredIds.add(child.id);
+                    if (child.type === 'group') includeDescendants(child.id);
+                });
+                includeDescendants(object.id);
+            }
+        });
+    }
     const appendSceneRows = (parentId, depth) => {
         objects.filter(object => object.parentId === parentId).forEach(object => {
+            if (normalizedFilter && !filteredIds.has(object.id)) return;
             sceneRows.push({object, depth});
-            if (object.type === 'group' && !collapsedGroups[object.id]) {
+            if (object.type === 'group' && (!collapsedGroups[object.id] || normalizedFilter)) {
                 appendSceneRows(object.id, depth + 1);
             }
         });
@@ -830,6 +847,14 @@ const ThreeDWorkspace = () => {
                     <button type="button" onClick={createGroup} disabled={!selectedIds.length || selectedIds.some(id => { const object = objects.find(item => item.id === id); return !object || object.type === 'group'; }) || new Set(selectedIds.map(id => objects.find(object => object.id === id)?.parentId || null)).size > 1}>Group selected</button>
                 </div>
                 <div className={styles.panelHeading}>SCENE <span>{objects.filter(object => object.type !== 'group').length} objects</span></div>
+                <input
+                    className={styles.sceneSearch}
+                    type="search"
+                    placeholder="Search objects..."
+                    aria-label="Search scene objects"
+                    value={sceneFilter}
+                    onChange={event => setSceneFilter(event.target.value)}
+                />
                 <div className={styles.objectList}>
                     {sceneRows.map(({object, depth}) => (
                         <div key={object.id} className={depth ? styles.objectChildRow : styles.objectRow}>
@@ -864,6 +889,7 @@ const ThreeDWorkspace = () => {
                         </div>
                     ))}
                     {!objects.length ? <div className={styles.emptyObjects}>Scene is empty.</div> : null}
+                    {objects.length > 0 && normalizedFilter && !sceneRows.length ? <div className={styles.emptyObjects}>No matching objects.</div> : null}
                 </div>
                 <div className={styles.sceneActions}>
                     <button type="button" onClick={duplicateSelected} disabled={!selectedObject || selectedIds.length > 1}>Duplicate</button>
