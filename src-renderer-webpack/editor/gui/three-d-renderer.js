@@ -1,3 +1,5 @@
+const {identityMatrix: identity, multiplyMatrices: multiply} = require('./three-d-math');
+
 const vertexShaderSource = `#version 300 es
 in vec3 aPosition;
 in vec3 aNormal;
@@ -306,61 +308,12 @@ const hexToRgb = value => {
     ];
 };
 
-const localMatrix = object => {
-    const position = object.position || [0, 0, 0];
-    const rotation = (object.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
-    const scale = object.scale || [1, 1, 1];
-    let matrix = translation(position[0], position[1], position[2]);
-    matrix = multiply(matrix, rotationZ(rotation[2]));
-    matrix = multiply(matrix, rotationY(rotation[1]));
-    matrix = multiply(matrix, rotationX(rotation[0]));
-    return multiply(matrix, scaling(scale[0], scale[1], scale[2]));
-};
-
-const worldMatrix = (object, objects, visited = new Set()) => {
-    if (!object || visited.has(object.id)) return identity();
-    visited.add(object.id);
-    const parent = objects.find(candidate => candidate.id === object.parentId && candidate.type === 'group');
-    const local = localMatrix(object);
-    return parent ? multiply(worldMatrix(parent, objects, visited), local) : local;
-};
-
-const transformPoint = (matrix, point, direction = false) => {
-    const w = direction ? 0 : 1;
-    const result = [
-        matrix[0] * point[0] + matrix[4] * point[1] + matrix[8] * point[2] + matrix[12] * w,
-        matrix[1] * point[0] + matrix[5] * point[1] + matrix[9] * point[2] + matrix[13] * w,
-        matrix[2] * point[0] + matrix[6] * point[1] + matrix[10] * point[2] + matrix[14] * w
-    ];
-    return direction ? result : result.map(value => value / (matrix[3] * point[0] + matrix[7] * point[1] + matrix[11] * point[2] + matrix[15]));
-};
-
-const invertMatrix = matrix => {
-    const rows = Array.from({length: 4}, (_, row) => [
-        matrix[row], matrix[4 + row], matrix[8 + row], matrix[12 + row],
-        row === 0 ? 1 : 0, row === 1 ? 1 : 0, row === 2 ? 1 : 0, row === 3 ? 1 : 0
-    ]);
-    for (let column = 0; column < 4; column++) {
-        let pivot = column;
-        for (let row = column + 1; row < 4; row++) {
-            if (Math.abs(rows[row][column]) > Math.abs(rows[pivot][column])) pivot = row;
-        }
-        if (Math.abs(rows[pivot][column]) < 1e-10) return null;
-        [rows[column], rows[pivot]] = [rows[pivot], rows[column]];
-        const divisor = rows[column][column];
-        for (let index = 0; index < 8; index++) rows[column][index] /= divisor;
-        for (let row = 0; row < 4; row++) {
-            if (row === column) continue;
-            const factor = rows[row][column];
-            for (let index = 0; index < 8; index++) rows[row][index] -= factor * rows[column][index];
-        }
-    }
-    const inverse = new Float32Array(16);
-    for (let row = 0; row < 4; row++) {
-        for (let column = 0; column < 4; column++) inverse[column * 4 + row] = rows[row][column + 4];
-    }
-    return inverse;
-};
+const {
+    createLocalMatrix: localMatrix,
+    getWorldMatrix: worldMatrix,
+    transformPoint,
+    invertMatrix
+} = require('./three-d-math');
 
 const getWorldPosition = (object, objects) => transformPoint(worldMatrix(object, objects), [0, 0, 0]);
 
