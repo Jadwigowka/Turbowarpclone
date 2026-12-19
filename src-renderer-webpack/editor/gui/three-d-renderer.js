@@ -639,6 +639,9 @@ export const createSceneRenderer = canvas => {
                 drawMesh(movePlaneHandles.xy, model, [.9, .75, .25], viewProjection, false);
                 drawMesh(movePlaneHandles.xz, model, [.25, .75, .9], viewProjection, false);
                 drawMesh(movePlaneHandles.yz, model, [.8, .35, .85], viewProjection, false);
+            } else if (transformMode === 'scale') {
+                const centerHandle = multiply(model, scaling(.16, .16, .16));
+                drawMesh(meshes.cube, centerHandle, [.92, .92, .95], viewProjection, false);
             }
             getGizmoAxes(selected).forEach(axis => {
                 drawMesh(gizmoAxes[axis.key], model, axis.color, viewProjection, false);
@@ -697,6 +700,9 @@ export const createSceneRenderer = canvas => {
                 }
             });
             return best;
+        }
+        if (transformMode === 'scale' && Math.hypot(clientX - origin[0], clientY - origin[1]) < 10) {
+            return {mode: 'uniform-scale'};
         }
         if (transformMode === 'move') {
             const planeDefinitions = [
@@ -899,6 +905,17 @@ export const createSceneRenderer = canvas => {
             const deltaX = event.clientX - drag.startX;
             const deltaY = event.clientY - drag.startY;
             const next = [...drag.startValue];
+            if (drag.mode === 'uniform-scale') {
+                const factor = Math.max(.01, 1 - deltaY * .01);
+                for (let axis = 0; axis < 3; axis++) {
+                    next[axis] = Math.max(.01, drag.startValue[axis] * factor);
+                    if (event.shiftKey && snapSettings.scale > 0) {
+                        next[axis] = Math.max(.01, Math.round(next[axis] / snapSettings.scale) * snapSettings.scale);
+                    }
+                }
+                if (typeof onTransformChange === 'function') onTransformChange(drag.id, 'scale', next);
+                return;
+            }
             if (drag.mode === 'plane') {
                 const [axisA, axisB] = drag.planeAxes;
                 const [ax, ay] = drag.planeScreenA;
