@@ -612,14 +612,12 @@ export const createSceneRenderer = canvas => {
                     const angle = index / 64 * Math.PI * 2;
                     const a = Math.cos(angle) * size;
                     const b = Math.sin(angle) * size;
-                    let offset = axis.key === 'x' ? [0, a, b] : axis.key === 'y' ? [a, 0, b] : [a, b, 0];
-                    if (axisSpace === 'local') {
-                        const rotation = (selected.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
-                        offset = rotateVectorZ(
-                            rotateVectorY(rotateVectorX(offset, rotation[0]), rotation[1]),
-                            rotation[2]
-                        );
-                    }
+                    const reference = Math.abs(axis.vector[1]) < .9 ? [0, 1, 0] : [1, 0, 0];
+                    const ringU = normalize(cross(axis.vector, reference));
+                    const ringV = normalize(cross(axis.vector, ringU));
+                    const offset = ringU.map((value, component) =>
+                        value * a + ringV[component] * b
+                    );
                     const point = projectPoint([
                         selectedPosition[0] + offset[0],
                         selectedPosition[1] + offset[1],
@@ -796,11 +794,20 @@ export const createSceneRenderer = canvas => {
             const pixelDelta = (deltaX * drag.screenX + deltaY * drag.screenY) / Math.sqrt(drag.screenLengthSquared);
             const axisIndex = drag.axis.key === 'x' ? 0 : drag.axis.key === 'y' ? 1 : 2;
             const next = [...drag.startValue];
+            const selected = objects.find(object => object.id === drag.id);
+            const parent = selected && getParentGroup(selected);
+            const parentInverse = parent ? invertMatrix(worldMatrix(parent, objects)) : identity();
+            const parentAxis = parentInverse
+                ? transformPoint(parentInverse, drag.axis.vector, true)
+                : [...drag.axis.vector];
             if (drag.mode === 'move') {
                 const projectedPixelsPerUnit = Math.sqrt(drag.screenLengthSquared) /
                     Math.max(.65, Math.min(2.2, drag.distance * .22));
-                next[axisIndex] += pixelDelta / Math.max(.001, projectedPixelsPerUnit);
-                if (event.shiftKey) next[axisIndex] = Math.round(next[axisIndex] / .25) * .25;
+                const amount = pixelDelta / Math.max(.001, projectedPixelsPerUnit);
+                for (let axis = 0; axis < 3; axis++) {
+                    next[axis] = drag.startValue[axis] + parentAxis[axis] * amount;
+                    if (event.shiftKey) next[axis] = Math.round(next[axis] / .25) * .25;
+                }
             } else if (drag.mode === 'rotate') {
                 const currentAngle = Math.atan2(
                     event.clientY - drag.center[1],
@@ -811,8 +818,12 @@ export const createSceneRenderer = canvas => {
                 if (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
                 drag.accumulatedAngle += angleDelta;
                 drag.previousAngle = currentAngle;
-                next[axisIndex] = drag.startValue[axisIndex] + drag.accumulatedAngle * 180 / Math.PI;
-                if (event.shiftKey) next[axisIndex] = Math.round(next[axisIndex] / 15) * 15;
+                const degrees = drag.accumulatedAngle * 180 / Math.PI;
+                for (let axis = 0; axis < 3; axis++) {
+                    const delta = axisSpace === 'local' ? (axis === axisIndex ? degrees : 0) : parentAxis[axis] * degrees;
+                    next[axis] = drag.startValue[axis] + delta;
+                    if (event.shiftKey) next[axis] = Math.round(next[axis] / 15) * 15;
+                }
             } else {
                 next[axisIndex] = Math.max(.01, next[axisIndex] + pixelDelta * .02);
                 if (event.shiftKey) next[axisIndex] = Math.max(.01, Math.round(next[axisIndex] / .1) * .1);
