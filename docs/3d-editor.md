@@ -35,7 +35,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Undo / redo | Toolbar buttons, Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, or Ctrl/Cmd+Y |
 | Duplicate / rename / delete | Scene panel buttons |
 | Search the scene | Type part of an object or group name in the Scene search field; matching nested items reveal their ancestor path |
-| Organize objects | Select one or more objects and choose Group selected; use Parent group in Properties to move it between groups |
+| Organize objects | Select one or more objects and choose Group selected; use Parent group in Properties or drag a row onto a group to reparent it |
 | Transform a group | Select a group and use Move / Rotate / Scale; all descendants inherit its transform |
 | Collapse a group | Arrow beside the group in the Scene panel |
 | Group visibility / lock | Eye and lock controls beside each group; these states apply to all children |
