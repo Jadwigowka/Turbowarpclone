@@ -826,8 +826,12 @@ export const createSceneRenderer = canvas => {
                 drag.accumulatedAngle += angleDelta;
                 drag.previousAngle = currentAngle;
                 const degrees = drag.accumulatedAngle * 180 / Math.PI;
+                const selectedInverse = selected ? invertMatrix(worldMatrix(selected, objects)) : null;
+                const rotationAxis = selectedInverse
+                    ? normalize(transformPoint(selectedInverse, drag.axis.vector, true))
+                    : parentAxis;
                 for (let axis = 0; axis < 3; axis++) {
-                    const delta = axisSpace === 'local' ? (axis === axisIndex ? degrees : 0) : parentAxis[axis] * degrees;
+                    const delta = axisSpace === 'local' ? (axis === axisIndex ? degrees : 0) : rotationAxis[axis] * degrees;
                     next[axis] = drag.startValue[axis] + delta;
                     if (event.shiftKey) next[axis] = Math.round(next[axis] / 15) * 15;
                 }
@@ -918,6 +922,41 @@ export const createSceneRenderer = canvas => {
         focusSelected() {
             const selected = objects.find(object => object.id === selectedId);
             if (!selected || !isObjectVisible(selected)) return false;
+            if (selected.type === 'group') {
+                const descendants = objects.filter(object => {
+                    if (object.type === 'group' || !isObjectVisible(object)) return false;
+                    let parent = getParentGroup(object);
+                    const visited = new Set();
+                    while (parent && !visited.has(parent.id)) {
+                        if (parent.id === selected.id) return true;
+                        visited.add(parent.id);
+                        parent = getParentGroup(parent);
+                    }
+                    return false;
+                });
+                if (descendants.length) {
+                    const bounds = descendants.map(object => {
+                        const position = getWorldPosition(object, objects);
+                        const matrix = worldMatrix(object, objects);
+                        const scale = [0, 1, 2].map(axis => Math.hypot(
+                            matrix[axis * 4], matrix[axis * 4 + 1], matrix[axis * 4 + 2]
+                        ));
+                        const radius = Math.max(...scale) *
+                            (object.type === 'plane' ? .75 : object.type === 'mesh' ? 1.3 : .9);
+                        return {position, radius};
+                    });
+                    const minimum = [0, 1, 2].map(axis => Math.min(...bounds.map(item => item.position[axis] - item.radius)));
+                    const maximum = [0, 1, 2].map(axis => Math.max(...bounds.map(item => item.position[axis] + item.radius)));
+                    target = minimum.map((value, axis) => (value + maximum[axis]) * .5);
+                    const radius = Math.max(...bounds.map(item => Math.hypot(
+                        item.position[0] - target[0],
+                        item.position[1] - target[1],
+                        item.position[2] - target[2]
+                    ) + item.radius));
+                    distance = Math.max(3, Math.min(30, radius * 3.2));
+                    return true;
+                }
+            }
             target = getWorldPosition(selected, objects);
             const matrix = worldMatrix(selected, objects);
             const scale = [0, 1, 2].map(axis => Math.hypot(
