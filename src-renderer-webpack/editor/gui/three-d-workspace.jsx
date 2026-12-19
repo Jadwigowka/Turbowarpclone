@@ -712,6 +712,23 @@ const ThreeDWorkspace = () => {
     const deleteSelected = () => {
         if (!selectedObject) return;
         const deletedIds = new Set(selectedIds.length ? selectedIds : [selectedId]);
+        let blockedByShear = false;
+        let changed = true;
+        while (changed) {
+            changed = false;
+            for (const object of objects) {
+                if (deletedIds.has(object.id) || !deletedIds.has(object.parentId)) continue;
+                let parent = groups.find(group => group.id === object.parentId);
+                while (parent && deletedIds.has(parent.id)) {
+                    parent = groups.find(group => group.id === parent.parentId);
+                }
+                if (!reparentTransform(object, parent, objects)) {
+                    deletedIds.delete(object.parentId);
+                    blockedByShear = true;
+                    changed = true;
+                }
+            }
+        }
         const remaining = objects.filter(object => !deletedIds.has(object.id)).map(object => {
             if (!deletedIds.has(object.parentId)) return object;
             let parent = groups.find(group => group.id === object.parentId);
@@ -719,8 +736,12 @@ const ThreeDWorkspace = () => {
                 parent = groups.find(group => group.id === parent.parentId);
             }
             const transform = reparentTransform(object, parent, objects);
-            return transform ? {...object, parentId: parent ? parent.id : null, ...transform} : {...object, parentId: null};
+            if (!transform) return object;
+            return {...object, parentId: parent ? parent.id : null, ...transform};
         });
+        if (blockedByShear) {
+            setError('Nie można usunąć części grup: zachowanie transformacji wymagałoby ścinania. Zmień transformację grupy lub usuń jej zawartość.');
+        }
         setObjects(remaining);
         setSelectedId(remaining[0] ? remaining[0].id : '');
         setSelectedIds(remaining[0] ? [remaining[0].id] : []);
