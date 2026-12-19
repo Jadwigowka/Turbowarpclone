@@ -540,7 +540,7 @@ export const createSceneRenderer = canvas => {
 
     const getAxisAtPointer = (clientX, clientY) => {
         const selected = objects.find(object => object.id === selectedId);
-        if (!selected || selected.visible === false || selected.locked || selected.type === 'group') return null;
+        if (!selected || !isObjectVisible(selected) || isObjectLocked(selected) || selected.type === 'group') return null;
         const rect = canvas.getBoundingClientRect();
         const {viewProjection} = getCameraState(rect.width / rect.height);
         const origin = projectPoint(selected.position, viewProjection, rect);
