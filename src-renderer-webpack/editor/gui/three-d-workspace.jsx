@@ -657,47 +657,38 @@ const ThreeDWorkspace = () => {
 
     const duplicateSelected = () => {
         if (!selectedObject) return;
-        if (selectedObject.type === 'group') {
-            const subtree = [];
-            const collectChildren = parentId => objects.filter(object => object.parentId === parentId).forEach(object => {
-                subtree.push(object);
-                if (object.type === 'group') collectChildren(object.id);
-            });
-            collectChildren(selectedId);
-            const idMap = new Map([[selectedId, createId()]]);
-            subtree.forEach(object => idMap.set(object.id, createId()));
-            const groupCopy = {
-                ...selectedObject,
-                id: idMap.get(selectedId),
-                name: selectedObject.name + ' Copy',
-                position: [selectedObject.position[0] + .75, selectedObject.position[1], selectedObject.position[2] + .5],
-                visible: true,
-                locked: false
-            };
-            const childCopies = subtree.map(object => ({
+        const selectedRoots = objects.filter(object =>
+            selectedIds.includes(object.id) &&
+            !getAncestorGroups(object).some(group => selectedIds.includes(group.id))
+        );
+        const subtree = [];
+        const collectChildren = parentId => objects.filter(object => object.parentId === parentId).forEach(object => {
+            subtree.push(object);
+            if (object.type === 'group') collectChildren(object.id);
+        });
+        selectedRoots.filter(object => object.type === 'group').forEach(group => collectChildren(group.id));
+        const sourceObjects = [...selectedRoots, ...subtree.filter(object =>
+            !selectedRoots.some(root => root.id === object.id)
+        )];
+        const idMap = new Map(sourceObjects.map(object => [object.id, createId()]));
+        const copies = sourceObjects.map(object => {
+            const isRoot = selectedRoots.some(root => root.id === object.id);
+            return {
                 ...object,
                 id: idMap.get(object.id),
                 name: object.name + ' Copy',
                 parentId: idMap.get(object.parentId) || object.parentId,
+                position: isRoot
+                    ? [object.position[0] + .75, object.position[1], object.position[2] + .5]
+                    : [...object.position],
                 visible: true,
                 locked: false
-            }));
-            setObjects(current => [...current, groupCopy, ...childCopies]);
-            setSelectedId(groupCopy.id);
-            setSelectedIds([groupCopy.id]);
-            return;
-        }
-        const copy = {
-            ...selectedObject,
-            id: createId(),
-            name: selectedObject.name + ' Copy',
-            position: [selectedObject.position[0] + .75, selectedObject.position[1], selectedObject.position[2] + .5],
-            visible: true,
-            locked: false
-        };
-        setObjects(current => [...current, copy]);
-        setSelectedId(copy.id);
-        setSelectedIds([copy.id]);
+            };
+        });
+        const copiedRoots = selectedRoots.map(object => idMap.get(object.id));
+        setObjects(current => [...current, ...copies]);
+        setSelectedId(copiedRoots[0] || '');
+        setSelectedIds(copiedRoots);
     };
 
     const deleteSelected = () => {
@@ -958,7 +949,7 @@ const ThreeDWorkspace = () => {
                     {objects.length > 0 && normalizedFilter && !sceneRows.length ? <div className={styles.emptyObjects}>No matching objects.</div> : null}
                 </div>
                 <div className={styles.sceneActions}>
-                    <button type="button" onClick={duplicateSelected} disabled={!selectedObject || selectedIds.length > 1}>Duplicate</button>
+                    <button type="button" onClick={duplicateSelected} disabled={!selectedObject}>Duplicate</button>
                     <button type="button" onClick={renameSelected} disabled={!selectedObject || selectedIds.length > 1}>Rename</button>
                     <button type="button" onClick={deleteSelected} disabled={!selectedObject}>Delete</button>
                 </div>
