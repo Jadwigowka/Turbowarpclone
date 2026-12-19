@@ -1,5 +1,3 @@
-const {identityMatrix: identity, multiplyMatrices: multiply} = require('./three-d-math');
-
 const vertexShaderSource = `#version 300 es
 in vec3 aPosition;
 in vec3 aNormal;
