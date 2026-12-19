@@ -84,6 +84,16 @@ const perspective = (fov, aspect, near, far) => {
     ]);
 };
 
+const orthographic = (left, right, bottom, top, near, far) => new Float32Array([
+    2 / (right - left), 0, 0, 0,
+    0, 2 / (top - bottom), 0, 0,
+    0, 0, -2 / (far - near), 0,
+    -(right + left) / (right - left),
+    -(top + bottom) / (top - bottom),
+    -(far + near) / (far - near),
+    1
+]);
+
 const subtract = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [
@@ -393,6 +403,7 @@ export const createSceneRenderer = canvas => {
     let yaw = Math.PI / 4;
     let pitch = .42;
     let distance = 7;
+    let projectionMode = 'perspective';
     let target = [0, .5, 0];
     let animationFrame = 0;
     let disposed = false;
@@ -445,7 +456,17 @@ export const createSceneRenderer = canvas => {
             target[2] + Math.sin(yaw) * horizontal
         ];
         const view = lookAt(eye, target);
-        const projection = perspective(Math.PI / 4, aspect, .1, 100);
+        const halfHeight = distance * Math.tan(Math.PI / 8);
+        const projection = projectionMode === 'orthographic'
+            ? orthographic(
+                -halfHeight * aspect,
+                halfHeight * aspect,
+                -halfHeight,
+                halfHeight,
+                .1,
+                100
+            )
+            : perspective(Math.PI / 4, aspect, .1, 100);
         return {eye, viewProjection: multiply(projection, view)};
     };
 
@@ -607,7 +628,14 @@ export const createSceneRenderer = canvas => {
         const right = normalize(cross(forward, [0, 1, 0]));
         const up = normalize(cross(right, forward));
         const tangent = Math.tan(Math.PI / 8);
-        const direction = normalize([
+        const rayOrigin = projectionMode === 'orthographic'
+            ? [
+                eye[0] + right[0] * ndcX * tangent * distance * rect.width / rect.height + up[0] * ndcY * tangent * distance,
+                eye[1] + right[1] * ndcX * tangent * distance * rect.width / rect.height + up[1] * ndcY * tangent * distance,
+                eye[2] + right[2] * ndcX * tangent * distance * rect.width / rect.height + up[2] * ndcY * tangent * distance
+            ]
+            : eye;
+        const direction = projectionMode === 'orthographic' ? forward : normalize([
             forward[0] + right[0] * ndcX * tangent * rect.width / rect.height + up[0] * ndcY * tangent,
             forward[1] + right[1] * ndcX * tangent * rect.width / rect.height + up[1] * ndcY * tangent,
             forward[2] + right[2] * ndcX * tangent * rect.width / rect.height + up[2] * ndcY * tangent
@@ -615,7 +643,7 @@ export const createSceneRenderer = canvas => {
         let nearest = null;
         let nearestDistance = Infinity;
         objects.forEach(object => {
-            const hitDistance = intersectObject(eye, direction, object);
+            const hitDistance = intersectObject(rayOrigin, direction, object);
             if (hitDistance < nearestDistance) {
                 nearest = object;
                 nearestDistance = hitDistance;
@@ -782,6 +810,9 @@ export const createSceneRenderer = canvas => {
         },
         setAxisSpace(space) {
             if (space === 'local' || space === 'global') axisSpace = space;
+        },
+        setProjectionMode(mode) {
+            if (mode === 'perspective' || mode === 'orthographic') projectionMode = mode;
         },
         setCameraView(view) {
             const views = {
