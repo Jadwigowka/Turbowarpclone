@@ -551,7 +551,11 @@ const ThreeDWorkspace = () => {
                         <div key={object.id} className={depth ? styles.objectChildRow : styles.objectRow}>
                             {object.type === 'group' ? (
                                 <>
-                                    <button type="button" className={object.id === selectedId ? styles.objectSelected : styles.objectItem, object.visible === false ? styles.objectHidden : '', object.locked ? styles.objectLocked : ''].join(' ')} onClick={() => setSelectedId(object.id)} title={object.name}>
+                                    <button type="button" className={[
+                                        object.id === selectedId ? styles.objectSelected : styles.objectItem,
+                                        object.visible === false ? styles.objectHidden : '',
+                                        object.locked ? styles.objectLocked : ''
+                                    ].join(' ')} onClick={() => setSelectedId(object.id)} title={object.name}>
                                         <span className={styles.objectGlyph}>▰</span>
                                         <span className={styles.objectName}>{object.name}</span>
                                     </button>
