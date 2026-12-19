@@ -239,16 +239,8 @@ const hexToRgb = value => {
     ];
 };
 
-const getWorldPosition = (object, objects) => {
+const localMatrix = object => {
     const position = object.position || [0, 0, 0];
-    const parent = objects.find(candidate => candidate.id === object.parentId);
-    return parent
-        ? position.map((value, axis) => value + (parent.position || [0, 0, 0])[axis])
-        : [...position];
-};
-
-const modelMatrix = (object, objects) => {
-    const position = getWorldPosition(object, objects);
     const rotation = (object.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
     const scale = object.scale || [1, 1, 1];
     let matrix = translation(position[0], position[1], position[2]);
@@ -257,6 +249,55 @@ const modelMatrix = (object, objects) => {
     matrix = multiply(matrix, rotationX(rotation[0]));
     return multiply(matrix, scaling(scale[0], scale[1], scale[2]));
 };
+
+const worldMatrix = (object, objects, visited = new Set()) => {
+    if (!object || visited.has(object.id)) return identity();
+    visited.add(object.id);
+    const parent = objects.find(candidate => candidate.id === object.parentId && candidate.type === 'group');
+    const local = localMatrix(object);
+    return parent ? multiply(worldMatrix(parent, objects, visited), local) : local;
+};
+
+const transformPoint = (matrix, point, direction = false) => {
+    const w = direction ? 0 : 1;
+    const result = [
+        matrix[0] * point[0] + matrix[4] * point[1] + matrix[8] * point[2] + matrix[12] * w,
+        matrix[1] * point[0] + matrix[5] * point[1] + matrix[9] * point[2] + matrix[13] * w,
+        matrix[2] * point[0] + matrix[6] * point[1] + matrix[10] * point[2] + matrix[14] * w
+    ];
+    return direction ? result : result.map(value => value / (matrix[3] * point[0] + matrix[7] * point[1] + matrix[11] * point[2] + matrix[15]));
+};
+
+const invertMatrix = matrix => {
+    const rows = Array.from({length: 4}, (_, row) => [
+        matrix[row], matrix[4 + row], matrix[8 + row], matrix[12 + row],
+        row === 0 ? 1 : 0, row === 1 ? 1 : 0, row === 2 ? 1 : 0, row === 3 ? 1 : 0
+    ]);
+    for (let column = 0; column < 4; column++) {
+        let pivot = column;
+        for (let row = column + 1; row < 4; row++) {
+            if (Math.abs(rows[row][column]) > Math.abs(rows[pivot][column])) pivot = row;
+        }
+        if (Math.abs(rows[pivot][column]) < 1e-10) return null;
+        [rows[column], rows[pivot]] = [rows[pivot], rows[column]];
+        const divisor = rows[column][column];
+        for (let index = 0; index < 8; index++) rows[column][index] /= divisor;
+        for (let row = 0; row < 4; row++) {
+            if (row === column) continue;
+            const factor = rows[row][column];
+            for (let index = 0; index < 8; index++) rows[row][index] -= factor * rows[column][index];
+        }
+    }
+    const inverse = new Float32Array(16);
+    for (let row = 0; row < 4; row++) {
+        for (let column = 0; column < 4; column++) inverse[column * 4 + row] = rows[row][column + 4];
+    }
+    return inverse;
+};
+
+const getWorldPosition = (object, objects) => transformPoint(worldMatrix(object, objects), [0, 0, 0]);
+
+const modelMatrix = (object, objects) => worldMatrix(object, objects);
 
 const raySphereDistance = (origin, direction, center, radius) => {
     const offset = subtract(origin, center);
@@ -287,19 +328,11 @@ const rotateVectorZ = (vector, angle) => {
 };
 
 const worldRayToLocal = (origin, direction, object, objects) => {
-    const position = getWorldPosition(object, objects);
-    const rotation = (object.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
-    const scale = object.scale || [1, 1, 1];
-    if (scale.some(value => Math.abs(value) < .000001)) return null;
-    const inverseRotate = vector => rotateVectorX(
-        rotateVectorY(rotateVectorZ(vector, -rotation[2]), -rotation[1]),
-        -rotation[0]
-    );
-    const localOrigin = inverseRotate(subtract(origin, position));
-    const localDirection = inverseRotate(direction);
+    const inverse = invertMatrix(worldMatrix(object, objects));
+    if (!inverse) return null;
     return {
-        origin: localOrigin.map((value, axis) => value / scale[axis]),
-        direction: localDirection.map((value, axis) => value / scale[axis])
+        origin: transformPoint(inverse, origin),
+        direction: transformPoint(inverse, direction, true)
     };
 };
 
@@ -424,15 +457,27 @@ export const createSceneRenderer = canvas => {
     let transformMode = 'move';
     let gizmoDrag = null;
 
+    const getParentGroup = object => objects.find(candidate => candidate.id === object.parentId && candidate.type === 'group');
     const isObjectVisible = object => {
-        if (!object || object.visible === false) return false;
-        const parent = objects.find(candidate => candidate.id === object.parentId);
-        return !parent || parent.visible !== false;
+        if (!object) return false;
+        const visited = new Set();
+        let current = object;
+        while (current && !visited.has(current.id)) {
+            if (current.visible === false) return false;
+            visited.add(current.id);
+            current = getParentGroup(current);
+        }
+        return true;
     };
     const isObjectLocked = object => {
-        if (!object) return true;
-        const parent = objects.find(candidate => candidate.id === object.parentId);
-        return object.locked === true || Boolean(parent && parent.locked === true);
+        const visited = new Set();
+        let current = object;
+        while (current && !visited.has(current.id)) {
+            if (current.locked === true) return true;
+            visited.add(current.id);
+            current = getParentGroup(current);
+        }
+        return !object;
     };
 
     const drawMesh = (mesh, model, color, viewProjection, lighting = true) => {
@@ -509,12 +554,11 @@ export const createSceneRenderer = canvas => {
     let axisSpace = 'global';
     const getGizmoAxes = selected => {
         if (axisSpace !== 'local' || !selected) return axisDefinitions;
-        const rotation = (selected.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
-        const rotate = vector => rotateVectorZ(
-            rotateVectorY(rotateVectorX(vector, rotation[0]), rotation[1]),
-            rotation[2]
-        );
-        return axisDefinitions.map(axis => ({...axis, vector: normalize(rotate(axis.vector))}));
+        const matrix = worldMatrix(selected, objects);
+        return axisDefinitions.map((axis, index) => ({
+            ...axis,
+            vector: normalize([matrix[index * 4], matrix[index * 4 + 1], matrix[index * 4 + 2]])
+        }));
     };
 
     const drawTransformGizmo = (viewProjection) => {
@@ -524,10 +568,15 @@ export const createSceneRenderer = canvas => {
         const size = Math.max(.65, Math.min(2.2, distance * .22));
         let model = translation(position[0], position[1], position[2]);
         if (axisSpace === 'local') {
-            const rotation = (selected.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
-            model = multiply(model, rotationZ(rotation[2]));
-            model = multiply(model, rotationY(rotation[1]));
-            model = multiply(model, rotationX(rotation[0]));
+            const world = worldMatrix(selected, objects);
+            const basis = identity();
+            for (let axis = 0; axis < 3; axis++) {
+                const vector = normalize([world[axis * 4], world[axis * 4 + 1], world[axis * 4 + 2]]);
+                basis[axis * 4] = vector[0];
+                basis[axis * 4 + 1] = vector[1];
+                basis[axis * 4 + 2] = vector[2];
+            }
+            model = multiply(model, basis);
         }
         model = multiply(model, scaling(size, size, size));
         if (transformMode === 'rotate') {
@@ -564,14 +613,12 @@ export const createSceneRenderer = canvas => {
                     const angle = index / 64 * Math.PI * 2;
                     const a = Math.cos(angle) * size;
                     const b = Math.sin(angle) * size;
-                    let offset = axis.key === 'x' ? [0, a, b] : axis.key === 'y' ? [a, 0, b] : [a, b, 0];
-                    if (axisSpace === 'local') {
-                        const rotation = (selected.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
-                        offset = rotateVectorZ(
-                            rotateVectorY(rotateVectorX(offset, rotation[0]), rotation[1]),
-                            rotation[2]
-                        );
-                    }
+                    const reference = Math.abs(axis.vector[1]) < .9 ? [0, 1, 0] : [1, 0, 0];
+                    const ringU = normalize(cross(axis.vector, reference));
+                    const ringV = normalize(cross(axis.vector, ringU));
+                    const offset = ringU.map((value, component) =>
+                        value * a + ringV[component] * b
+                    );
                     const point = projectPoint([
                         selectedPosition[0] + offset[0],
                         selectedPosition[1] + offset[1],
@@ -748,11 +795,27 @@ export const createSceneRenderer = canvas => {
             const pixelDelta = (deltaX * drag.screenX + deltaY * drag.screenY) / Math.sqrt(drag.screenLengthSquared);
             const axisIndex = drag.axis.key === 'x' ? 0 : drag.axis.key === 'y' ? 1 : 2;
             const next = [...drag.startValue];
+            const selected = objects.find(object => object.id === drag.id);
+            const parent = selected && getParentGroup(selected);
+            const parentInverse = parent ? invertMatrix(worldMatrix(parent, objects)) : identity();
+            const localTransform = selected ? localMatrix(selected) : identity();
+            const parentAxis = axisSpace === 'local' && selected
+                ? normalize([
+                    localTransform[axisIndex * 4],
+                    localTransform[axisIndex * 4 + 1],
+                    localTransform[axisIndex * 4 + 2]
+                ])
+                : parentInverse
+                    ? transformPoint(parentInverse, drag.axis.vector, true)
+                    : [...drag.axis.vector];
             if (drag.mode === 'move') {
                 const projectedPixelsPerUnit = Math.sqrt(drag.screenLengthSquared) /
                     Math.max(.65, Math.min(2.2, drag.distance * .22));
-                next[axisIndex] += pixelDelta / Math.max(.001, projectedPixelsPerUnit);
-                if (event.shiftKey) next[axisIndex] = Math.round(next[axisIndex] / .25) * .25;
+                const amount = pixelDelta / Math.max(.001, projectedPixelsPerUnit);
+                for (let axis = 0; axis < 3; axis++) {
+                    next[axis] = drag.startValue[axis] + parentAxis[axis] * amount;
+                    if (event.shiftKey) next[axis] = Math.round(next[axis] / .25) * .25;
+                }
             } else if (drag.mode === 'rotate') {
                 const currentAngle = Math.atan2(
                     event.clientY - drag.center[1],
@@ -763,8 +826,16 @@ export const createSceneRenderer = canvas => {
                 if (angleDelta < -Math.PI) angleDelta += Math.PI * 2;
                 drag.accumulatedAngle += angleDelta;
                 drag.previousAngle = currentAngle;
-                next[axisIndex] = drag.startValue[axisIndex] + drag.accumulatedAngle * 180 / Math.PI;
-                if (event.shiftKey) next[axisIndex] = Math.round(next[axisIndex] / 15) * 15;
+                const degrees = drag.accumulatedAngle * 180 / Math.PI;
+                const selectedInverse = selected ? invertMatrix(worldMatrix(selected, objects)) : null;
+                const rotationAxis = selectedInverse
+                    ? normalize(transformPoint(selectedInverse, drag.axis.vector, true))
+                    : parentAxis;
+                for (let axis = 0; axis < 3; axis++) {
+                    const delta = axisSpace === 'local' ? (axis === axisIndex ? degrees : 0) : rotationAxis[axis] * degrees;
+                    next[axis] = drag.startValue[axis] + delta;
+                    if (event.shiftKey) next[axis] = Math.round(next[axis] / 15) * 15;
+                }
             } else {
                 next[axisIndex] = Math.max(.01, next[axisIndex] + pixelDelta * .02);
                 if (event.shiftKey) next[axisIndex] = Math.max(.01, Math.round(next[axisIndex] / .1) * .1);
@@ -828,8 +899,6 @@ export const createSceneRenderer = canvas => {
             selectedId = id || '';
         },
         setTransformMode(mode) {
-            const selected = objects.find(object => object.id === selectedId);
-            if (selected && selected.type === 'group' && mode !== 'move') return;
             if (['move', 'rotate', 'scale'].includes(mode)) transformMode = mode;
         },
         setAxisSpace(space) {
@@ -853,9 +922,47 @@ export const createSceneRenderer = canvas => {
         focusSelected() {
             const selected = objects.find(object => object.id === selectedId);
             if (!selected || !isObjectVisible(selected)) return false;
+            if (selected.type === 'group') {
+                const descendants = objects.filter(object => {
+                    if (object.type === 'group' || !isObjectVisible(object)) return false;
+                    let parent = getParentGroup(object);
+                    const visited = new Set();
+                    while (parent && !visited.has(parent.id)) {
+                        if (parent.id === selected.id) return true;
+                        visited.add(parent.id);
+                        parent = getParentGroup(parent);
+                    }
+                    return false;
+                });
+                if (descendants.length) {
+                    const bounds = descendants.map(object => {
+                        const position = getWorldPosition(object, objects);
+                        const matrix = worldMatrix(object, objects);
+                        const scale = [0, 1, 2].map(axis => Math.hypot(
+                            matrix[axis * 4], matrix[axis * 4 + 1], matrix[axis * 4 + 2]
+                        ));
+                        const radius = Math.max(...scale) *
+                            (object.type === 'plane' ? .75 : object.type === 'mesh' ? 1.3 : .9);
+                        return {position, radius};
+                    });
+                    const minimum = [0, 1, 2].map(axis => Math.min(...bounds.map(item => item.position[axis] - item.radius)));
+                    const maximum = [0, 1, 2].map(axis => Math.max(...bounds.map(item => item.position[axis] + item.radius)));
+                    target = minimum.map((value, axis) => (value + maximum[axis]) * .5);
+                    const radius = Math.max(...bounds.map(item => Math.hypot(
+                        item.position[0] - target[0],
+                        item.position[1] - target[1],
+                        item.position[2] - target[2]
+                    ) + item.radius));
+                    distance = Math.max(3, Math.min(30, radius * 3.2));
+                    return true;
+                }
+            }
             target = getWorldPosition(selected, objects);
-            const scale = selected.scale || [1, 1, 1];
-            const radius = Math.max(...scale.map(value => Math.abs(value))) *
+            const matrix = worldMatrix(selected, objects);
+            const scale = [0, 1, 2].map(axis => Math.hypot(
+                matrix[axis * 4], matrix[axis * 4 + 1], matrix[axis * 4 + 2]
+            ));
+            const radius = Math.max(...scale) *
                 (selected.type === 'plane' ? .75 : selected.type === 'mesh' ? 1.3 : .9);
             distance = Math.max(2.5, Math.min(30, radius * 3.2));
             return true;
@@ -868,8 +975,11 @@ export const createSceneRenderer = canvas => {
             }
             const bounds = visible.map(object => {
                 const position = getWorldPosition(object, objects);
-                const scale = object.scale || [1, 1, 1];
-                const radius = Math.max(...scale.map(value => Math.abs(value))) *
+                const matrix = worldMatrix(object, objects);
+                const scale = [0, 1, 2].map(axis => Math.hypot(
+                    matrix[axis * 4], matrix[axis * 4 + 1], matrix[axis * 4 + 2]
+                ));
+                const radius = Math.max(...scale) *
                     (object.type === 'plane' ? .75 : object.type === 'mesh' ? 1.3 : .9);
                 return {position, radius};
             });

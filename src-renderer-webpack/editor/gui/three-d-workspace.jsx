@@ -24,6 +24,107 @@ const readVector = (value, fallback, minimum = -Infinity) => Array.isArray(value
     })
     : fallback;
 
+const identityMatrix = () => [
+    1, 0, 0, 0, 0, 1, 0, 0,
+    0, 0, 1, 0, 0, 0, 0, 1
+];
+
+const multiplyMatrix = (a, b) => {
+    const out = new Array(16).fill(0);
+    for (let column = 0; column < 4; column++) {
+        for (let row = 0; row < 4; row++) {
+            for (let index = 0; index < 4; index++) {
+                out[column * 4 + row] += a[index * 4 + row] * b[column * 4 + index];
+            }
+        }
+    }
+    return out;
+};
+
+const invertMatrix = matrix => {
+    const rows = Array.from({length: 4}, (_, row) => [
+        matrix[row], matrix[4 + row], matrix[8 + row], matrix[12 + row],
+        row === 0 ? 1 : 0, row === 1 ? 1 : 0, row === 2 ? 1 : 0, row === 3 ? 1 : 0
+    ]);
+    for (let column = 0; column < 4; column++) {
+        let pivot = column;
+        for (let row = column + 1; row < 4; row++) {
+            if (Math.abs(rows[row][column]) > Math.abs(rows[pivot][column])) pivot = row;
+        }
+        if (Math.abs(rows[pivot][column]) < 1e-10) return null;
+        [rows[column], rows[pivot]] = [rows[pivot], rows[column]];
+        const divisor = rows[column][column];
+        for (let index = 0; index < 8; index++) rows[column][index] /= divisor;
+        for (let row = 0; row < 4; row++) {
+            if (row === column) continue;
+            const factor = rows[row][column];
+            for (let index = 0; index < 8; index++) rows[row][index] -= factor * rows[column][index];
+        }
+    }
+    const inverse = new Array(16);
+    for (let row = 0; row < 4; row++) {
+        for (let column = 0; column < 4; column++) inverse[column * 4 + row] = rows[row][column + 4];
+    }
+    return inverse;
+};
+
+const makeTransformMatrix = object => {
+    const [x, y, z] = (object.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
+    const [sx, sy, sz] = object.scale || [1, 1, 1];
+    const cx = Math.cos(x), xx = Math.sin(x);
+    const cy = Math.cos(y), yy = Math.sin(y);
+    const cz = Math.cos(z), zz = Math.sin(z);
+    const rotation = [
+        cz * cy, zz * cy, -yy, 0,
+        cz * yy * xx - zz * cx, zz * yy * xx + cz * cx, cy * xx, 0,
+        cz * yy * cx + zz * xx, zz * yy * cx - cz * xx, cy * cx, 0,
+        0, 0, 0, 1
+    ];
+    rotation[0] *= sx; rotation[1] *= sx; rotation[2] *= sx;
+    rotation[4] *= sy; rotation[5] *= sy; rotation[6] *= sy;
+    rotation[8] *= sz; rotation[9] *= sz; rotation[10] *= sz;
+    rotation[12] = object.position[0];
+    rotation[13] = object.position[1];
+    rotation[14] = object.position[2];
+    return rotation;
+};
+
+const getWorldMatrix = (object, objects, visited = new Set()) => {
+    if (!object || visited.has(object.id)) return identityMatrix();
+    visited.add(object.id);
+    const parent = objects.find(candidate => candidate.id === object.parentId && candidate.type === 'group');
+    const local = makeTransformMatrix(object);
+    return parent ? multiplyMatrix(getWorldMatrix(parent, objects, visited), local) : local;
+};
+
+const decomposeMatrix = matrix => {
+    const position = [matrix[12], matrix[13], matrix[14]];
+    const scale = [
+        Math.hypot(matrix[0], matrix[1], matrix[2]),
+        Math.hypot(matrix[4], matrix[5], matrix[6]),
+        Math.hypot(matrix[8], matrix[9], matrix[10])
+    ];
+    if (scale.some(value => value < 1e-8)) return null;
+    const r00 = matrix[0] / scale[0], r10 = matrix[1] / scale[0], r20 = matrix[2] / scale[0];
+    const r21 = matrix[6] / scale[1], r22 = matrix[10] / scale[2];
+    const r01 = matrix[4] / scale[1], r11 = matrix[5] / scale[1];
+    const y = Math.asin(Math.max(-1, Math.min(1, -r20)));
+    const x = Math.atan2(r21, r22);
+    const z = Math.atan2(r10, r00);
+    if (Math.abs(r20) > .9999) {
+        return {position, scale, rotation: [0, y * 180 / Math.PI, Math.atan2(-r01, r11) * 180 / Math.PI]};
+    }
+    return {position, scale, rotation: [x * 180 / Math.PI, y * 180 / Math.PI, z * 180 / Math.PI]};
+};
+
+const reparentTransform = (object, nextParent, objects) => {
+    const world = getWorldMatrix(object, objects);
+    const parentWorld = nextParent ? getWorldMatrix(nextParent, objects) : identityMatrix();
+    const inverseParent = invertMatrix(parentWorld);
+    if (!inverseParent) return null;
+    return decomposeMatrix(multiplyMatrix(inverseParent, world));
+};
+
 const normalizeScene = objects => {
     const usedIds = new Set();
     const normalized = objects.filter(object => {
@@ -59,10 +160,19 @@ const normalizeScene = objects => {
         };
     });
     const groupIds = new Set(normalized.filter(object => object.type === 'group').map(object => object.id));
-    return normalized.map(object => ({
-        ...object,
-        parentId: object.type !== 'group' && groupIds.has(object.parentId) ? object.parentId : null
-    }));
+    const byId = new Map(normalized.map(object => [object.id, object]));
+    const validParent = object => {
+        if (!groupIds.has(object.parentId) || object.parentId === object.id) return null;
+        const visited = new Set([object.id]);
+        let current = byId.get(object.parentId);
+        while (current) {
+            if (visited.has(current.id)) return null;
+            visited.add(current.id);
+            current = byId.get(current.parentId);
+        }
+        return object.parentId;
+    };
+    return normalized.map(object => ({...object, parentId: validParent(object)}));
 };
 
 const parseOBJ = source => {
@@ -371,11 +481,7 @@ const ThreeDWorkspace = () => {
 
     useEffect(() => {
         if (rendererRef.current) rendererRef.current.setSelectedId(selectedId);
-        const selected = objects.find(object => object.id === selectedId);
-        if (selected && selected.type === 'group') {
-            setTransformMode('move');
-            if (rendererRef.current) rendererRef.current.setTransformMode('move');
-        }
+
     }, [selectedId]);
 
     const selectSceneObject = (id, event) => {
@@ -393,33 +499,44 @@ const ThreeDWorkspace = () => {
     };
 
     const groups = objects.filter(object => object.type === 'group');
-    const selectedParentGroup = selectedObject && groups.find(group => group.id === selectedObject.parentId);
-    const selectedTransformLocked = Boolean(selectedObject && (selectedObject.locked || (selectedParentGroup && selectedParentGroup.locked)));
-    const sceneRows = [];
-    groups.forEach(group => {
-        sceneRows.push({object: group, depth: 0});
-        if (!collapsedGroups[group.id]) {
-            objects.filter(object => object.type !== 'group' && object.parentId === group.id)
-                .forEach(object => sceneRows.push({object, depth: 1}));
+    const getAncestorGroups = object => {
+        const ancestors = [];
+        const visited = new Set();
+        let parent = groups.find(group => group.id === object?.parentId);
+        while (parent && !visited.has(parent.id)) {
+            ancestors.push(parent);
+            visited.add(parent.id);
+            parent = groups.find(group => group.id === parent.parentId);
         }
-    });
-    objects.filter(object => object.type !== 'group' && !groups.some(group => group.id === object.parentId))
-        .forEach(object => sceneRows.push({object, depth: 0}));
+        return ancestors;
+    };
+    const selectedTransformLocked = Boolean(selectedObject && (
+        selectedObject.locked || getAncestorGroups(selectedObject).some(group => group.locked)
+    ));
+    const sceneRows = [];
+    const appendSceneRows = (parentId, depth) => {
+        objects.filter(object => object.parentId === parentId).forEach(object => {
+            sceneRows.push({object, depth});
+            if (object.type === 'group' && !collapsedGroups[object.id]) {
+                appendSceneRows(object.id, depth + 1);
+            }
+        });
+    };
+    appendSceneRows(null, 0);
 
     const createGroup = () => {
         const members = objects.filter(object => selectedIds.includes(object.id) && object.type !== 'group');
         if (!members.length || members.length !== selectedIds.length) return;
+        const parentId = members[0].parentId || null;
+        if (members.some(object => (object.parentId || null) !== parentId)) return;
         const group = {
-            id: createId(), name: 'Group', type: 'group', parentId: null,
+            id: createId(), name: 'Group', type: 'group', parentId,
             position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
             color: '#7777dd', visible: true, locked: false
         };
-        setObjects(current => [...current.map(object => {
-            if (!selectedIds.includes(object.id)) return object;
-            const oldParent = groups.find(parent => parent.id === object.parentId);
-            const worldPosition = object.position.map((value, axis) => value + (oldParent ? oldParent.position[axis] : 0));
-            return {...object, parentId: group.id, position: worldPosition};
-        }), group]);
+        setObjects(current => [...current.map(object =>
+            selectedIds.includes(object.id) ? {...object, parentId: group.id} : object
+        ), group]);
         setSelectedId(group.id);
         setSelectedIds([group.id]);
     };
@@ -456,13 +573,27 @@ const ThreeDWorkspace = () => {
     const duplicateSelected = () => {
         if (!selectedObject) return;
         if (selectedObject.type === 'group') {
-            const groupCopy = {...selectedObject, id: createId(), name: selectedObject.name + ' Copy'};
-            const childCopies = objects.filter(object => object.parentId === selectedId).map(object => ({
+            const subtree = [];
+            const collectChildren = parentId => objects.filter(object => object.parentId === parentId).forEach(object => {
+                subtree.push(object);
+                if (object.type === 'group') collectChildren(object.id);
+            });
+            collectChildren(selectedId);
+            const idMap = new Map([[selectedId, createId()]]);
+            subtree.forEach(object => idMap.set(object.id, createId()));
+            const groupCopy = {
+                ...selectedObject,
+                id: idMap.get(selectedId),
+                name: selectedObject.name + ' Copy',
+                position: [selectedObject.position[0] + .75, selectedObject.position[1], selectedObject.position[2] + .5],
+                visible: true,
+                locked: false
+            };
+            const childCopies = subtree.map(object => ({
                 ...object,
-                id: createId(),
+                id: idMap.get(object.id),
                 name: object.name + ' Copy',
-                parentId: groupCopy.id,
-                position: [object.position[0] + .75, object.position[1], object.position[2] + .5],
+                parentId: idMap.get(object.parentId) || object.parentId,
                 visible: true,
                 locked: false
             }));
@@ -487,14 +618,14 @@ const ThreeDWorkspace = () => {
     const deleteSelected = () => {
         if (!selectedObject) return;
         const deletedIds = new Set(selectedIds.length ? selectedIds : [selectedId]);
-        const deletedGroups = objects.filter(object => deletedIds.has(object.id) && object.type === 'group');
         const remaining = objects.filter(object => !deletedIds.has(object.id)).map(object => {
-            const parent = deletedGroups.find(group => group.id === object.parentId);
-            return parent ? {
-                ...object,
-                parentId: null,
-                position: object.position.map((value, axis) => value + parent.position[axis])
-            } : object;
+            if (!deletedIds.has(object.parentId)) return object;
+            let parent = groups.find(group => group.id === object.parentId);
+            while (parent && deletedIds.has(parent.id)) {
+                parent = groups.find(group => group.id === parent.parentId);
+            }
+            const transform = reparentTransform(object, parent, objects);
+            return transform ? {...object, parentId: parent ? parent.id : null, ...transform} : {...object, parentId: null};
         });
         setObjects(remaining);
         setSelectedId(remaining[0] ? remaining[0].id : '');
@@ -585,7 +716,7 @@ const ThreeDWorkspace = () => {
                     <button type="button" onClick={() => addObject('cube')}>+ Cube</button>
                     <button type="button" onClick={() => addObject('sphere')}>+ Sphere</button>
                     <button type="button" onClick={() => addObject('plane')}>+ Plane</button>
-                    <button type="button" onClick={createGroup} disabled={!selectedIds.length || selectedIds.some(id => { const object = objects.find(item => item.id === id); return !object || object.type === 'group'; })}>Group selected</button>
+                    <button type="button" onClick={createGroup} disabled={!selectedIds.length || selectedIds.some(id => { const object = objects.find(item => item.id === id); return !object || object.type === 'group'; }) || new Set(selectedIds.map(id => objects.find(object => object.id === id)?.parentId || null)).size > 1}>Group selected</button>
                 </div>
                 <div className={styles.panelHeading}>SCENE <span>{objects.filter(object => object.type !== 'group').length} objects</span></div>
                 <div className={styles.objectList}>
@@ -641,7 +772,6 @@ const ThreeDWorkspace = () => {
                                     key={mode}
                                     type="button"
                                     className={transformMode === mode ? styles.modeActive : ''}
-                                    disabled={selectedObject && selectedObject.type === 'group' && mode !== 'move'}
                                     aria-pressed={transformMode === mode}
                                     onClick={() => {
                                         setTransformMode(mode);
@@ -692,8 +822,8 @@ const ThreeDWorkspace = () => {
                                 >{space === 'global' ? 'Global' : 'Local'}</button>
                             ))}
                         </div>
-                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.focusSelected()} disabled={!selectedObject || selectedObject.visible === false || (selectedParentGroup && selectedParentGroup.visible === false)}>Focus (F)</button>
-                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.frameScene()} disabled={!objects.some(object => object.visible !== false)}>Frame all (Home)</button>
+                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.focusSelected()} disabled={!selectedObject || selectedObject.visible === false || getAncestorGroups(selectedObject).some(group => group.visible === false)}>Focus (F)</button>
+                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.frameScene()} disabled={!objects.some(object => object.type !== 'group' && object.visible !== false && getAncestorGroups(object).every(group => group.visible !== false))}>Frame all (Home)</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
                         <button type="button" onClick={exportScene}>Export scene</button>
                         <button type="button" onClick={() => importRef.current && importRef.current.click()}>Import scene</button>
@@ -708,7 +838,7 @@ const ThreeDWorkspace = () => {
                         onKeyDown={event => {
                             const modes = {g: 'move', r: 'rotate', s: 'scale'};
                             const mode = modes[event.key.toLowerCase()];
-                            if (mode && !(selectedObject && selectedObject.type === 'group' && mode !== 'move')) {
+                            if (mode) {
                                 event.preventDefault();
                                 setTransformMode(mode);
                                 if (rendererRef.current) rendererRef.current.setTransformMode(mode);
@@ -746,24 +876,28 @@ const ThreeDWorkspace = () => {
                         <label className={styles.propertyLabel}>Type
                             <input value={selectedObject.type} readOnly />
                         </label>
-                        {selectedObject.type !== 'group' ? (
-                            <label className={styles.propertyLabel}>Group
-                                <select value={selectedObject.parentId || ''} onChange={event => {
-                                    const oldParent = groups.find(group => group.id === selectedObject.parentId);
-                                    const newParent = groups.find(group => group.id === event.target.value);
-                                    const worldPosition = selectedObject.position.map((value, axis) => value + (oldParent ? oldParent.position[axis] : 0));
-                                    const position = worldPosition.map((value, axis) => value - (newParent ? newParent.position[axis] : 0));
-                                    setObjects(current => current.map(object => object.id === selectedId ? {...object, parentId: newParent ? newParent.id : null, position} : object));
-                                }}>
-                                    <option value="">No group</option>
-                                    {groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
-                                </select>
-                            </label>
-                        ) : <div className={styles.propertiesFootnote}>Group is an organizational folder. Its children keep independent transforms.</div>}
+                        <label className={styles.propertyLabel}>Parent group
+                            <select value={selectedObject.parentId || ''} onChange={event => {
+                                const newParent = groups.find(group => group.id === event.target.value) || null;
+                                if (newParent && (newParent.id === selectedId || getAncestorGroups(newParent).some(group => group.id === selectedId))) return;
+                                const transform = reparentTransform(selectedObject, newParent, objects);
+                                if (!transform) return;
+                                setObjects(current => current.map(object => object.id === selectedId
+                                    ? {...object, parentId: newParent ? newParent.id : null, ...transform}
+                                    : object
+                                ));
+                            }}>
+                                <option value="">Scene root</option>
+                                {groups.filter(group =>
+                                    group.id !== selectedId &&
+                                    !getAncestorGroups(group).some(ancestor => ancestor.id === selectedId)
+                                ).map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
+                            </select>
+                        </label>
                         <label className={styles.propertyLabel}>Color
                             <input className={styles.colorInput} type="color" value={selectedObject.color} onChange={event => updateSelected('color', 0, event.target.value)} />
                         </label>
-                        {(selectedObject.type === 'group' ? ['position'] : ['position', 'rotation', 'scale']).map(property => (
+                        {['position', 'rotation', 'scale'].map(property => (
                             <div className={styles.transformGroup} key={property}>
                                 <div className={styles.transformHeading}>{property}</div>
                                 <div className={styles.axisInputs}>
@@ -785,7 +919,7 @@ const ThreeDWorkspace = () => {
                 )}
                 <div className={styles.propertiesFootnote}>
                     {selectedObject && selectedObject.type === 'group'
-                        ? 'Group position is inherited by its children. Child rotation and scale remain independent.'
+                        ? 'Position, rotation and scale are inherited by nested child objects.'
                         : selectedTransformLocked
                             ? 'Object or its parent group is locked. Unlock it in the Scene panel to edit transforms.'
                             : 'Transforms are measured in scene units. Rotation values are degrees.'}

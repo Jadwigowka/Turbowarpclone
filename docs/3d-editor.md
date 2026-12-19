@@ -9,7 +9,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 - Ground grid and X/Z axis guides.
 - Cube, sphere, and plane primitives.
 - Import Wavefront OBJ models (triangulated polygon faces; generated flat normals) and basic GLB 2.0 models with embedded binary geometry (triangle primitives, float32 positions/normals, uint8/uint16/uint32 indices). Both formats have 10 MB file / 20,000 triangle limits.
-- Scene hierarchy with organizational groups, selection, rename, duplicate, delete, visibility toggles, and transform locks. Groups can contain objects and can be collapsed. Group position is inherited by children; child rotation and scale remain independent. Group visibility and locks apply to all children. Hidden objects are not rendered or selectable in the viewport; locked objects remain selectable but cannot be transformed.
+- Recursive scene hierarchy with nested groups, multi-selection, rename, duplicate, delete, visibility toggles, and transform locks. Groups can be collapsed, nested, and reparented. Child world transforms compose through every parent group: position, rotation, and scale all inherit. Reparenting preserves world transforms where the resulting transform can be represented as position/rotation/scale. Group visibility and locks apply through the full ancestor chain. Hidden objects are not rendered or selectable in the viewport; locked objects remain selectable but cannot be transformed.
 - Position, rotation (degrees), scale, and base-color properties.
 - Colored X/Y/Z gizmos with visible endpoint handles for moving and scaling, plus selectable rotation rings in Rotate mode. Rotation drag tracks pointer angle around the gizmo center. Global and Local axis spaces are supported.
 - Hold Shift while dragging a gizmo to snap movement to 0.25 units, rotation to 15 degrees, or scale to 0.1 increments.
@@ -32,8 +32,8 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Axis space | Global / Local toggle; Local follows the selected object's rotation |
 | Reset transform mode | Escape |
 | Duplicate / rename / delete | Scene panel buttons |
-| Organize objects | Select one or more objects and choose Group selected; use the Group selector in Properties to move it between groups |
-| Move a group | Select a group and use the position inputs or Move gizmo; children follow its position |
+| Organize objects | Select one or more objects and choose Group selected; use Parent group in Properties to move it between groups |
+| Transform a group | Select a group and use Move / Rotate / Scale; all descendants inherit its transform |
 | Collapse a group | Arrow beside the group in the Scene panel |
 | Group visibility / lock | Eye and lock controls beside each group; these states apply to all children |
 | Visibility | Eye control beside each object |
