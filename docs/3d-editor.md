@@ -32,7 +32,8 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Axis space | Global / Local toggle; Local follows the selected object's rotation |
 | Reset transform mode | Escape |
 | Duplicate / rename / delete | Scene panel buttons |
-| Organize objects | Select an object and choose Group selected; use the Group selector in Properties to move it between groups |\n| Move a group | Select a group and use the position inputs or Move gizmo; children follow its position |
+| Organize objects | Select an object and choose Group selected; use the Group selector in Properties to move it between groups |
+| Move a group | Select a group and use the position inputs or Move gizmo; children follow its position |
 | Collapse a group | Arrow beside the group in the Scene panel |
 | Group visibility / lock | Eye and lock controls beside each group; these states apply to all children |
 | Visibility | Eye control beside each object |
@@ -56,7 +57,7 @@ The workspace validates imported object types and transform vectors. Scene files
 
 1. Add arrowheads, true 3D drag-plane handling, and improved transform feedback.
 2. Broader glTF/GLB support and OBJ material support.
-3. Parent-child transform inheritance and group-level transforms.
+3. Full parent-child rotation/scale inheritance and nested groups.
 4. Textures, material parameters, and lighting controls.
 5. Additional camera controls and view navigation.
 6. Animation timeline and keyframes.
