@@ -830,7 +830,7 @@ export const createSceneRenderer = canvas => {
         },
         focusSelected() {
             const selected = objects.find(object => object.id === selectedId);
-            if (!selected || selected.visible === false) return false;
+            if (!selected || selected.visible === false || selected.type === 'group') return false;
             target = [...(selected.position || [0, 0, 0])];
             const scale = selected.scale || [1, 1, 1];
             const radius = Math.max(...scale.map(value => Math.abs(value))) *
@@ -839,7 +839,7 @@ export const createSceneRenderer = canvas => {
             return true;
         },
         frameScene() {
-            const visible = objects.filter(object => object.visible !== false);
+            const visible = objects.filter(object => object.visible !== false && object.type !== 'group');
             if (!visible.length) {
                 this.resetCamera();
                 return false;
