@@ -575,6 +575,8 @@ const ThreeDWorkspace = () => {
     );
     const canAlignSelection = selectedRootObjects.length > 1 &&
         selectedRootObjects.every(object => !object.locked && !getAncestorGroups(object).some(group => group.locked));
+    const canDistributeSelection = selectedRootObjects.length > 2 &&
+        selectedRootObjects.every(object => !object.locked && !getAncestorGroups(object).some(group => group.locked));
     const activeParentGroup = selectedObject?.type === 'group'
         ? selectedObject
         : groups.find(group => group.id === selectedObject?.parentId) || null;
@@ -675,6 +677,32 @@ const ThreeDWorkspace = () => {
             delta[axisIndex] = target - world[12 + axisIndex];
             const localDelta = parentInverse ? transformDirection(parentInverse, delta) : delta;
             return [object.id, object.position.map((value, index) => value + localDelta[index])];
+        }));
+        setObjects(current => current.map(object =>
+            changes.has(object.id) ? {...object, position: changes.get(object.id)} : object
+        ));
+    };
+
+    const distributeSelected = axis => {
+        if (!canDistributeSelection) return;
+        const axisIndex = {x: 0, y: 1, z: 2}[axis];
+        const ordered = selectedRootObjects.map(object => {
+            const matrix = getWorldMatrix(object, objects);
+            return {object, worldValue: matrix[12 + axisIndex]};
+        }).sort((a, b) => a.worldValue - b.worldValue);
+        const minimum = ordered[0].worldValue;
+        const maximum = ordered[ordered.length - 1].worldValue;
+        const changes = new Map(ordered.map((entry, index) => {
+            const target = minimum + (maximum - minimum) * index / (ordered.length - 1);
+            const parent = groups.find(group => group.id === entry.object.parentId);
+            const parentInverse = parent ? invertMatrix(getWorldMatrix(parent, objects)) : identityMatrix();
+            const delta = [0, 0, 0];
+            delta[axisIndex] = target - entry.worldValue;
+            const localDelta = parentInverse ? transformDirection(parentInverse, delta) : delta;
+            return [
+                entry.object.id,
+                entry.object.position.map((value, component) => value + localDelta[component])
+            ];
         }));
         setObjects(current => current.map(object =>
             changes.has(object.id) ? {...object, position: changes.get(object.id)} : object
@@ -1006,6 +1034,9 @@ const ThreeDWorkspace = () => {
                     <button type="button" onClick={() => alignSelected('x')} disabled={!canAlignSelection}>Align X</button>
                     <button type="button" onClick={() => alignSelected('y')} disabled={!canAlignSelection}>Align Y</button>
                     <button type="button" onClick={() => alignSelected('z')} disabled={!canAlignSelection}>Align Z</button>
+                    <button type="button" onClick={() => distributeSelected('x')} disabled={!canDistributeSelection}>Distribute X</button>
+                    <button type="button" onClick={() => distributeSelected('y')} disabled={!canDistributeSelection}>Distribute Y</button>
+                    <button type="button" onClick={() => distributeSelected('z')} disabled={!canDistributeSelection}>Distribute Z</button>
                 </div>
                 <div className={styles.panelFootnote}>Ctrl/Cmd-click selects multiple objects. Eye toggles visibility; lock prevents transforms.</div>
             </aside>
