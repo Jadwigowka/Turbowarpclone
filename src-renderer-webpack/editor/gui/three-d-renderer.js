@@ -239,8 +239,16 @@ const hexToRgb = value => {
     ];
 };
 
-const modelMatrix = object => {
+const getWorldPosition = object => {
     const position = object.position || [0, 0, 0];
+    const parent = objects.find(candidate => candidate.id === object.parentId);
+    return parent
+        ? position.map((value, axis) => value + (parent.position || [0, 0, 0])[axis])
+        : [...position];
+};
+
+const modelMatrix = object => {
+    const position = getWorldPosition(object);
     const rotation = (object.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
     const scale = object.scale || [1, 1, 1];
     let matrix = translation(position[0], position[1], position[2]);
@@ -279,7 +287,7 @@ const rotateVectorZ = (vector, angle) => {
 };
 
 const worldRayToLocal = (origin, direction, object) => {
-    const position = object.position || [0, 0, 0];
+    const position = getWorldPosition(object);
     const rotation = (object.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
     const scale = object.scale || [1, 1, 1];
     if (scale.some(value => Math.abs(value) < .000001)) return null;
@@ -511,8 +519,8 @@ export const createSceneRenderer = canvas => {
 
     const drawTransformGizmo = (viewProjection) => {
         const selected = objects.find(object => object.id === selectedId);
-        if (!selected || !isObjectVisible(selected) || isObjectLocked(selected) || selected.type === 'group') return;
-        const position = selected.position || [0, 0, 0];
+        if (!selected || !isObjectVisible(selected) || isObjectLocked(selected)) return;
+        const position = getWorldPosition(selected);
         const size = Math.max(.65, Math.min(2.2, distance * .22));
         let model = translation(position[0], position[1], position[2]);
         if (axisSpace === 'local') {
@@ -540,10 +548,11 @@ export const createSceneRenderer = canvas => {
 
     const getAxisAtPointer = (clientX, clientY) => {
         const selected = objects.find(object => object.id === selectedId);
-        if (!selected || !isObjectVisible(selected) || isObjectLocked(selected) || selected.type === 'group') return null;
+        if (!selected || !isObjectVisible(selected) || isObjectLocked(selected)) return null;
         const rect = canvas.getBoundingClientRect();
         const {viewProjection} = getCameraState(rect.width / rect.height);
-        const origin = projectPoint(selected.position, viewProjection, rect);
+        const selectedPosition = getWorldPosition(selected);
+        const origin = projectPoint(selectedPosition, viewProjection, rect);
         if (!origin) return null;
         const size = Math.max(.65, Math.min(2.2, distance * .22));
         let best = null;
@@ -564,9 +573,9 @@ export const createSceneRenderer = canvas => {
                         );
                     }
                     const point = projectPoint([
-                        selected.position[0] + offset[0],
-                        selected.position[1] + offset[1],
-                        selected.position[2] + offset[2]
+                        selectedPosition[0] + offset[0],
+                        selectedPosition[1] + offset[1],
+                        selectedPosition[2] + offset[2]
                     ], viewProjection, rect);
                     if (previous && point) {
                         const dx = point[0] - previous[0];
@@ -592,9 +601,9 @@ export const createSceneRenderer = canvas => {
         }
         axes.forEach(axis => {
             const endpointWorld = [
-                selected.position[0] + axis.vector[0] * size,
-                selected.position[1] + axis.vector[1] * size,
-                selected.position[2] + axis.vector[2] * size
+                selectedPosition[0] + axis.vector[0] * size,
+                selectedPosition[1] + axis.vector[1] * size,
+                selectedPosition[2] + axis.vector[2] * size
             ];
             const endpoint = projectPoint(endpointWorld, viewProjection, rect);
             if (!endpoint) return;
@@ -841,7 +850,7 @@ export const createSceneRenderer = canvas => {
         },
         focusSelected() {
             const selected = objects.find(object => object.id === selectedId);
-            if (!selected || !isObjectVisible(selected) || selected.type === 'group') return false;
+            if (!selected || !isObjectVisible(selected)) return false;
             target = [...(selected.position || [0, 0, 0])];
             const scale = selected.scale || [1, 1, 1];
             const radius = Math.max(...scale.map(value => Math.abs(value))) *
@@ -856,7 +865,7 @@ export const createSceneRenderer = canvas => {
                 return false;
             }
             const bounds = visible.map(object => {
-                const position = object.position || [0, 0, 0];
+                const position = getWorldPosition(object);
                 const scale = object.scale || [1, 1, 1];
                 const radius = Math.max(...scale.map(value => Math.abs(value))) *
                     (object.type === 'plane' ? .75 : object.type === 'mesh' ? 1.3 : .9);
