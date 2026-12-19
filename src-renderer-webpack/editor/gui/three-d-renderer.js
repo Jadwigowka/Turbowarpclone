@@ -209,6 +209,31 @@ const createMovePlaneHandle = (firstAxis, secondAxis) => {
     return {positions, normals, indices: [0, 1, 2, 0, 2, 3]};
 };
 
+const createArrowhead = (axis, segments = 12) => {
+    const positions = [];
+    const normals = [];
+    const indices = [];
+    const axisIndex = {x: 0, y: 1, z: 2}[axis];
+    const perpendicular = axisIndex === 0 ? [1, 2] : axisIndex === 1 ? [0, 2] : [0, 1];
+    for (let index = 0; index < segments; index++) {
+        const angle = index / segments * Math.PI * 2;
+        const point = [0, 0, 0];
+        point[axisIndex] = .82;
+        point[perpendicular[0]] = Math.cos(angle) * .085;
+        point[perpendicular[1]] = Math.sin(angle) * .085;
+        positions.push(...point);
+        normals.push(0, 1, 0);
+    }
+    const tip = [0, 0, 0];
+    tip[axisIndex] = 1.08;
+    positions.push(...tip);
+    normals.push(0, 1, 0);
+    for (let index = 0; index < segments; index++) {
+        indices.push(index, (index + 1) % segments, segments);
+    }
+    return {positions, normals, indices};
+};
+
 const createRotationRing = (axis, segments = 64) => {
     const positions = [];
     const normals = [];
@@ -456,6 +481,11 @@ export const createSceneRenderer = canvas => {
         y: createMesh(gl, [0,0,0, 0,1,0], [0,1,0, 0,1,0], null, gl.LINES),
         z: createMesh(gl, [0,0,0, 0,0,1], [0,1,0, 0,1,0], null, gl.LINES)
     };
+    const arrowheads = {
+        x: createMesh(gl, ...Object.values(createArrowhead('x'))),
+        y: createMesh(gl, ...Object.values(createArrowhead('y'))),
+        z: createMesh(gl, ...Object.values(createArrowhead('z')))
+    };
     const axes = {
         x: createMesh(gl, [-10,.002,0, 10,.002,0], [0,1,0, 0,1,0], null, gl.LINES),
         z: createMesh(gl, [0,.002,-10, 0,.002,10], [0,1,0, 0,1,0], null, gl.LINES)
@@ -611,11 +641,7 @@ export const createSceneRenderer = canvas => {
             }
             getGizmoAxes(selected).forEach(axis => {
                 drawMesh(gizmoAxes[axis.key], model, axis.color, viewProjection, false);
-                const handleModel = multiply(
-                    multiply(model, translation(axis.key === 'x' ? 1 : 0, axis.key === 'y' ? 1 : 0, axis.key === 'z' ? 1 : 0)),
-                    scaling(.14, .14, .14)
-                );
-                drawMesh(meshes.cube, handleModel, axis.color, viewProjection, false);
+                drawMesh(arrowheads[axis.key], model, axis.color, viewProjection, false);
             });
         }
     };
@@ -1127,6 +1153,7 @@ export const createSceneRenderer = canvas => {
             });
             customMeshes.clear();
             [grid, axes.x, axes.z, gizmoAxes.x, gizmoAxes.y, gizmoAxes.z,
+                arrowheads.x, arrowheads.y, arrowheads.z,
                 rotationRings.x, rotationRings.y, rotationRings.z,
                 movePlaneHandles.xy, movePlaneHandles.xz, movePlaneHandles.yz].forEach(mesh => {
                 gl.deleteBuffer(mesh.positionBuffer);
