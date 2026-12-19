@@ -29,6 +29,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Select an object | Click it in the viewport or Scene list; Ctrl/Cmd-click multiple rows to select several objects |
 | Add geometry | Cube, Sphere, or Plane in the Scene panel |
 | Edit transforms | Properties panel or colored viewport gizmo; move-plane squares constrain movement to XY, XZ, or YZ; center cube in Scale mode scales uniformly |
+| Reset transform | Reset transform button in Properties; resets position, rotation, and scale |
 | Transform mode | Move (G), Rotate (R), Scale (S) toolbar buttons or keyboard shortcuts while the viewport is focused |
 | Axis space | Global / Local toggle; Local follows the selected object's rotation |
 | Reset transform mode | Escape |
