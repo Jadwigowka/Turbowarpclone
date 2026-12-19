@@ -392,7 +392,9 @@ const ThreeDWorkspace = () => {
             ...selectedObject,
             id: createId(),
             name: selectedObject.name + ' Copy',
-            position: [selectedObject.position[0] + .75, selectedObject.position[1], selectedObject.position[2] + .5]
+            position: [selectedObject.position[0] + .75, selectedObject.position[1], selectedObject.position[2] + .5],
+            visible: true,
+            locked: false
         };
         setObjects(current => [...current, copy]);
         setSelectedId(copy.id);
@@ -417,9 +419,13 @@ const ThreeDWorkspace = () => {
     };
 
     const toggleObjectProperty = (id, property) => {
-        setObjects(current => current.map(object =>
-            object.id === id ? {...object, [property]: !object[property]} : object
-        ));
+        setObjects(current => current.map(object => {
+            if (object.id !== id) return object;
+            const nextValue = property === 'visible'
+                ? object.visible === false
+                : object.locked !== true;
+            return {...object, [property]: nextValue};
+        }));
     };
 
     const exportScene = () => {
@@ -648,6 +654,7 @@ const ThreeDWorkspace = () => {
                                                 type="number"
                                                 step={property === 'rotation' ? 5 : .1}
                                                 value={Number(selectedObject[property][index].toFixed(2))}
+                                                disabled={selectedObject.locked}
                                                 onChange={event => updateSelected(property, index, event.target.value)}
                                             />
                                         </label>
@@ -657,7 +664,11 @@ const ThreeDWorkspace = () => {
                         ))}
                     </>
                 )}
-                <div className={styles.propertiesFootnote}>Transforms are measured in scene units. Rotation values are degrees.</div>
+                <div className={styles.propertiesFootnote}>
+                    {selectedObject && selectedObject.locked
+                        ? 'Object is locked. Unlock it in the Scene panel to edit transforms.'
+                        : 'Transforms are measured in scene units. Rotation values are degrees.'}
+                </div>
             </aside>
         </div>
     );
