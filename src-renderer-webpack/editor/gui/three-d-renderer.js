@@ -527,6 +527,8 @@ export const createSceneRenderer = canvas => {
     let pitch = .42;
     let distance = 7;
     let projectionMode = 'perspective';
+    let gridVisible = true;
+    let axesVisible = true;
     let target = [0, .5, 0];
     let animationFrame = 0;
     let disposed = false;
@@ -853,9 +855,11 @@ export const createSceneRenderer = canvas => {
 
         const {viewProjection} = getCameraState(width / height);
 
-        drawMesh(grid, identity(), [.22, .25, .31], viewProjection, false);
-        drawMesh(axes.x, identity(), [.72, .28, .27], viewProjection, false);
-        drawMesh(axes.z, identity(), [.28, .48, .82], viewProjection, false);
+        if (gridVisible) drawMesh(grid, identity(), [.22, .25, .31], viewProjection, false);
+        if (axesVisible) {
+            drawMesh(axes.x, identity(), [.72, .28, .27], viewProjection, false);
+            drawMesh(axes.z, identity(), [.28, .48, .82], viewProjection, false);
+        }
 
         objects.forEach(object => {
             if (!isObjectVisible(object) || object.type === 'group') return;
@@ -1142,6 +1146,12 @@ export const createSceneRenderer = canvas => {
         },
         setProjectionMode(mode) {
             if (mode === 'perspective' || mode === 'orthographic') projectionMode = mode;
+        },
+        setGridVisible(visible) {
+            gridVisible = visible === true;
+        },
+        setAxesVisible(visible) {
+            axesVisible = visible === true;
         },
         setCameraView(view) {
             const views = {
