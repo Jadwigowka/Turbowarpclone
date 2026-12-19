@@ -239,8 +239,16 @@ const hexToRgb = value => {
     ];
 };
 
-const modelMatrix = object => {
+const getWorldPosition = (object, objects) => {
     const position = object.position || [0, 0, 0];
+    const parent = objects.find(candidate => candidate.id === object.parentId);
+    return parent
+        ? position.map((value, axis) => value + (parent.position || [0, 0, 0])[axis])
+        : [...position];
+};
+
+const modelMatrix = (object, objects) => {
+    const position = getWorldPosition(object, objects);
     const rotation = (object.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
     const scale = object.scale || [1, 1, 1];
     let matrix = translation(position[0], position[1], position[2]);
@@ -278,8 +286,8 @@ const rotateVectorZ = (vector, angle) => {
     return [vector[0] * c - vector[1] * s, vector[0] * s + vector[1] * c, vector[2]];
 };
 
-const worldRayToLocal = (origin, direction, object) => {
-    const position = object.position || [0, 0, 0];
+const worldRayToLocal = (origin, direction, object, objects) => {
+    const position = getWorldPosition(object, objects);
     const rotation = (object.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
     const scale = object.scale || [1, 1, 1];
     if (scale.some(value => Math.abs(value) < .000001)) return null;
@@ -330,8 +338,8 @@ const rayTriangleDistance = (origin, direction, a, b, c) => {
     return distance >= 0 ? distance : Infinity;
 };
 
-const intersectObject = (origin, direction, object) => {
-    const ray = worldRayToLocal(origin, direction, object);
+const intersectObject = (origin, direction, object, objects) => {
+    const ray = worldRayToLocal(origin, direction, object, objects);
     if (!ray) return Infinity;
     if (object.type === 'cube') {
         return rayBoxDistance(ray.origin, ray.direction, [-.5, -.5, -.5], [.5, .5, .5]);
@@ -511,8 +519,8 @@ export const createSceneRenderer = canvas => {
 
     const drawTransformGizmo = (viewProjection) => {
         const selected = objects.find(object => object.id === selectedId);
-        if (!selected || !isObjectVisible(selected) || isObjectLocked(selected) || selected.type === 'group') return;
-        const position = selected.position || [0, 0, 0];
+        if (!selected || !isObjectVisible(selected) || isObjectLocked(selected)) return;
+        const position = getWorldPosition(selected, objects);
         const size = Math.max(.65, Math.min(2.2, distance * .22));
         let model = translation(position[0], position[1], position[2]);
         if (axisSpace === 'local') {
@@ -540,10 +548,11 @@ export const createSceneRenderer = canvas => {
 
     const getAxisAtPointer = (clientX, clientY) => {
         const selected = objects.find(object => object.id === selectedId);
-        if (!selected || !isObjectVisible(selected) || isObjectLocked(selected) || selected.type === 'group') return null;
+        if (!selected || !isObjectVisible(selected) || isObjectLocked(selected)) return null;
         const rect = canvas.getBoundingClientRect();
         const {viewProjection} = getCameraState(rect.width / rect.height);
-        const origin = projectPoint(selected.position, viewProjection, rect);
+        const selectedPosition = getWorldPosition(selected, objects);
+        const origin = projectPoint(selectedPosition, viewProjection, rect);
         if (!origin) return null;
         const size = Math.max(.65, Math.min(2.2, distance * .22));
         let best = null;
@@ -564,9 +573,9 @@ export const createSceneRenderer = canvas => {
                         );
                     }
                     const point = projectPoint([
-                        selected.position[0] + offset[0],
-                        selected.position[1] + offset[1],
-                        selected.position[2] + offset[2]
+                        selectedPosition[0] + offset[0],
+                        selectedPosition[1] + offset[1],
+                        selectedPosition[2] + offset[2]
                     ], viewProjection, rect);
                     if (previous && point) {
                         const dx = point[0] - previous[0];
@@ -592,9 +601,9 @@ export const createSceneRenderer = canvas => {
         }
         axes.forEach(axis => {
             const endpointWorld = [
-                selected.position[0] + axis.vector[0] * size,
-                selected.position[1] + axis.vector[1] * size,
-                selected.position[2] + axis.vector[2] * size
+                selectedPosition[0] + axis.vector[0] * size,
+                selectedPosition[1] + axis.vector[1] * size,
+                selectedPosition[2] + axis.vector[2] * size
             ];
             const endpoint = projectPoint(endpointWorld, viewProjection, rect);
             if (!endpoint) return;
@@ -619,7 +628,7 @@ export const createSceneRenderer = canvas => {
         objects.forEach(object => {
             if (!isObjectVisible(object) || object.type === 'group') return;
             const mesh = object.type === 'mesh' ? customMeshes.get(object.id) : meshes[object.type];
-            if (mesh) drawMesh(mesh, modelMatrix(object), hexToRgb(object.color), viewProjection, true);
+            if (mesh) drawMesh(mesh, modelMatrix(object, objects), hexToRgb(object.color), viewProjection, true);
         });
         drawTransformGizmo(viewProjection);
         animationFrame = window.requestAnimationFrame(render);
@@ -656,7 +665,7 @@ export const createSceneRenderer = canvas => {
         let nearestDistance = Infinity;
         objects.forEach(object => {
             if (!isObjectVisible(object) || object.type === 'group') return;
-            const hitDistance = intersectObject(rayOrigin, direction, object);
+            const hitDistance = intersectObject(rayOrigin, direction, object, objects);
             if (hitDistance < nearestDistance) {
                 nearest = object;
                 nearestDistance = hitDistance;
@@ -819,6 +828,8 @@ export const createSceneRenderer = canvas => {
             selectedId = id || '';
         },
         setTransformMode(mode) {
+            const selected = objects.find(object => object.id === selectedId);
+            if (selected && selected.type === 'group' && mode !== 'move') return;
             if (['move', 'rotate', 'scale'].includes(mode)) transformMode = mode;
         },
         setAxisSpace(space) {
@@ -841,8 +852,8 @@ export const createSceneRenderer = canvas => {
         },
         focusSelected() {
             const selected = objects.find(object => object.id === selectedId);
-            if (!selected || !isObjectVisible(selected) || selected.type === 'group') return false;
-            target = [...(selected.position || [0, 0, 0])];
+            if (!selected || !isObjectVisible(selected)) return false;
+            target = getWorldPosition(selected, objects);
             const scale = selected.scale || [1, 1, 1];
             const radius = Math.max(...scale.map(value => Math.abs(value))) *
                 (selected.type === 'plane' ? .75 : selected.type === 'mesh' ? 1.3 : .9);
@@ -856,7 +867,7 @@ export const createSceneRenderer = canvas => {
                 return false;
             }
             const bounds = visible.map(object => {
-                const position = object.position || [0, 0, 0];
+                const position = getWorldPosition(object, objects);
                 const scale = object.scale || [1, 1, 1];
                 const radius = Math.max(...scale.map(value => Math.abs(value))) *
                     (object.type === 'plane' ? .75 : object.type === 'mesh' ? 1.3 : .9);
