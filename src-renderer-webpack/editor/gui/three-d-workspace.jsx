@@ -510,7 +510,6 @@ const ThreeDWorkspace = () => {
         }
         return ancestors;
     };
-    const selectedParentGroup = selectedObject && groups.find(group => group.id === selectedObject.parentId);
     const selectedTransformLocked = Boolean(selectedObject && (
         selectedObject.locked || getAncestorGroups(selectedObject).some(group => group.locked)
     ));
@@ -773,7 +772,6 @@ const ThreeDWorkspace = () => {
                                     key={mode}
                                     type="button"
                                     className={transformMode === mode ? styles.modeActive : ''}
-                                    
                                     aria-pressed={transformMode === mode}
                                     onClick={() => {
                                         setTransformMode(mode);
@@ -825,7 +823,7 @@ const ThreeDWorkspace = () => {
                             ))}
                         </div>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.focusSelected()} disabled={!selectedObject || selectedObject.visible === false || getAncestorGroups(selectedObject).some(group => group.visible === false)}>Focus (F)</button>
-                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.frameScene()} disabled={!objects.some(object => object.visible !== false)}>Frame all (Home)</button>
+                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.frameScene()} disabled={!objects.some(object => object.type !== 'group' && object.visible !== false && getAncestorGroups(object).every(group => group.visible !== false))}>Frame all (Home)</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
                         <button type="button" onClick={exportScene}>Export scene</button>
                         <button type="button" onClick={() => importRef.current && importRef.current.click()}>Import scene</button>
