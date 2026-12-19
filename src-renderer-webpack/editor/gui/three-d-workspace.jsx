@@ -160,10 +160,19 @@ const normalizeScene = objects => {
         };
     });
     const groupIds = new Set(normalized.filter(object => object.type === 'group').map(object => object.id));
-    return normalized.map(object => ({
-        ...object,
-        parentId: object.type !== 'group' && groupIds.has(object.parentId) ? object.parentId : null
-    }));
+    const byId = new Map(normalized.map(object => [object.id, object]));
+    const validParent = object => {
+        if (!groupIds.has(object.parentId) || object.parentId === object.id) return null;
+        const visited = new Set([object.id]);
+        let current = byId.get(object.parentId);
+        while (current) {
+            if (visited.has(current.id)) return null;
+            visited.add(current.id);
+            current = byId.get(current.parentId);
+        }
+        return object.parentId;
+    };
+    return normalized.map(object => ({...object, parentId: validParent(object)}));
 };
 
 const parseOBJ = source => {
@@ -494,33 +503,45 @@ const ThreeDWorkspace = () => {
     };
 
     const groups = objects.filter(object => object.type === 'group');
-    const selectedParentGroup = selectedObject && groups.find(group => group.id === selectedObject.parentId);
-    const selectedTransformLocked = Boolean(selectedObject && (selectedObject.locked || (selectedParentGroup && selectedParentGroup.locked)));
-    const sceneRows = [];
-    groups.forEach(group => {
-        sceneRows.push({object: group, depth: 0});
-        if (!collapsedGroups[group.id]) {
-            objects.filter(object => object.type !== 'group' && object.parentId === group.id)
-                .forEach(object => sceneRows.push({object, depth: 1}));
+    const getAncestorGroups = object => {
+        const ancestors = [];
+        const visited = new Set();
+        let parent = groups.find(group => group.id === object?.parentId);
+        while (parent && !visited.has(parent.id)) {
+            ancestors.push(parent);
+            visited.add(parent.id);
+            parent = groups.find(group => group.id === parent.parentId);
         }
-    });
-    objects.filter(object => object.type !== 'group' && !groups.some(group => group.id === object.parentId))
-        .forEach(object => sceneRows.push({object, depth: 0}));
+        return ancestors;
+    };
+    const selectedParentGroup = selectedObject && groups.find(group => group.id === selectedObject.parentId);
+    const selectedTransformLocked = Boolean(selectedObject && (
+        selectedObject.locked || getAncestorGroups(selectedObject).some(group => group.locked)
+    ));
+    const sceneRows = [];
+    const appendSceneRows = (parentId, depth) => {
+        objects.filter(object => object.parentId === parentId).forEach(object => {
+            sceneRows.push({object, depth});
+            if (object.type === 'group' && !collapsedGroups[object.id]) {
+                appendSceneRows(object.id, depth + 1);
+            }
+        });
+    };
+    appendSceneRows(null, 0);
 
     const createGroup = () => {
         const members = objects.filter(object => selectedIds.includes(object.id) && object.type !== 'group');
         if (!members.length || members.length !== selectedIds.length) return;
+        const parentId = members[0].parentId || null;
+        if (members.some(object => (object.parentId || null) !== parentId)) return;
         const group = {
-            id: createId(), name: 'Group', type: 'group', parentId: null,
+            id: createId(), name: 'Group', type: 'group', parentId,
             position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
             color: '#7777dd', visible: true, locked: false
         };
-        setObjects(current => [...current.map(object => {
-            if (!selectedIds.includes(object.id)) return object;
-            const oldParent = groups.find(parent => parent.id === object.parentId);
-            const worldPosition = object.position.map((value, axis) => value + (oldParent ? oldParent.position[axis] : 0));
-            return {...object, parentId: group.id, position: worldPosition};
-        }), group]);
+        setObjects(current => [...current.map(object =>
+            selectedIds.includes(object.id) ? {...object, parentId: group.id} : object
+        ), group]);
         setSelectedId(group.id);
         setSelectedIds([group.id]);
     };
@@ -588,14 +609,14 @@ const ThreeDWorkspace = () => {
     const deleteSelected = () => {
         if (!selectedObject) return;
         const deletedIds = new Set(selectedIds.length ? selectedIds : [selectedId]);
-        const deletedGroups = objects.filter(object => deletedIds.has(object.id) && object.type === 'group');
         const remaining = objects.filter(object => !deletedIds.has(object.id)).map(object => {
-            const parent = deletedGroups.find(group => group.id === object.parentId);
-            return parent ? {
-                ...object,
-                parentId: null,
-                position: object.position.map((value, axis) => value + parent.position[axis])
-            } : object;
+            if (!deletedIds.has(object.parentId)) return object;
+            let parent = groups.find(group => group.id === object.parentId);
+            while (parent && deletedIds.has(parent.id)) {
+                parent = groups.find(group => group.id === parent.parentId);
+            }
+            const transform = reparentTransform(object, parent, objects);
+            return transform ? {...object, parentId: parent ? parent.id : null, ...transform} : {...object, parentId: null};
         });
         setObjects(remaining);
         setSelectedId(remaining[0] ? remaining[0].id : '');
