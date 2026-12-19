@@ -853,7 +853,7 @@ export const createSceneRenderer = canvas => {
         focusSelected() {
             const selected = objects.find(object => object.id === selectedId);
             if (!selected || !isObjectVisible(selected)) return false;
-            target = [...(selected.position || [0, 0, 0])];
+            target = getWorldPosition(selected, objects);
             const scale = selected.scale || [1, 1, 1];
             const radius = Math.max(...scale.map(value => Math.abs(value))) *
                 (selected.type === 'plane' ? .75 : selected.type === 'mesh' ? 1.3 : .9);
