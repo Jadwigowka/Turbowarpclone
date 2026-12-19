@@ -562,6 +562,14 @@ const ThreeDWorkspace = () => {
     const selectedTransformLocked = Boolean(selectedObject && (
         selectedObject.locked || getAncestorGroups(selectedObject).some(group => group.locked)
     ));
+    const activeParentGroup = selectedObject?.type === 'group'
+        ? selectedObject
+        : groups.find(group => group.id === selectedObject?.parentId) || null;
+    const activeParentGroupUnavailable = Boolean(activeParentGroup && (
+        activeParentGroup.locked ||
+        activeParentGroup.visible === false ||
+        getAncestorGroups(activeParentGroup).some(group => group.locked || group.visible === false)
+    ));
     const sceneRows = [];
     const normalizedFilter = sceneFilter.trim().toLocaleLowerCase();
     const filteredIds = new Set();
@@ -607,13 +615,16 @@ const ThreeDWorkspace = () => {
     };
 
     const addObject = type => {
+        if (activeParentGroupUnavailable) return;
         const labels = {cube: 'Cube', sphere: 'Sphere', plane: 'Plane'};
+        const parentId = activeParentGroup ? activeParentGroup.id : null;
+        const siblingCount = objects.filter(object => object.parentId === parentId && object.type !== 'group').length;
         const object = {
             id: createId(),
             name: labels[type] || 'Object',
             type,
-            parentId: null,
-            position: [objects.length * .35, type === 'plane' ? .01 : .5, 0],
+            parentId,
+            position: [siblingCount * .35, type === 'plane' ? .01 : .5, 0],
             rotation: [0, 0, 0],
             scale: type === 'plane' ? [2, 1, 2] : [1, 1, 1],
             color: type === 'sphere' ? '#54b8a8' : type === 'plane' ? '#9a9eaa' : '#7777dd'
@@ -800,10 +811,12 @@ const ThreeDWorkspace = () => {
             if (file.name.toLowerCase().endsWith('.obj') || file.name.toLowerCase().endsWith('.glb')) {
                 const isGLB = file.name.toLowerCase().endsWith('.glb');
                 const meshData = isGLB ? parseGLB(await file.arrayBuffer()) : parseOBJ(await file.text());
+                if (activeParentGroupUnavailable) throw new Error('Nie można dodawać obiektów do ukrytej lub zablokowanej grupy.');
                 const importedObject = {
                     id: createId(),
                     name: file.name.replace(/\.(obj|glb)$/i, '').slice(0, 60) || (isGLB ? 'GLB Model' : 'OBJ Model'),
                     type: 'mesh',
+                    parentId: activeParentGroup ? activeParentGroup.id : null,
                     position: [0, .5, 0],
                     rotation: [0, 0, 0],
                     scale: [1, 1, 1],
@@ -839,11 +852,11 @@ const ThreeDWorkspace = () => {
                     Scene name
                     <input value={sceneName} maxLength={60} onChange={event => setSceneName(event.target.value)} />
                 </label>
-                <div className={styles.panelHeading}>ADD OBJECT</div>
+                <div className={styles.panelHeading}>ADD OBJECT{activeParentGroup ? <span>to {activeParentGroup.name}</span> : null}</div>
                 <div className={styles.addButtons}>
-                    <button type="button" onClick={() => addObject('cube')}>+ Cube</button>
-                    <button type="button" onClick={() => addObject('sphere')}>+ Sphere</button>
-                    <button type="button" onClick={() => addObject('plane')}>+ Plane</button>
+                    <button type="button" onClick={() => addObject('cube')} disabled={activeParentGroupUnavailable}>+ Cube</button>
+                    <button type="button" onClick={() => addObject('sphere')} disabled={activeParentGroupUnavailable}>+ Sphere</button>
+                    <button type="button" onClick={() => addObject('plane')} disabled={activeParentGroupUnavailable}>+ Plane</button>
                     <button type="button" onClick={createGroup} disabled={!selectedIds.length || selectedIds.some(id => { const object = objects.find(item => item.id === id); return !object || object.type === 'group'; }) || new Set(selectedIds.map(id => objects.find(object => object.id === id)?.parentId || null)).size > 1}>Group selected</button>
                 </div>
                 <div className={styles.panelHeading}>SCENE <span>{objects.filter(object => object.type !== 'group').length} objects</span></div>
