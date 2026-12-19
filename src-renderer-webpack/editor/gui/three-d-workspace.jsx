@@ -392,7 +392,7 @@ const ThreeDWorkspace = () => {
     const [selectedIds, setSelectedIds] = useState(['cube-default']);
     const [projectHydrated, setProjectHydrated] = useState(false);
     const hydratedOnce = useRef(false);
-    const historyRef = useRef({past: [], future: [], lastObjects: null, lastSelectedId: '', restoring: false});
+    const historyRef = useRef({past: [], future: [], lastObjects: null, lastSelectedId: '', restoring: false, pending: false, pendingTimer: null});
     const [canUndo, setCanUndo] = useState(false);
     const [canRedo, setCanRedo] = useState(false);
     const [error, setError] = useState('');
@@ -410,7 +410,8 @@ const ThreeDWorkspace = () => {
         let loadVersion = 0;
         const hydrate = async () => {
             const version = ++loadVersion;
-            historyRef.current = {past: [], future: [], lastObjects: null, lastSelectedId: '', restoring: false};
+            if (historyRef.current.pendingTimer) window.clearTimeout(historyRef.current.pendingTimer);
+            historyRef.current = {past: [], future: [], lastObjects: null, lastSelectedId: '', restoring: false, pending: false, pendingTimer: null};
             setCanUndo(false);
             setCanRedo(false);
             setProjectHydrated(false);
@@ -500,10 +501,21 @@ const ThreeDWorkspace = () => {
         const history = historyRef.current;
         if (history.restoring) {
             history.restoring = false;
+            history.pending = false;
+            if (history.pendingTimer) window.clearTimeout(history.pendingTimer);
+            history.pendingTimer = null;
         } else if (history.lastObjects && history.lastObjects !== objects) {
-            history.past.push({objects: history.lastObjects, selectedId: history.lastSelectedId});
-            if (history.past.length > 50) history.past.shift();
-            history.future = [];
+            if (!history.pending) {
+                history.past.push({objects: history.lastObjects, selectedId: history.lastSelectedId});
+                if (history.past.length > 50) history.past.shift();
+                history.future = [];
+            }
+            history.pending = true;
+            if (history.pendingTimer) window.clearTimeout(history.pendingTimer);
+            history.pendingTimer = window.setTimeout(() => {
+                history.pending = false;
+                history.pendingTimer = null;
+            }, 600);
         }
         history.lastObjects = objects;
         history.lastSelectedId = selectedId;
@@ -671,6 +683,9 @@ const ThreeDWorkspace = () => {
     const undo = () => {
         const history = historyRef.current;
         if (!history.past.length) return;
+        if (history.pendingTimer) window.clearTimeout(history.pendingTimer);
+        history.pendingTimer = null;
+        history.pending = false;
         history.future.push({objects, selectedId});
         const previous = history.past.pop();
         const restoredId = previous.objects.some(object => object.id === previous.selectedId)
@@ -687,6 +702,9 @@ const ThreeDWorkspace = () => {
     const redo = () => {
         const history = historyRef.current;
         if (!history.future.length) return;
+        if (history.pendingTimer) window.clearTimeout(history.pendingTimer);
+        history.pendingTimer = null;
+        history.pending = false;
         history.past.push({objects, selectedId});
         const next = history.future.pop();
         const restoredId = next.objects.some(object => object.id === next.selectedId)
@@ -699,6 +717,10 @@ const ThreeDWorkspace = () => {
         setCanUndo(true);
         setCanRedo(history.future.length > 0);
     };
+
+    useEffect(() => () => {
+        if (historyRef.current.pendingTimer) window.clearTimeout(historyRef.current.pendingTimer);
+    }, []);
 
     useEffect(() => {
         const handleHistoryShortcut = event => {
