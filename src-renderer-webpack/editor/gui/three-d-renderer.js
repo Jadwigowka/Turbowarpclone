@@ -655,7 +655,7 @@ export const createSceneRenderer = canvas => {
         let nearest = null;
         let nearestDistance = Infinity;
         objects.forEach(object => {
-            if (object.visible === false || object.type === 'group') return;
+            if (!isObjectVisible(object) || object.type === 'group') return;
             const hitDistance = intersectObject(rayOrigin, direction, object);
             if (hitDistance < nearestDistance) {
                 nearest = object;
