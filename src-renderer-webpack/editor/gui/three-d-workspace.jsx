@@ -406,6 +406,8 @@ const ThreeDWorkspace = () => {
     const [transformMode, setTransformMode] = useState('move');
     const [axisSpace, setAxisSpace] = useState('global');
     const [projectionMode, setProjectionMode] = useState('perspective');
+    const [gridVisible, setGridVisible] = useState(true);
+    const [axesVisible, setAxesVisible] = useState(true);
     const [snapSettings, setSnapSettings] = useState({move: .25, rotate: 15, scale: .1});
     const [collapsedGroups, setCollapsedGroups] = useState({});
     const [sceneFilter, setSceneFilter] = useState('');
@@ -482,6 +484,8 @@ const ThreeDWorkspace = () => {
             });
             renderer.setSelectedId(selectedId);
             renderer.setSnapSettings(snapSettings);
+            renderer.setGridVisible(gridVisible);
+            renderer.setAxesVisible(axesVisible);
             setError('');
         } catch (rendererError) {
             setError(rendererError.message || 'Nie udało się uruchomić renderera 3D.');
@@ -503,6 +507,14 @@ const ThreeDWorkspace = () => {
     useEffect(() => {
         if (rendererRef.current) rendererRef.current.setSnapSettings(snapSettings);
     }, [snapSettings]);
+
+    useEffect(() => {
+        if (rendererRef.current) rendererRef.current.setGridVisible(gridVisible);
+    }, [gridVisible]);
+
+    useEffect(() => {
+        if (rendererRef.current) rendererRef.current.setAxesVisible(axesVisible);
+    }, [axesVisible]);
 
     useEffect(() => {
         if (!projectHydrated) return;
@@ -1134,6 +1146,10 @@ const ThreeDWorkspace = () => {
                                     />
                                 </label>
                             ))}
+                        </div>
+                        <div className={styles.transformModes} role="group" aria-label="Viewport guides">
+                            <button type="button" className={gridVisible ? styles.modeActive : ''} aria-pressed={gridVisible} onClick={() => setGridVisible(value => !value)}>Grid</button>
+                            <button type="button" className={axesVisible ? styles.modeActive : ''} aria-pressed={axesVisible} onClick={() => setAxesVisible(value => !value)}>Axes</button>
                         </div>
                         <div className={styles.transformModes} role="group" aria-label="Transform axis space">
                             {['global', 'local'].map(space => (
