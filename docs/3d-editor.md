@@ -11,7 +11,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 - Import Wavefront OBJ models (triangulated polygon faces; generated flat normals) and basic GLB 2.0 models with embedded binary geometry (triangle primitives, float32 positions/normals, uint8/uint16/uint32 indices). Both formats have 10 MB file / 20,000 triangle limits.
 - Recursive scene hierarchy with nested groups, multi-selection, rename, duplicate, delete, visibility toggles, and transform locks. Groups can be collapsed, nested, and reparented. Child world transforms compose through every parent group: position, rotation, and scale all inherit. Reparenting preserves world transforms where the resulting transform can be represented as position/rotation/scale. Group visibility and locks apply through the full ancestor chain. Hidden objects are not rendered or selectable in the viewport; locked objects remain selectable but cannot be transformed.
 - Position, rotation (degrees), scale, and base-color properties.
-- Colored X/Y/Z gizmos with directional arrowheads for moving and scaling, XY / XZ / YZ plane handles for two-axis movement, plus selectable rotation rings in Rotate mode. Rotation drag tracks pointer angle around the gizmo center. Global and Local axis spaces are supported.
+- Colored X/Y/Z gizmos with directional arrowheads for axis movement and scaling, XY / XZ / YZ plane handles for two-axis movement, a center handle for uniform scaling, plus selectable rotation rings in Rotate mode. Rotation drag tracks pointer angle around the gizmo center. Global and Local axis spaces are supported.
 - Hold Shift while dragging a gizmo to snap movement, rotation, and scale. The three snap increments are configurable in the viewport toolbar; set any increment to 0 to disable snapping for that transform.
 - Move / Rotate / Scale modes, with G / R / S keyboard shortcuts while the viewport is focused.
 - Scene state saved to the active local project through IndexedDB.
@@ -28,7 +28,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Snap transforms | Hold Shift while dragging a gizmo; configure Move / Rotate / Scale increments in the toolbar (0 disables an increment) |
 | Select an object | Click it in the viewport or Scene list; Ctrl/Cmd-click multiple rows to select several objects |
 | Add geometry | Cube, Sphere, or Plane in the Scene panel |
-| Edit transforms | Properties panel or colored viewport gizmo; move-plane squares constrain movement to XY, XZ, or YZ |
+| Edit transforms | Properties panel or colored viewport gizmo; move-plane squares constrain movement to XY, XZ, or YZ; center cube in Scale mode scales uniformly |
 | Transform mode | Move (G), Rotate (R), Scale (S) toolbar buttons or keyboard shortcuts while the viewport is focused |
 | Axis space | Global / Local toggle; Local follows the selected object's rotation |
 | Reset transform mode | Escape |
