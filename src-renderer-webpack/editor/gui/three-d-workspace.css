@@ -101,6 +101,23 @@
     opacity: .4;
 }
 
+.sceneSearch {
+    width: 100%;
+    min-height: 30px;
+    margin: 8px 0;
+    border: 1px solid #3c4350;
+    border-radius: 4px;
+    padding: 0 8px;
+    background: #171b22;
+    color: #e0e5ed;
+    font: inherit;
+    font-size: 10px;
+}
+
+.sceneSearch::placeholder {
+    color: #687384;
+}
+
 .objectList {
     display: flex;
     min-height: 70px;
