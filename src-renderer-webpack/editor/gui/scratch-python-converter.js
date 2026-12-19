@@ -80,7 +80,12 @@ const parsePythonCondition = (source, line) => {
     };
 };
 
-const scratchOperand = operand => operand.type === 'number' ? String(operand.value) : operand.name;
+const scratchOperand = operand => {
+    if (operand.type === 'number') return String(operand.value);
+    if (operand.type === 'property' && operand.name === 'size') return 'ROZMIAR';
+    if (operand.type === 'property' && operand.name === 'direction') return 'KIERUNEK';
+    return operand.name;
+};
 const scratchCondition = condition => (
     scratchOperand(condition.left) + ' ' + condition.operator + ' ' + scratchOperand(condition.right)
 );
