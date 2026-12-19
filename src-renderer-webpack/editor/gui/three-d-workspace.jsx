@@ -367,6 +367,8 @@ const ThreeDWorkspace = () => {
     }, [selectedId]);
 
     const groups = objects.filter(object => object.type === 'group');
+    const selectedParentGroup = selectedObject && groups.find(group => group.id === selectedObject.parentId);
+    const selectedTransformLocked = Boolean(selectedObject && (selectedObject.locked || (selectedParentGroup && selectedParentGroup.locked)));
     const sceneRows = [];
     groups.forEach(group => {
         sceneRows.push({object: group, depth: 0});
@@ -549,11 +551,13 @@ const ThreeDWorkspace = () => {
                         <div key={object.id} className={depth ? styles.objectChildRow : styles.objectRow}>
                             {object.type === 'group' ? (
                                 <>
-                                    <button type="button" className={object.id === selectedId ? styles.objectSelected : styles.objectItem} onClick={() => setSelectedId(object.id)} title={object.name}>
+                                    <button type="button" className={object.id === selectedId ? styles.objectSelected : styles.objectItem, object.visible === false ? styles.objectHidden : '', object.locked ? styles.objectLocked : ''].join(' ')} onClick={() => setSelectedId(object.id)} title={object.name}>
                                         <span className={styles.objectGlyph}>▰</span>
                                         <span className={styles.objectName}>{object.name}</span>
                                     </button>
                                     <button type="button" className={styles.objectToggle} aria-label={collapsedGroups[object.id] ? 'Expand group' : 'Collapse group'} aria-pressed={!collapsedGroups[object.id]} onClick={() => setCollapsedGroups(current => ({...current, [object.id]: !current[object.id]}))}>{collapsedGroups[object.id] ? '▸' : '▾'}</button>
+                                    <button type="button" className={styles.objectToggle} aria-label={object.visible === false ? 'Show group' : 'Hide group'} aria-pressed={object.visible !== false} onClick={() => toggleObjectProperty(object.id, 'visible')}>{object.visible === false ? '○' : '●'}</button>
+                                    <button type="button" className={styles.objectToggle} aria-label={object.locked ? 'Unlock group' : 'Lock group'} aria-pressed={object.locked === true} onClick={() => toggleObjectProperty(object.id, 'locked')}>{object.locked ? '▣' : '□'}</button>
                                 </>
                             ) : (
                                 <>
@@ -716,7 +720,7 @@ const ThreeDWorkspace = () => {
                                                 type="number"
                                                 step={property === 'rotation' ? 5 : .1}
                                                 value={Number(selectedObject[property][index].toFixed(2))}
-                                                disabled={selectedObject.locked}
+                                                disabled={selectedTransformLocked}
                                                 onChange={event => updateSelected(property, index, event.target.value)}
                                             />
                                         </label>
@@ -729,8 +733,8 @@ const ThreeDWorkspace = () => {
                 <div className={styles.propertiesFootnote}>
                     {selectedObject && selectedObject.type === 'group'
                         ? 'Group is an organizational folder. Move objects into it with the Group selector.'
-                        : selectedObject && selectedObject.locked
-                            ? 'Object is locked. Unlock it in the Scene panel to edit transforms.'
+                        : selectedTransformLocked
+                            ? 'Object or its parent group is locked. Unlock it in the Scene panel to edit transforms.'
                             : 'Transforms are measured in scene units. Rotation values are degrees.'}
                 </div>
             </aside>
