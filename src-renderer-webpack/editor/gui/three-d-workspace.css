@@ -225,12 +225,7 @@
     opacity: .4;
 }
 
-.sceneActions button:disabled {
-    cursor: not-allowed;
-    opacity: .4;
-}
-
-.panelFootnote,
+ .panelFootnote,
 .propertiesFootnote {
     margin-top: auto;
     padding-top: 12px;
