@@ -459,6 +459,7 @@ export const createSceneRenderer = canvas => {
 
     const getParentGroup = object => objects.find(candidate => candidate.id === object.parentId && candidate.type === 'group');
     const isObjectVisible = object => {
+        if (!object) return false;
         const visited = new Set();
         let current = object;
         while (current && !visited.has(current.id)) {
@@ -898,7 +899,6 @@ export const createSceneRenderer = canvas => {
             selectedId = id || '';
         },
         setTransformMode(mode) {
-            const selected = objects.find(object => object.id === selectedId);
             if (['move', 'rotate', 'scale'].includes(mode)) transformMode = mode;
         },
         setAxisSpace(space) {
