@@ -91,14 +91,14 @@
 
 .addButtons button:hover,
 .sceneActions button:hover,
-.viewportActions button:disabled {
-    cursor: not-allowed;
-    opacity: .4;
-}
-
 .viewportActions button:hover {
     border-color: #7771c9;
     background: #35354f;
+}
+
+.viewportActions button:disabled {
+    cursor: not-allowed;
+    opacity: .4;
 }
 
 .objectList {
