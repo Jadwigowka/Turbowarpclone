@@ -582,7 +582,41 @@ export const createSceneRenderer = canvas => {
 
     const drawSelectedOutline = viewProjection => {
         const selected = objects.find(object => object.id === selectedId);
-        if (!selected || selected.type === 'group' || !isObjectVisible(selected)) return;
+        if (!selected || !isObjectVisible(selected)) return;
+        if (selected.type === 'group') {
+            const descendants = objects.filter(object => {
+                if (object.type === 'group' || !isObjectVisible(object)) return false;
+                let parent = getParentGroup(object);
+                const visited = new Set();
+                while (parent && !visited.has(parent.id)) {
+                    if (parent.id === selected.id) return true;
+                    visited.add(parent.id);
+                    parent = getParentGroup(parent);
+                }
+                return false;
+            });
+            if (!descendants.length) return;
+            const bounds = descendants.map(object => {
+                const position = getWorldPosition(object, objects);
+                const matrix = worldMatrix(object, objects);
+                const scale = [0, 1, 2].map(axis => Math.hypot(
+                    matrix[axis * 4], matrix[axis * 4 + 1], matrix[axis * 4 + 2]
+                ));
+                const radius = Math.max(...scale) *
+                    (object.type === 'plane' ? .75 : object.type === 'mesh' ? 1.3 : .9);
+                return {position, radius};
+            });
+            const minimum = [0, 1, 2].map(axis => Math.min(...bounds.map(item => item.position[axis] - item.radius)));
+            const maximum = [0, 1, 2].map(axis => Math.max(...bounds.map(item => item.position[axis] + item.radius)));
+            const center = minimum.map((value, axis) => (value + maximum[axis]) * .5);
+            const halfSize = minimum.map((value, axis) => Math.max(.02, (maximum[axis] - value) * .5));
+            const model = multiply(
+                translation(center[0], center[1], center[2]),
+                scaling(halfSize[0] / .53, halfSize[1] / .53, halfSize[2] / .53)
+            );
+            drawMesh(selectionOutlines.primitive, model, [1, .76, .24], viewProjection, false);
+            return;
+        }
         const outline = selected.type === 'mesh'
             ? selectionOutlines.mesh
             : selected.type === 'plane'
