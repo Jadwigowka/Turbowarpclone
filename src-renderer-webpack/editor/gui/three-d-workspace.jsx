@@ -454,7 +454,11 @@ const ThreeDWorkspace = () => {
         if (!selectedObject) return;
         const remaining = selectedObject.type === 'group'
             ? objects.filter(object => object.id !== selectedId).map(object =>
-                object.parentId === selectedId ? {...object, parentId: null} : object
+                object.parentId === selectedId ? {
+                    ...object,
+                    parentId: null,
+                    position: object.position.map((value, axis) => value + selectedObject.position[axis])
+                } : object
             )
             : objects.filter(object => object.id !== selectedId);
         setObjects(remaining);
@@ -649,7 +653,7 @@ const ThreeDWorkspace = () => {
                                 >{space === 'global' ? 'Global' : 'Local'}</button>
                             ))}
                         </div>
-                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.focusSelected()} disabled={!selectedObject || selectedObject.visible === false || selectedObject.type === 'group'}>Focus (F)</button>
+                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.focusSelected()} disabled={!selectedObject || selectedObject.visible === false}>Focus (F)</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.frameScene()} disabled={!objects.some(object => object.visible !== false)}>Frame all (Home)</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
                         <button type="button" onClick={exportScene}>Export scene</button>
@@ -705,7 +709,13 @@ const ThreeDWorkspace = () => {
                         </label>
                         {selectedObject.type !== 'group' ? (
                             <label className={styles.propertyLabel}>Group
-                                <select value={selectedObject.parentId || ''} onChange={event => setObjects(current => current.map(object => object.id === selectedId ? {...object, parentId: event.target.value || null} : object))}>
+                                <select value={selectedObject.parentId || ''} onChange={event => {
+                                    const oldParent = groups.find(group => group.id === selectedObject.parentId);
+                                    const newParent = groups.find(group => group.id === event.target.value);
+                                    const worldPosition = selectedObject.position.map((value, axis) => value + (oldParent ? oldParent.position[axis] : 0));
+                                    const position = worldPosition.map((value, axis) => value - (newParent ? newParent.position[axis] : 0));
+                                    setObjects(current => current.map(object => object.id === selectedId ? {...object, parentId: newParent ? newParent.id : null, position} : object));
+                                }}>
                                     <option value="">No group</option>
                                     {groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
                                 </select>
@@ -714,7 +724,7 @@ const ThreeDWorkspace = () => {
                         <label className={styles.propertyLabel}>Color
                             <input className={styles.colorInput} type="color" value={selectedObject.color} onChange={event => updateSelected('color', 0, event.target.value)} />
                         </label>
-                        {selectedObject.type !== 'group' ? ['position', 'rotation', 'scale'].map(property => (
+                        {(selectedObject.type === 'group' ? ['position'] : ['position', 'rotation', 'scale']).map(property => (
                             <div className={styles.transformGroup} key={property}>
                                 <div className={styles.transformHeading}>{property}</div>
                                 <div className={styles.axisInputs}>
@@ -731,12 +741,12 @@ const ThreeDWorkspace = () => {
                                     ))}
                                 </div>
                             </div>
-                        )) : null}
+                        ))}
                     </>
                 )}
                 <div className={styles.propertiesFootnote}>
                     {selectedObject && selectedObject.type === 'group'
-                        ? 'Group is an organizational folder. Move objects into it with the Group selector.'
+                        ? 'Group position is inherited by its children. Child rotation and scale remain independent.'
                         : selectedTransformLocked
                             ? 'Object or its parent group is locked. Unlock it in the Scene panel to edit transforms.'
                             : 'Transforms are measured in scene units. Rotation values are degrees.'}
