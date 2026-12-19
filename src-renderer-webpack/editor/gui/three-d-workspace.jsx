@@ -635,6 +635,25 @@ const ThreeDWorkspace = () => {
     };
     appendSceneRows(null, 0);
 
+    const createEmptyGroup = () => {
+        if (activeParentGroupUnavailable) return;
+        const group = {
+            id: createId(),
+            name: 'Group',
+            type: 'group',
+            parentId: activeParentGroup ? activeParentGroup.id : null,
+            position: [0, 0, 0],
+            rotation: [0, 0, 0],
+            scale: [1, 1, 1],
+            color: '#7777dd',
+            visible: true,
+            locked: false
+        };
+        setObjects(current => [...current, group]);
+        setSelectedId(group.id);
+        setSelectedIds([group.id]);
+    };
+
     const createGroup = () => {
         const members = objects.filter(object => selectedIds.includes(object.id) && object.type !== 'group');
         if (!members.length || members.length !== selectedIds.length) return;
@@ -969,6 +988,7 @@ const ThreeDWorkspace = () => {
                     <button type="button" onClick={() => addObject('cube')} disabled={activeParentGroupUnavailable}>+ Cube</button>
                     <button type="button" onClick={() => addObject('sphere')} disabled={activeParentGroupUnavailable}>+ Sphere</button>
                     <button type="button" onClick={() => addObject('plane')} disabled={activeParentGroupUnavailable}>+ Plane</button>
+                    <button type="button" onClick={createEmptyGroup} disabled={activeParentGroupUnavailable}>+ Group</button>
                     <button type="button" onClick={createGroup} disabled={!selectedIds.length || selectedIds.some(id => { const object = objects.find(item => item.id === id); return !object || object.type === 'group'; }) || new Set(selectedIds.map(id => objects.find(object => object.id === id)?.parentId || null)).size > 1}>Group selected</button>
                 </div>
                 <div className={styles.panelHeading}>SCENE <span>{objects.filter(object => object.type !== 'group').length} objects</span></div>
