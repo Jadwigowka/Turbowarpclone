@@ -209,6 +209,33 @@ const createMovePlaneHandle = (firstAxis, secondAxis) => {
     return {positions, normals, indices: [0, 1, 2, 0, 2, 3]};
 };
 
+const createBoxOutline = (halfExtent = .5) => {
+    const corners = [];
+    for (let x = -1; x <= 1; x += 2) {
+        for (let y = -1; y <= 1; y += 2) {
+            for (let z = -1; z <= 1; z += 2) corners.push([x * halfExtent, y * halfExtent, z * halfExtent]);
+        }
+    }
+    const positions = [];
+    const normals = [];
+    const edges = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]];
+    edges.forEach(([first, second]) => {
+        positions.push(...corners[first], ...corners[second]);
+        normals.push(0, 1, 0, 0, 1, 0);
+    });
+    return {positions, normals};
+};
+
+const createPlaneOutline = (halfExtent = .55) => ({
+    positions: [
+        -halfExtent, .012, -halfExtent, halfExtent, .012, -halfExtent,
+        halfExtent, .012, -halfExtent, halfExtent, .012, halfExtent,
+        halfExtent, .012, halfExtent, -halfExtent, .012, halfExtent,
+        -halfExtent, .012, halfExtent, -halfExtent, .012, -halfExtent
+    ],
+    normals: Array(8).fill([0, 1, 0]).flat()
+});
+
 const createArrowhead = (axis, segments = 12) => {
     const positions = [];
     const normals = [];
@@ -486,6 +513,11 @@ export const createSceneRenderer = canvas => {
         y: createMesh(gl, ...Object.values(createArrowhead('y'))),
         z: createMesh(gl, ...Object.values(createArrowhead('z')))
     };
+    const selectionOutlines = {
+        primitive: createMesh(gl, ...Object.values(createBoxOutline(.53)), null, gl.LINES),
+        mesh: createMesh(gl, ...Object.values(createBoxOutline(.78)), null, gl.LINES),
+        plane: createMesh(gl, ...Object.values(createPlaneOutline()), null, gl.LINES)
+    };
     const axes = {
         x: createMesh(gl, [-10,.002,0, 10,.002,0], [0,1,0, 0,1,0], null, gl.LINES),
         z: createMesh(gl, [0,.002,-10, 0,.002,10], [0,1,0, 0,1,0], null, gl.LINES)
@@ -546,6 +578,17 @@ export const createSceneRenderer = canvas => {
         gl.uniform1i(shader.useLighting, lighting ? 1 : 0);
         if (mesh.indexBuffer) gl.drawElements(mesh.mode, mesh.count, gl.UNSIGNED_SHORT, 0);
         else gl.drawArrays(mesh.mode, 0, mesh.count);
+    };
+
+    const drawSelectedOutline = viewProjection => {
+        const selected = objects.find(object => object.id === selectedId);
+        if (!selected || selected.type === 'group' || !isObjectVisible(selected)) return;
+        const outline = selected.type === 'mesh'
+            ? selectionOutlines.mesh
+            : selected.type === 'plane'
+                ? selectionOutlines.plane
+                : selectionOutlines.primitive;
+        drawMesh(outline, modelMatrix(selected, objects), [1, .76, .24], viewProjection, false);
     };
 
     const render = () => {
@@ -785,6 +828,7 @@ export const createSceneRenderer = canvas => {
             const mesh = object.type === 'mesh' ? customMeshes.get(object.id) : meshes[object.type];
             if (mesh) drawMesh(mesh, modelMatrix(object, objects), hexToRgb(object.color), viewProjection, true);
         });
+        drawSelectedOutline(viewProjection);
         drawTransformGizmo(viewProjection);
         animationFrame = window.requestAnimationFrame(render);
     };
@@ -1178,6 +1222,7 @@ export const createSceneRenderer = canvas => {
             customMeshes.clear();
             [grid, axes.x, axes.z, gizmoAxes.x, gizmoAxes.y, gizmoAxes.z,
                 arrowheads.x, arrowheads.y, arrowheads.z,
+                selectionOutlines.primitive, selectionOutlines.mesh, selectionOutlines.plane,
                 rotationRings.x, rotationRings.y, rotationRings.z,
                 movePlaneHandles.xy, movePlaneHandles.xz, movePlaneHandles.yz].forEach(mesh => {
                 gl.deleteBuffer(mesh.positionBuffer);
