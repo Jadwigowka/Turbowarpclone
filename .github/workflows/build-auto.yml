@@ -25,6 +25,8 @@ jobs:
     # Don't need to do a full library assets fetch, that would just cause a lot of unnecessary traffic
     - name: Test Scratch Text runtime
       run: npm run test:scratch-text
+    - name: Test 3D transform math
+      run: npm run test:3d-transforms
     - name: Test Pybricks templates
       run: npm run test:spike-templates
     - name: Test Pybricks USB transport

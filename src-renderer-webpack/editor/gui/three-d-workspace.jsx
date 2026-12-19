@@ -24,112 +24,18 @@ const readVector = (value, fallback, minimum = -Infinity) => Array.isArray(value
     })
     : fallback;
 
-const identityMatrix = () => [
-    1, 0, 0, 0, 0, 1, 0, 0,
-    0, 0, 1, 0, 0, 0, 0, 1
-];
-
-const multiplyMatrix = (a, b) => {
-    const out = new Array(16).fill(0);
-    for (let column = 0; column < 4; column++) {
-        for (let row = 0; row < 4; row++) {
-            for (let index = 0; index < 4; index++) {
-                out[column * 4 + row] += a[index * 4 + row] * b[column * 4 + index];
-            }
-        }
-    }
-    return out;
-};
-
-const invertMatrix = matrix => {
-    const rows = Array.from({length: 4}, (_, row) => [
-        matrix[row], matrix[4 + row], matrix[8 + row], matrix[12 + row],
-        row === 0 ? 1 : 0, row === 1 ? 1 : 0, row === 2 ? 1 : 0, row === 3 ? 1 : 0
-    ]);
-    for (let column = 0; column < 4; column++) {
-        let pivot = column;
-        for (let row = column + 1; row < 4; row++) {
-            if (Math.abs(rows[row][column]) > Math.abs(rows[pivot][column])) pivot = row;
-        }
-        if (Math.abs(rows[pivot][column]) < 1e-10) return null;
-        [rows[column], rows[pivot]] = [rows[pivot], rows[column]];
-        const divisor = rows[column][column];
-        for (let index = 0; index < 8; index++) rows[column][index] /= divisor;
-        for (let row = 0; row < 4; row++) {
-            if (row === column) continue;
-            const factor = rows[row][column];
-            for (let index = 0; index < 8; index++) rows[row][index] -= factor * rows[column][index];
-        }
-    }
-    const inverse = new Array(16);
-    for (let row = 0; row < 4; row++) {
-        for (let column = 0; column < 4; column++) inverse[column * 4 + row] = rows[row][column + 4];
-    }
-    return inverse;
-};
-
-const makeTransformMatrix = object => {
-    const [x, y, z] = (object.rotation || [0, 0, 0]).map(value => value * Math.PI / 180);
-    const [sx, sy, sz] = object.scale || [1, 1, 1];
-    const cx = Math.cos(x), xx = Math.sin(x);
-    const cy = Math.cos(y), yy = Math.sin(y);
-    const cz = Math.cos(z), zz = Math.sin(z);
-    const rotation = [
-        cz * cy, zz * cy, -yy, 0,
-        cz * yy * xx - zz * cx, zz * yy * xx + cz * cx, cy * xx, 0,
-        cz * yy * cx + zz * xx, zz * yy * cx - cz * xx, cy * cx, 0,
-        0, 0, 0, 1
-    ];
-    rotation[0] *= sx; rotation[1] *= sx; rotation[2] *= sx;
-    rotation[4] *= sy; rotation[5] *= sy; rotation[6] *= sy;
-    rotation[8] *= sz; rotation[9] *= sz; rotation[10] *= sz;
-    rotation[12] = object.position[0];
-    rotation[13] = object.position[1];
-    rotation[14] = object.position[2];
-    return rotation;
-};
-
-const getWorldMatrix = (object, objects, visited = new Set()) => {
-    if (!object || visited.has(object.id)) return identityMatrix();
-    visited.add(object.id);
-    const parent = objects.find(candidate => candidate.id === object.parentId && candidate.type === 'group');
-    const local = makeTransformMatrix(object);
-    return parent ? multiplyMatrix(getWorldMatrix(parent, objects, visited), local) : local;
-};
+const {
+    identityMatrix,
+    invertMatrix,
+    getWorldMatrix,
+    reparentTransform
+} = require('./three-d-math');
 
 const transformDirection = (matrix, vector) => [
     matrix[0] * vector[0] + matrix[4] * vector[1] + matrix[8] * vector[2],
     matrix[1] * vector[0] + matrix[5] * vector[1] + matrix[9] * vector[2],
     matrix[2] * vector[0] + matrix[6] * vector[1] + matrix[10] * vector[2]
 ];
-
-const decomposeMatrix = matrix => {
-    const position = [matrix[12], matrix[13], matrix[14]];
-    const scale = [
-        Math.hypot(matrix[0], matrix[1], matrix[2]),
-        Math.hypot(matrix[4], matrix[5], matrix[6]),
-        Math.hypot(matrix[8], matrix[9], matrix[10])
-    ];
-    if (scale.some(value => value < 1e-8)) return null;
-    const r00 = matrix[0] / scale[0], r10 = matrix[1] / scale[0], r20 = matrix[2] / scale[0];
-    const r21 = matrix[6] / scale[1], r22 = matrix[10] / scale[2];
-    const r01 = matrix[4] / scale[1], r11 = matrix[5] / scale[1];
-    const y = Math.asin(Math.max(-1, Math.min(1, -r20)));
-    const x = Math.atan2(r21, r22);
-    const z = Math.atan2(r10, r00);
-    if (Math.abs(r20) > .9999) {
-        return {position, scale, rotation: [0, y * 180 / Math.PI, Math.atan2(-r01, r11) * 180 / Math.PI]};
-    }
-    return {position, scale, rotation: [x * 180 / Math.PI, y * 180 / Math.PI, z * 180 / Math.PI]};
-};
-
-const reparentTransform = (object, nextParent, objects) => {
-    const world = getWorldMatrix(object, objects);
-    const parentWorld = nextParent ? getWorldMatrix(nextParent, objects) : identityMatrix();
-    const inverseParent = invertMatrix(parentWorld);
-    if (!inverseParent) return null;
-    return decomposeMatrix(multiplyMatrix(inverseParent, world));
-};
 
 const normalizeScene = objects => {
     const usedIds = new Set();
@@ -806,6 +712,23 @@ const ThreeDWorkspace = () => {
     const deleteSelected = () => {
         if (!selectedObject) return;
         const deletedIds = new Set(selectedIds.length ? selectedIds : [selectedId]);
+        let blockedByShear = false;
+        let changed = true;
+        while (changed) {
+            changed = false;
+            for (const object of objects) {
+                if (deletedIds.has(object.id) || !deletedIds.has(object.parentId)) continue;
+                let parent = groups.find(group => group.id === object.parentId);
+                while (parent && deletedIds.has(parent.id)) {
+                    parent = groups.find(group => group.id === parent.parentId);
+                }
+                if (!reparentTransform(object, parent, objects)) {
+                    deletedIds.delete(object.parentId);
+                    blockedByShear = true;
+                    changed = true;
+                }
+            }
+        }
         const remaining = objects.filter(object => !deletedIds.has(object.id)).map(object => {
             if (!deletedIds.has(object.parentId)) return object;
             let parent = groups.find(group => group.id === object.parentId);
@@ -813,8 +736,12 @@ const ThreeDWorkspace = () => {
                 parent = groups.find(group => group.id === parent.parentId);
             }
             const transform = reparentTransform(object, parent, objects);
-            return transform ? {...object, parentId: parent ? parent.id : null, ...transform} : {...object, parentId: null};
+            if (!transform) return object;
+            return {...object, parentId: parent ? parent.id : null, ...transform};
         });
+        if (blockedByShear) {
+            setError('Nie można usunąć części grup: zachowanie transformacji wymagałoby ścinania. Zmień transformację grupy lub usuń jej zawartość.');
+        }
         setObjects(remaining);
         setSelectedId(remaining[0] ? remaining[0].id : '');
         setSelectedIds(remaining[0] ? [remaining[0].id] : []);
