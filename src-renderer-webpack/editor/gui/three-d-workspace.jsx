@@ -397,6 +397,7 @@ const ThreeDWorkspace = () => {
     const [transformMode, setTransformMode] = useState('move');
     const [axisSpace, setAxisSpace] = useState('global');
     const [projectionMode, setProjectionMode] = useState('perspective');
+    const [snapSettings, setSnapSettings] = useState({move: .25, rotate: 15, scale: .1});
     const [collapsedGroups, setCollapsedGroups] = useState({});
 
     const selectedObject = objects.find(object => object.id === selectedId) || null;
@@ -465,6 +466,7 @@ const ThreeDWorkspace = () => {
                 setObjects(current => current.map(object => object.id === id ? {...object, [property]: vector} : object));
             });
             renderer.setSelectedId(selectedId);
+            renderer.setSnapSettings(snapSettings);
             setError('');
         } catch (rendererError) {
             setError(rendererError.message || 'Nie udało się uruchomić renderera 3D.');
@@ -481,8 +483,20 @@ const ThreeDWorkspace = () => {
 
     useEffect(() => {
         if (rendererRef.current) rendererRef.current.setSelectedId(selectedId);
-
     }, [selectedId]);
+
+    useEffect(() => {
+        if (rendererRef.current) rendererRef.current.setSnapSettings(snapSettings);
+    }, [snapSettings]);
+
+    const updateSnapSetting = (property, value) => {
+        const numericValue = Number(value);
+        if (!Number.isFinite(numericValue)) return;
+        setSnapSettings(current => ({
+            ...current,
+            [property]: Math.max(0, Math.min(1000, numericValue))
+        }));
+    };
 
     const selectSceneObject = (id, event) => {
         if (event && (event.ctrlKey || event.metaKey)) {
@@ -806,6 +820,25 @@ const ThreeDWorkspace = () => {
                                         if (rendererRef.current) rendererRef.current.setProjectionMode(mode);
                                     }}
                                 >{mode === 'perspective' ? 'Perspective' : 'Orthographic'}</button>
+                            ))}
+                        </div>
+                        <div className={styles.snapControls} role="group" aria-label="Transform snap increments">
+                            {[
+                                ['move', 'Move', .05],
+                                ['rotate', 'Rotate', 1],
+                                ['scale', 'Scale', .05]
+                            ].map(([property, label, step]) => (
+                                <label key={property}>{label}
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max="1000"
+                                        step={step}
+                                        value={snapSettings[property]}
+                                        onChange={event => updateSnapSetting(property, event.target.value)}
+                                        title="Set to 0 to disable snapping for this transform"
+                                    />
+                                </label>
                             ))}
                         </div>
                         <div className={styles.transformModes} role="group" aria-label="Transform axis space">

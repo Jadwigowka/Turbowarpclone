@@ -505,6 +505,7 @@ export const createSceneRenderer = canvas => {
     let onTransformChange = null;
     let selectedId = '';
     let transformMode = 'move';
+    let snapSettings = {move: .25, rotate: 15, scale: .1};
     let gizmoDrag = null;
 
     const getParentGroup = object => objects.find(candidate => candidate.id === object.parentId && candidate.type === 'group');
@@ -922,7 +923,7 @@ export const createSceneRenderer = canvas => {
                 const localA = toParentAxis(axisA), localB = toParentAxis(axisB);
                 for (let axis = 0; axis < 3; axis++) {
                     next[axis] = drag.startValue[axis] + localA[axis] * amountA + localB[axis] * amountB;
-                    if (event.shiftKey) next[axis] = Math.round(next[axis] / .25) * .25;
+                    if (event.shiftKey && snapSettings.move > 0) next[axis] = Math.round(next[axis] / snapSettings.move) * snapSettings.move;
                 }
                 if (typeof onTransformChange === 'function') onTransformChange(drag.id, 'position', next);
                 return;
@@ -948,7 +949,7 @@ export const createSceneRenderer = canvas => {
                 const amount = pixelDelta / Math.max(.001, projectedPixelsPerUnit);
                 for (let axis = 0; axis < 3; axis++) {
                     next[axis] = drag.startValue[axis] + parentAxis[axis] * amount;
-                    if (event.shiftKey) next[axis] = Math.round(next[axis] / .25) * .25;
+                    if (event.shiftKey && snapSettings.move > 0) next[axis] = Math.round(next[axis] / snapSettings.move) * snapSettings.move;
                 }
             } else if (drag.mode === 'rotate') {
                 const currentAngle = Math.atan2(
@@ -968,11 +969,11 @@ export const createSceneRenderer = canvas => {
                 for (let axis = 0; axis < 3; axis++) {
                     const delta = axisSpace === 'local' ? (axis === axisIndex ? degrees : 0) : rotationAxis[axis] * degrees;
                     next[axis] = drag.startValue[axis] + delta;
-                    if (event.shiftKey) next[axis] = Math.round(next[axis] / 15) * 15;
+                    if (event.shiftKey && snapSettings.rotate > 0) next[axis] = Math.round(next[axis] / snapSettings.rotate) * snapSettings.rotate;
                 }
             } else {
                 next[axisIndex] = Math.max(.01, next[axisIndex] + pixelDelta * .02);
-                if (event.shiftKey) next[axisIndex] = Math.max(.01, Math.round(next[axisIndex] / .1) * .1);
+                if (event.shiftKey && snapSettings.scale > 0) next[axisIndex] = Math.max(.01, Math.round(next[axisIndex] / snapSettings.scale) * snapSettings.scale);
             }
             if (typeof onTransformChange === 'function') {
                 onTransformChange(drag.id, drag.mode === 'move' ? 'position' : drag.mode === 'rotate' ? 'rotation' : 'scale', next);
@@ -1037,6 +1038,12 @@ export const createSceneRenderer = canvas => {
         },
         setAxisSpace(space) {
             if (space === 'local' || space === 'global') axisSpace = space;
+        },
+        setSnapSettings(settings) {
+            ['move', 'rotate', 'scale'].forEach(property => {
+                const value = Number(settings && settings[property]);
+                if (Number.isFinite(value)) snapSettings[property] = Math.max(0, Math.min(1000, value));
+            });
         },
         setProjectionMode(mode) {
             if (mode === 'perspective' || mode === 'orthographic') projectionMode = mode;
