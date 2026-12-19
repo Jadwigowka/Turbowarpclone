@@ -540,6 +540,17 @@ const ThreeDWorkspace = () => {
         }));
     };
 
+    const selectAllObjects = () => {
+        const ids = objects.map(object => object.id);
+        setSelectedIds(ids);
+        setSelectedId(ids[0] || '');
+    };
+
+    const clearSelection = () => {
+        setSelectedIds([]);
+        setSelectedId('');
+    };
+
     const selectSceneObject = (id, event) => {
         if (event && (event.ctrlKey || event.metaKey)) {
             const next = selectedIds.includes(id)
@@ -818,7 +829,13 @@ const ThreeDWorkspace = () => {
             if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
             if (!(event.ctrlKey || event.metaKey)) return;
             const key = event.key.toLowerCase();
-            if (key === 'z' && event.shiftKey) {
+            if (key === 'a' && event.shiftKey) {
+                event.preventDefault();
+                clearSelection();
+            } else if (key === 'a') {
+                event.preventDefault();
+                selectAllObjects();
+            } else if (key === 'z' && event.shiftKey) {
                 event.preventDefault();
                 redo();
             } else if (key === 'z') {
@@ -831,7 +848,7 @@ const ThreeDWorkspace = () => {
         };
         window.addEventListener('keydown', handleHistoryShortcut);
         return () => window.removeEventListener('keydown', handleHistoryShortcut);
-    }, [undo, redo]);
+    }, [undo, redo, selectAllObjects, clearSelection]);
 
     const renameSelected = () => {
         if (!selectedObject) return;
@@ -1022,6 +1039,8 @@ const ThreeDWorkspace = () => {
                     {objects.length > 0 && normalizedFilter && !sceneRows.length ? <div className={styles.emptyObjects}>No matching objects.</div> : null}
                 </div>
                 <div className={styles.sceneActions}>
+                    <button type="button" onClick={selectAllObjects} disabled={!objects.length}>Select all</button>
+                    <button type="button" onClick={clearSelection} disabled={!selectedIds.length}>Deselect all</button>
                     <button type="button" onClick={duplicateSelected} disabled={!selectedObject}>Duplicate</button>
                     <button type="button" onClick={renameSelected} disabled={!selectedObject || selectedIds.length > 1}>Rename</button>
                     <button type="button" onClick={deleteSelected} disabled={!selectedObject}>Delete</button>
