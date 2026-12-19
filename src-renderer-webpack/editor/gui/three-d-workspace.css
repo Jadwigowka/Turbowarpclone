@@ -279,6 +279,36 @@
     gap: 5px;
 }
 
+.snapControls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 6px;
+    border-left: 1px solid #3b414d;
+    border-right: 1px solid #3b414d;
+}
+
+.snapControls label {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    color: #8e98a8;
+    font-size: 9px;
+}
+
+.snapControls input {
+    width: 48px;
+    min-height: 27px;
+    border: 1px solid #444a59;
+    border-radius: 4px;
+    padding: 0 4px;
+    background: #171b22;
+    color: #e0e5ed;
+    font: inherit;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
 .viewportActions input {
     display: none;
 }
