@@ -194,6 +194,21 @@ const createPlane = () => ({
     indices: [0,2,1, 0,3,2]
 });
 
+const createMovePlaneHandle = (firstAxis, secondAxis) => {
+    const axisIndex = {x: 0, y: 1, z: 2};
+    const positions = [];
+    const normals = [];
+    const corners = [[.23, .23], [.45, .23], [.45, .45], [.23, .45]];
+    corners.forEach(([first, second]) => {
+        const point = [0, 0, 0];
+        point[axisIndex[firstAxis]] = first;
+        point[axisIndex[secondAxis]] = second;
+        positions.push(...point);
+        normals.push(0, 1, 0);
+    });
+    return {positions, normals, indices: [0, 1, 2, 0, 2, 3]};
+};
+
 const createRotationRing = (axis, segments = 64) => {
     const positions = [];
     const normals = [];
@@ -423,6 +438,11 @@ export const createSceneRenderer = canvas => {
         y: createMesh(gl, createRotationRing('y').positions, createRotationRing('y').normals, null, gl.LINE_STRIP),
         z: createMesh(gl, createRotationRing('z').positions, createRotationRing('z').normals, null, gl.LINE_STRIP)
     };
+    const movePlaneHandles = {
+        xy: createMesh(gl, ...Object.values(createMovePlaneHandle('x', 'y'))),
+        xz: createMesh(gl, ...Object.values(createMovePlaneHandle('x', 'z'))),
+        yz: createMesh(gl, ...Object.values(createMovePlaneHandle('y', 'z')))
+    };
     const customMeshes = new Map();
     const gridPositions = [];
     const gridNormals = [];
@@ -584,6 +604,11 @@ export const createSceneRenderer = canvas => {
                 drawMesh(rotationRings[axis.key], model, axis.color, viewProjection, false);
             });
         } else {
+            if (transformMode === 'move') {
+                drawMesh(movePlaneHandles.xy, model, [.9, .75, .25], viewProjection, false);
+                drawMesh(movePlaneHandles.xz, model, [.25, .75, .9], viewProjection, false);
+                drawMesh(movePlaneHandles.yz, model, [.8, .35, .85], viewProjection, false);
+            }
             getGizmoAxes(selected).forEach(axis => {
                 drawMesh(gizmoAxes[axis.key], model, axis.color, viewProjection, false);
                 const handleModel = multiply(
@@ -645,6 +670,56 @@ export const createSceneRenderer = canvas => {
                 }
             });
             return best;
+        }
+        if (transformMode === 'move') {
+            const planeDefinitions = [
+                {key: 'xy', first: 'x', second: 'y'},
+                {key: 'xz', first: 'x', second: 'z'},
+                {key: 'yz', first: 'y', second: 'z'}
+            ];
+            const containsPoint = (polygon, x, y) => {
+                let inside = false;
+                for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index++) {
+                    const a = polygon[index], b = polygon[previous];
+                    const crosses = (a[1] > y) !== (b[1] > y) &&
+                        x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0];
+                    if (crosses) inside = !inside;
+                }
+                return inside;
+            };
+            for (const plane of planeDefinitions) {
+                const axisA = axes.find(axis => axis.key === plane.first);
+                const axisB = axes.find(axis => axis.key === plane.second);
+                const pointAt = (a, b) => projectPoint([
+                    selectedPosition[0] + axisA.vector[0] * a * size + axisB.vector[0] * b * size,
+                    selectedPosition[1] + axisA.vector[1] * a * size + axisB.vector[1] * b * size,
+                    selectedPosition[2] + axisA.vector[2] * a * size + axisB.vector[2] * b * size
+                ], viewProjection, rect);
+                const polygon = [
+                    pointAt(.23, .23), pointAt(.45, .23),
+                    pointAt(.45, .45), pointAt(.23, .45)
+                ];
+                if (polygon.every(Boolean) && containsPoint(polygon, clientX, clientY)) {
+                    const endA = projectPoint([
+                        selectedPosition[0] + axisA.vector[0] * size,
+                        selectedPosition[1] + axisA.vector[1] * size,
+                        selectedPosition[2] + axisA.vector[2] * size
+                    ], viewProjection, rect);
+                    const endB = projectPoint([
+                        selectedPosition[0] + axisB.vector[0] * size,
+                        selectedPosition[1] + axisB.vector[1] * size,
+                        selectedPosition[2] + axisB.vector[2] * size
+                    ], viewProjection, rect);
+                    if (!endA || !endB) continue;
+                    return {
+                        mode: 'plane',
+                        axes: [axisA, axisB],
+                        screenA: [endA[0] - origin[0], endA[1] - origin[1]],
+                        screenB: [endB[0] - origin[0], endB[1] - origin[1]],
+                        size
+                    };
+                }
+            }
         }
         axes.forEach(axis => {
             const endpointWorld = [
@@ -738,7 +813,11 @@ export const createSceneRenderer = canvas => {
             const selected = objects.find(object => object.id === selectedId);
             gizmoDrag = {
                 id: selected.id,
-                axis: axisHit.axis,
+                axis: axisHit.axis || null,
+                planeAxes: axisHit.axes || null,
+                planeScreenA: axisHit.screenA || null,
+                planeScreenB: axisHit.screenB || null,
+                planeSize: axisHit.size || null,
                 startX: event.clientX,
                 startY: event.clientY,
                 startValue: [...selected[transformMode === 'move' ? 'position' : transformMode === 'rotate' ? 'rotation' : 'scale']],
@@ -746,7 +825,7 @@ export const createSceneRenderer = canvas => {
                 screenY: axisHit.dy,
                 screenLengthSquared: axisHit.lengthSquared,
                 center: axisHit.center,
-                mode: transformMode,
+                mode: axisHit.mode || transformMode,
                 distance,
                 previousAngle: transformMode === 'rotate'
                     ? Math.atan2(event.clientY - axisHit.center[1], event.clientX - axisHit.center[0])
@@ -792,9 +871,38 @@ export const createSceneRenderer = canvas => {
             const drag = gizmoDrag;
             const deltaX = event.clientX - drag.startX;
             const deltaY = event.clientY - drag.startY;
+            const next = [...drag.startValue];
+            if (drag.mode === 'plane') {
+                const [axisA, axisB] = drag.planeAxes;
+                const [ax, ay] = drag.planeScreenA;
+                const [bx, by] = drag.planeScreenB;
+                const determinant = ax * by - bx * ay;
+                if (Math.abs(determinant) < 1e-5) return;
+                const amountA = ((deltaX * by - deltaY * bx) / determinant) * drag.planeSize;
+                const amountB = ((deltaY * ax - deltaX * ay) / determinant) * drag.planeSize;
+                const selected = objects.find(object => object.id === drag.id);
+                const parent = selected && getParentGroup(selected);
+                const parentInverse = parent ? invertMatrix(worldMatrix(parent, objects)) : identity();
+                const localTransform = selected ? localMatrix(selected) : identity();
+                const toParentAxis = axis => axisSpace === 'local'
+                    ? normalize([
+                        localTransform[({x: 0, y: 1, z: 2})[axis.key] * 4],
+                        localTransform[({x: 0, y: 1, z: 2})[axis.key] * 4 + 1],
+                        localTransform[({x: 0, y: 1, z: 2})[axis.key] * 4 + 2]
+                    ])
+                    : parentInverse
+                        ? transformPoint(parentInverse, axis.vector, true)
+                        : [...axis.vector];
+                const localA = toParentAxis(axisA), localB = toParentAxis(axisB);
+                for (let axis = 0; axis < 3; axis++) {
+                    next[axis] = drag.startValue[axis] + localA[axis] * amountA + localB[axis] * amountB;
+                    if (event.shiftKey) next[axis] = Math.round(next[axis] / .25) * .25;
+                }
+                if (typeof onTransformChange === 'function') onTransformChange(drag.id, 'position', next);
+                return;
+            }
             const pixelDelta = (deltaX * drag.screenX + deltaY * drag.screenY) / Math.sqrt(drag.screenLengthSquared);
             const axisIndex = drag.axis.key === 'x' ? 0 : drag.axis.key === 'y' ? 1 : 2;
-            const next = [...drag.startValue];
             const selected = objects.find(object => object.id === drag.id);
             const parent = selected && getParentGroup(selected);
             const parentInverse = parent ? invertMatrix(worldMatrix(parent, objects)) : identity();
@@ -1019,9 +1127,11 @@ export const createSceneRenderer = canvas => {
             });
             customMeshes.clear();
             [grid, axes.x, axes.z, gizmoAxes.x, gizmoAxes.y, gizmoAxes.z,
-                rotationRings.x, rotationRings.y, rotationRings.z].forEach(mesh => {
+                rotationRings.x, rotationRings.y, rotationRings.z,
+                movePlaneHandles.xy, movePlaneHandles.xz, movePlaneHandles.yz].forEach(mesh => {
                 gl.deleteBuffer(mesh.positionBuffer);
                 gl.deleteBuffer(mesh.normalBuffer);
+                gl.deleteBuffer(mesh.indexBuffer);
             });
             gl.deleteProgram(shader.program);
         }
