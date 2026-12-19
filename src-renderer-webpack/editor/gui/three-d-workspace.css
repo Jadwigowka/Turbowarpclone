@@ -96,6 +96,11 @@
     background: #35354f;
 }
 
+.viewportActions button:disabled {
+    cursor: not-allowed;
+    opacity: .4;
+}
+
 .objectList {
     display: flex;
     min-height: 70px;
