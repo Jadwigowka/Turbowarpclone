@@ -77,5 +77,6 @@ const shearedParent = object('shear-parent', 'group', null, [0, 0, 0], [0, 0, 45
 const shearedChild = object('shear-child', 'cube', 'shear-parent', [0, 0, 0], [0, 0, 20], [1, 1, 1]);
 const shearedWorld = getWorldMatrix(shearedChild, [shearedParent, shearedChild]);
 assert.strictEqual(decomposeMatrix(shearedWorld), null);
+assert.strictEqual(reparentTransform(shearedChild, null, [shearedParent, shearedChild]), null);
 
 process.stdout.write('3D transform math tests passed.\\n');
