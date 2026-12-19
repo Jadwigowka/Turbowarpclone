@@ -624,11 +624,11 @@ const ThreeDWorkspace = () => {
                     {!objects.length ? <div className={styles.emptyObjects}>Scene is empty.</div> : null}
                 </div>
                 <div className={styles.sceneActions}>
-                    <button type="button" onClick={duplicateSelected} disabled={!selectedObject}>Duplicate</button>
-                    <button type="button" onClick={renameSelected} disabled={!selectedObject}>Rename</button>
+                    <button type="button" onClick={duplicateSelected} disabled={!selectedObject || selectedIds.length > 1}>Duplicate</button>
+                    <button type="button" onClick={renameSelected} disabled={!selectedObject || selectedIds.length > 1}>Rename</button>
                     <button type="button" onClick={deleteSelected} disabled={!selectedObject}>Delete</button>
                 </div>
-                <div className={styles.panelFootnote}>Eye toggles visibility. Lock prevents transforms. Scene data is saved in the current project.</div>
+                <div className={styles.panelFootnote}>Ctrl/Cmd-click selects multiple objects. Eye toggles visibility; lock prevents transforms.</div>
             </aside>
 
             <section className={styles.viewportColumn}>
