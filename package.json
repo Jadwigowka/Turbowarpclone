@@ -22,7 +22,8 @@
     "test:pybricks-program": "node scripts/test-pybricks-program.js",
     "test:pybricks-compiler": "node scripts/test-pybricks-compiler.js",
     "start": "node scripts/launch.mjs",
-    "setup": "node scripts/launch.mjs --setup-only"
+    "setup": "node scripts/launch.mjs --setup-only",
+    "test:scratch-python-converter": "node scripts/test-scratch-python-converter.js"
   },
   "dependencies": {
     "semver": "^7.7.3"
