@@ -608,7 +608,7 @@ const ThreeDWorkspace = () => {
                             ) : (
                                 <>
                                     <button type="button" className={[
-                                        object.id === selectedId ? styles.objectSelected : styles.objectItem,
+                                        selectedIds.includes(object.id) ? styles.objectSelected : styles.objectItem,
                                         object.visible === false ? styles.objectHidden : '',
                                         object.locked ? styles.objectLocked : ''
                                     ].join(' ')} onClick={event => selectSceneObject(object.id, event)} title={object.name}>
