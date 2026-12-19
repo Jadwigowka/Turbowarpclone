@@ -7,10 +7,10 @@ class MultiplayerExtension {
         this.runtime = runtime;
         this.socket = null;
         this.playerId = '';
-        this.roomId = '';
+        this._roomId = '';
         this.players = new Map();
         this.variables = new Map();
-        this.lastMessage = '';
+        this._lastMessage = '';
         this.lastSender = '';
         this.lastError = '';
         this.pendingJoin = null;
@@ -29,7 +29,7 @@ class MultiplayerExtension {
                     blockType: 'command',
                     text: 'connect to [SERVER] room [ROOM] as [NAME]',
                     arguments: {
-                        SERVER: {type: 'string', defaultValue: 'wss://your-server.onrender.com'},
+                        SERVER: {type: 'string', defaultValue: 'wss://your-server.onrender.com/ws'},
                         ROOM: {type: 'string', defaultValue: 'lobby'},
                         NAME: {type: 'string', defaultValue: 'Player'}
                     }
@@ -190,7 +190,7 @@ class MultiplayerExtension {
                     if (this.socket === socket) {
                         this.socket = null;
                         this.playerId = '';
-                        this.roomId = '';
+                        this._roomId = '';
                         this.players.clear();
                     }
                     finish();
@@ -206,7 +206,7 @@ class MultiplayerExtension {
         switch (data.type) {
         case 'joined':
             this.playerId = data.playerId;
-            this.roomId = data.room;
+            this._roomId = data.room;
             this.players.clear();
             (data.players || []).forEach(player => this.players.set(player.id, player));
             break;
@@ -231,7 +231,7 @@ class MultiplayerExtension {
             this.variables.set(data.playerId + ':' + data.key, data.value);
             break;
         case 'message':
-            this.lastMessage = data.message;
+            this._lastMessage = data.message;
             this.lastSender = data.from;
             this.runtime.startHats('multiplayer_whenMessageReceived');
             break;
@@ -261,7 +261,7 @@ class MultiplayerExtension {
     }
 
     roomId () {
-        return this.roomId;
+        return this._roomId;
     }
 
     playerCount () {
@@ -307,7 +307,7 @@ class MultiplayerExtension {
     }
 
     lastMessage () {
-        return this.lastMessage;
+        return this._lastMessage;
     }
 
     lastSender () {
