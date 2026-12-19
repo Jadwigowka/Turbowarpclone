@@ -403,6 +403,7 @@ const ThreeDWorkspace = () => {
     const [snapSettings, setSnapSettings] = useState({move: .25, rotate: 15, scale: .1});
     const [collapsedGroups, setCollapsedGroups] = useState({});
     const [sceneFilter, setSceneFilter] = useState('');
+    const [dropTargetId, setDropTargetId] = useState('');
 
     const selectedObject = objects.find(object => object.id === selectedId) || null;
 
@@ -870,7 +871,51 @@ const ThreeDWorkspace = () => {
                 />
                 <div className={styles.objectList}>
                     {sceneRows.map(({object, depth}) => (
-                        <div key={object.id} className={depth ? styles.objectChildRow : styles.objectRow}>
+                        <div
+                            key={object.id}
+                            className={[
+                                depth ? styles.objectChildRow : styles.objectRow,
+                                dropTargetId === object.id ? styles.objectDropTarget : ''
+                            ].join(' ')}
+                            draggable
+                            onDragStart={event => {
+                                event.dataTransfer.setData('text/plain', object.id);
+                                event.dataTransfer.effectAllowed = 'move';
+                            }}
+                            onDragEnd={() => setDropTargetId('')}
+                            onDragOver={event => {
+                                if (object.type !== 'group') return;
+                                event.preventDefault();
+                                event.dataTransfer.dropEffect = 'move';
+                                setDropTargetId(object.id);
+                            }}
+                            onDrop={event => {
+                                if (object.type !== 'group') return;
+                                event.preventDefault();
+                                const draggedId = event.dataTransfer.getData('text/plain');
+                                const dragged = objects.find(item => item.id === draggedId);
+                                const targetUnavailable = object.locked || object.visible === false ||
+                                    getAncestorGroups(object).some(group => group.locked || group.visible === false);
+                                if (!dragged || dragged.id === object.id || targetUnavailable ||
+                                    dragged.locked || getAncestorGroups(dragged).some(group => group.locked) ||
+                                    getAncestorGroups(object).some(group => group.id === dragged.id)) {
+                                    setDropTargetId('');
+                                    return;
+                                }
+                                const transform = reparentTransform(dragged, object, objects);
+                                if (!transform) {
+                                    setDropTargetId('');
+                                    return;
+                                }
+                                setObjects(current => current.map(item => item.id === dragged.id
+                                    ? {...item, parentId: object.id, ...transform}
+                                    : item
+                                ));
+                                setSelectedId(dragged.id);
+                                setSelectedIds([dragged.id]);
+                                setDropTargetId('');
+                            }}
+                        >
                             {object.type === 'group' ? (
                                 <>
                                     <button type="button" className={[

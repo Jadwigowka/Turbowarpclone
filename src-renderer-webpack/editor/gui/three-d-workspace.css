@@ -137,6 +137,12 @@
     border-left: 1px solid #3a414e;
 }
 
+.objectDropTarget {
+    outline: 1px dashed #8b83e8;
+    outline-offset: 2px;
+    background: rgba(110, 102, 190, .12);
+}
+
 .objectItem,
 .objectSelected {
     display: flex;
