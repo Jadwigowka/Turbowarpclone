@@ -25,14 +25,14 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Zoom | Mouse wheel |
 | Pan camera | Shift + drag, middle mouse drag, or right mouse drag |
 | Snap transforms | Hold Shift while dragging a gizmo |
-| Select an object | Click it in the viewport or Scene list |
+| Select an object | Click it in the viewport or Scene list; Ctrl/Cmd-click multiple rows to select several objects |
 | Add geometry | Cube, Sphere, or Plane in the Scene panel |
 | Edit transforms | Properties panel or colored viewport gizmo |
 | Transform mode | Move (G), Rotate (R), Scale (S) toolbar buttons or keyboard shortcuts while the viewport is focused |
 | Axis space | Global / Local toggle; Local follows the selected object's rotation |
 | Reset transform mode | Escape |
 | Duplicate / rename / delete | Scene panel buttons |
-| Organize objects | Select an object and choose Group selected; use the Group selector in Properties to move it between groups |
+| Organize objects | Select one or more objects and choose Group selected; use the Group selector in Properties to move it between groups |
 | Move a group | Select a group and use the position inputs or Move gizmo; children follow its position |
 | Collapse a group | Arrow beside the group in the Scene panel |
 | Group visibility / lock | Eye and lock controls beside each group; these states apply to all children |

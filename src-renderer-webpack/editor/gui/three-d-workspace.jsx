@@ -279,6 +279,7 @@ const ThreeDWorkspace = () => {
     const importRef = useRef(null);
     const [objects, setObjects] = useState(createDefaultScene);
     const [selectedId, setSelectedId] = useState('cube-default');
+    const [selectedIds, setSelectedIds] = useState(['cube-default']);
     const [projectHydrated, setProjectHydrated] = useState(false);
     const hydratedOnce = useRef(false);
     const [error, setError] = useState('');
@@ -302,13 +303,16 @@ const ThreeDWorkspace = () => {
                 if (saved && Array.isArray(saved.objects)) {
                     const normalized = normalizeScene(saved.objects);
                     setObjects(normalized);
-                    setSelectedId(normalized.some(object => object.id === saved.selectedId)
+                    const nextSelectedId = normalized.some(object => object.id === saved.selectedId)
                         ? saved.selectedId
-                        : (normalized[0] ? normalized[0].id : ''));
+                        : (normalized[0] ? normalized[0].id : '');
+                    setSelectedId(nextSelectedId);
+                    setSelectedIds(nextSelectedId ? [nextSelectedId] : []);
                     setSceneName(String(saved.sceneName || 'Scene'));
                 } else if (hydratedOnce.current) {
                     setObjects(createDefaultScene());
                     setSelectedId('cube-default');
+                    setSelectedIds(['cube-default']);
                     setSceneName('Scene');
                 }
                 hydratedOnce.current = true;
@@ -343,7 +347,10 @@ const ThreeDWorkspace = () => {
             renderer = createSceneRenderer(canvasRef.current);
             rendererRef.current = renderer;
             renderer.setObjects(objects);
-            renderer.setOnSelect(setSelectedId);
+            renderer.setOnSelect(id => {
+                setSelectedId(id);
+                setSelectedIds([id]);
+            });
             renderer.setOnTransformChange((id, property, vector) => {
                 setObjects(current => current.map(object => object.id === id ? {...object, [property]: vector} : object));
             });
@@ -371,6 +378,20 @@ const ThreeDWorkspace = () => {
         }
     }, [selectedId]);
 
+    const selectSceneObject = (id, event) => {
+        if (event && (event.ctrlKey || event.metaKey)) {
+            const next = selectedIds.includes(id)
+                ? selectedIds.filter(item => item !== id)
+                : [...selectedIds, id];
+            setSelectedIds(next);
+            if (!next.length) setSelectedId('');
+            else if (!next.includes(selectedId)) setSelectedId(next[next.length - 1]);
+            return;
+        }
+        setSelectedId(id);
+        setSelectedIds([id]);
+    };
+
     const groups = objects.filter(object => object.type === 'group');
     const selectedParentGroup = selectedObject && groups.find(group => group.id === selectedObject.parentId);
     const selectedTransformLocked = Boolean(selectedObject && (selectedObject.locked || (selectedParentGroup && selectedParentGroup.locked)));
@@ -386,16 +407,21 @@ const ThreeDWorkspace = () => {
         .forEach(object => sceneRows.push({object, depth: 0}));
 
     const createGroup = () => {
-        if (!selectedObject || selectedObject.type === 'group') return;
+        const members = objects.filter(object => selectedIds.includes(object.id) && object.type !== 'group');
+        if (!members.length || members.length !== selectedIds.length) return;
         const group = {
             id: createId(), name: 'Group', type: 'group', parentId: null,
             position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
             color: '#7777dd', visible: true, locked: false
         };
-        setObjects(current => [...current.map(object =>
-            object.id === selectedId ? {...object, parentId: group.id} : object
-        ), group]);
+        setObjects(current => [...current.map(object => {
+            if (!selectedIds.includes(object.id)) return object;
+            const oldParent = groups.find(parent => parent.id === object.parentId);
+            const worldPosition = object.position.map((value, axis) => value + (oldParent ? oldParent.position[axis] : 0));
+            return {...object, parentId: group.id, position: worldPosition};
+        }), group]);
         setSelectedId(group.id);
+        setSelectedIds([group.id]);
     };
 
     const addObject = type => {
@@ -412,6 +438,7 @@ const ThreeDWorkspace = () => {
         };
         setObjects(current => [...current, object]);
         setSelectedId(object.id);
+        setSelectedIds([object.id]);
     };
 
     const updateSelected = (property, axis, value) => {
@@ -441,6 +468,7 @@ const ThreeDWorkspace = () => {
             }));
             setObjects(current => [...current, groupCopy, ...childCopies]);
             setSelectedId(groupCopy.id);
+            setSelectedIds([groupCopy.id]);
             return;
         }
         const copy = {
@@ -453,21 +481,24 @@ const ThreeDWorkspace = () => {
         };
         setObjects(current => [...current, copy]);
         setSelectedId(copy.id);
+        setSelectedIds([copy.id]);
     };
 
     const deleteSelected = () => {
         if (!selectedObject) return;
-        const remaining = selectedObject.type === 'group'
-            ? objects.filter(object => object.id !== selectedId).map(object =>
-                object.parentId === selectedId ? {
-                    ...object,
-                    parentId: null,
-                    position: object.position.map((value, axis) => value + selectedObject.position[axis])
-                } : object
-            )
-            : objects.filter(object => object.id !== selectedId);
+        const deletedIds = new Set(selectedIds.length ? selectedIds : [selectedId]);
+        const deletedGroups = objects.filter(object => deletedIds.has(object.id) && object.type === 'group');
+        const remaining = objects.filter(object => !deletedIds.has(object.id)).map(object => {
+            const parent = deletedGroups.find(group => group.id === object.parentId);
+            return parent ? {
+                ...object,
+                parentId: null,
+                position: object.position.map((value, axis) => value + parent.position[axis])
+            } : object;
+        });
         setObjects(remaining);
         setSelectedId(remaining[0] ? remaining[0].id : '');
+        setSelectedIds(remaining[0] ? [remaining[0].id] : []);
     };
 
     const renameSelected = () => {
@@ -522,6 +553,7 @@ const ThreeDWorkspace = () => {
                 };
                 setObjects(current => [...current, importedObject]);
                 setSelectedId(importedObject.id);
+                setSelectedIds([importedObject.id]);
                 setError('');
                 return;
             }
@@ -532,6 +564,7 @@ const ThreeDWorkspace = () => {
             const imported = normalizeScene(parsed.objects);
             setObjects(imported);
             setSelectedId(imported[0] ? imported[0].id : '');
+            setSelectedIds(imported[0] ? [imported[0].id] : []);
             setSceneName(String(parsed.sceneName || 'Imported Scene').slice(0, 60));
             setError('');
         } catch (importError) {
@@ -552,7 +585,7 @@ const ThreeDWorkspace = () => {
                     <button type="button" onClick={() => addObject('cube')}>+ Cube</button>
                     <button type="button" onClick={() => addObject('sphere')}>+ Sphere</button>
                     <button type="button" onClick={() => addObject('plane')}>+ Plane</button>
-                    <button type="button" onClick={createGroup} disabled={!selectedObject || selectedObject.type === 'group'}>Group selected</button>
+                    <button type="button" onClick={createGroup} disabled={!selectedIds.length || selectedIds.some(id => { const object = objects.find(item => item.id === id); return !object || object.type === 'group'; })}>Group selected</button>
                 </div>
                 <div className={styles.panelHeading}>SCENE <span>{objects.filter(object => object.type !== 'group').length} objects</span></div>
                 <div className={styles.objectList}>
@@ -561,10 +594,10 @@ const ThreeDWorkspace = () => {
                             {object.type === 'group' ? (
                                 <>
                                     <button type="button" className={[
-                                        object.id === selectedId ? styles.objectSelected : styles.objectItem,
+                                        selectedIds.includes(object.id) ? styles.objectSelected : styles.objectItem,
                                         object.visible === false ? styles.objectHidden : '',
                                         object.locked ? styles.objectLocked : ''
-                                    ].join(' ')} onClick={() => setSelectedId(object.id)} title={object.name}>
+                                    ].join(' ')} onClick={event => selectSceneObject(object.id, event)} title={object.name}>
                                         <span className={styles.objectGlyph}>▰</span>
                                         <span className={styles.objectName}>{object.name}</span>
                                     </button>
@@ -575,10 +608,10 @@ const ThreeDWorkspace = () => {
                             ) : (
                                 <>
                                     <button type="button" className={[
-                                        object.id === selectedId ? styles.objectSelected : styles.objectItem,
+                                        selectedIds.includes(object.id) ? styles.objectSelected : styles.objectItem,
                                         object.visible === false ? styles.objectHidden : '',
                                         object.locked ? styles.objectLocked : ''
-                                    ].join(' ')} onClick={() => setSelectedId(object.id)} title={object.name}>
+                                    ].join(' ')} onClick={event => selectSceneObject(object.id, event)} title={object.name}>
                                         <span className={styles.objectGlyph}>{object.type === 'sphere' ? '●' : object.type === 'plane' ? '▱' : object.type === 'mesh' ? '△' : '■'}</span>
                                         <span className={styles.objectName}>{object.name}</span>
                                     </button>
@@ -591,11 +624,11 @@ const ThreeDWorkspace = () => {
                     {!objects.length ? <div className={styles.emptyObjects}>Scene is empty.</div> : null}
                 </div>
                 <div className={styles.sceneActions}>
-                    <button type="button" onClick={duplicateSelected} disabled={!selectedObject}>Duplicate</button>
-                    <button type="button" onClick={renameSelected} disabled={!selectedObject}>Rename</button>
+                    <button type="button" onClick={duplicateSelected} disabled={!selectedObject || selectedIds.length > 1}>Duplicate</button>
+                    <button type="button" onClick={renameSelected} disabled={!selectedObject || selectedIds.length > 1}>Rename</button>
                     <button type="button" onClick={deleteSelected} disabled={!selectedObject}>Delete</button>
                 </div>
-                <div className={styles.panelFootnote}>Eye toggles visibility. Lock prevents transforms. Scene data is saved in the current project.</div>
+                <div className={styles.panelFootnote}>Ctrl/Cmd-click selects multiple objects. Eye toggles visibility; lock prevents transforms.</div>
             </aside>
 
             <section className={styles.viewportColumn}>
