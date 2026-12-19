@@ -603,6 +603,7 @@ const ThreeDWorkspace = () => {
                                     key={mode}
                                     type="button"
                                     className={transformMode === mode ? styles.modeActive : ''}
+                                    disabled={selectedObject && selectedObject.type === 'group' && mode !== 'move'}
                                     aria-pressed={transformMode === mode}
                                     onClick={() => {
                                         setTransformMode(mode);
@@ -669,7 +670,7 @@ const ThreeDWorkspace = () => {
                         onKeyDown={event => {
                             const modes = {g: 'move', r: 'rotate', s: 'scale'};
                             const mode = modes[event.key.toLowerCase()];
-                            if (mode) {
+                            if (mode && !(selectedObject && selectedObject.type === 'group' && mode !== 'move')) {
                                 event.preventDefault();
                                 setTransformMode(mode);
                                 if (rendererRef.current) rendererRef.current.setTransformMode(mode);
