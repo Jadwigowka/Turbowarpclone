@@ -21,6 +21,7 @@ import {
 } from 'scratch-gui/src/reducers/tw';
 import {WrappedFileHandle} from './filesystem-api.js';
 import {setStrings} from '../prompt/prompt.js';
+import MultiplayerExtension from './multiplayer-extension.js';
 
 let mountedOnce = false;
 
@@ -113,6 +114,15 @@ const DesktopHOC = function (WrappedComponent) {
         })));
 
       this.props.vm.runtime.on('RUNTIME_DISPOSED', this.handleRuntimeDisposed);
+
+      // Register the bundled multiplayer extension as an internal extension.
+      const extensionManager = this.props.vm.extensionManager;
+      if (extensionManager && !extensionManager.isExtensionLoaded('multiplayer')) {
+        if (!extensionManager.isBuiltinExtension('multiplayer')) {
+          extensionManager.addBuiltinExtension('multiplayer', MultiplayerExtension);
+        }
+        extensionManager.loadExtensionIdSync('multiplayer');
+      }
 
       // This component is re-mounted when the locale changes, but we only want to load
       // the initial project once.

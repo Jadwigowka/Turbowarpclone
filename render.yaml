@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: turbowarp-multiplayer
+    runtime: docker
+    plan: starter
+    rootDir: multiplayer-server
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MAX_ROOM_SIZE
+        value: "12"
