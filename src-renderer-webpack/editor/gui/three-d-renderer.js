@@ -797,9 +797,16 @@ export const createSceneRenderer = canvas => {
             const selected = objects.find(object => object.id === drag.id);
             const parent = selected && getParentGroup(selected);
             const parentInverse = parent ? invertMatrix(worldMatrix(parent, objects)) : identity();
-            const parentAxis = parentInverse
-                ? transformPoint(parentInverse, drag.axis.vector, true)
-                : [...drag.axis.vector];
+            const localTransform = selected ? localMatrix(selected) : identity();
+            const parentAxis = axisSpace === 'local' && selected
+                ? normalize([
+                    localTransform[axisIndex * 4],
+                    localTransform[axisIndex * 4 + 1],
+                    localTransform[axisIndex * 4 + 2]
+                ])
+                : parentInverse
+                    ? transformPoint(parentInverse, drag.axis.vector, true)
+                    : [...drag.axis.vector];
             if (drag.mode === 'move') {
                 const projectedPixelsPerUnit = Math.sqrt(drag.screenLengthSquared) /
                     Math.max(.65, Math.min(2.2, drag.distance * .22));
@@ -888,7 +895,6 @@ export const createSceneRenderer = canvas => {
         },
         setTransformMode(mode) {
             const selected = objects.find(object => object.id === selectedId);
-            if (selected && selected.type === 'group' && mode !== 'move') return;
             if (['move', 'rotate', 'scale'].includes(mode)) transformMode = mode;
         },
         setAxisSpace(space) {
@@ -913,8 +919,11 @@ export const createSceneRenderer = canvas => {
             const selected = objects.find(object => object.id === selectedId);
             if (!selected || !isObjectVisible(selected)) return false;
             target = getWorldPosition(selected, objects);
-            const scale = selected.scale || [1, 1, 1];
-            const radius = Math.max(...scale.map(value => Math.abs(value))) *
+            const matrix = worldMatrix(selected, objects);
+            const scale = [0, 1, 2].map(axis => Math.hypot(
+                matrix[axis * 4], matrix[axis * 4 + 1], matrix[axis * 4 + 2]
+            ));
+            const radius = Math.max(...scale) *
                 (selected.type === 'plane' ? .75 : selected.type === 'mesh' ? 1.3 : .9);
             distance = Math.max(2.5, Math.min(30, radius * 3.2));
             return true;
@@ -927,8 +936,11 @@ export const createSceneRenderer = canvas => {
             }
             const bounds = visible.map(object => {
                 const position = getWorldPosition(object, objects);
-                const scale = object.scale || [1, 1, 1];
-                const radius = Math.max(...scale.map(value => Math.abs(value))) *
+                const matrix = worldMatrix(object, objects);
+                const scale = [0, 1, 2].map(axis => Math.hypot(
+                    matrix[axis * 4], matrix[axis * 4 + 1], matrix[axis * 4 + 2]
+                ));
+                const radius = Math.max(...scale) *
                     (object.type === 'plane' ? .75 : object.type === 'mesh' ? 1.3 : .9);
                 return {position, radius};
             });
