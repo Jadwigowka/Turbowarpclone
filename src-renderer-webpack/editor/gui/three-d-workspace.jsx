@@ -392,6 +392,9 @@ const ThreeDWorkspace = () => {
     const [selectedIds, setSelectedIds] = useState(['cube-default']);
     const [projectHydrated, setProjectHydrated] = useState(false);
     const hydratedOnce = useRef(false);
+    const historyRef = useRef({past: [], future: [], lastObjects: null, lastSelectedId: '', restoring: false});
+    const [canUndo, setCanUndo] = useState(false);
+    const [canRedo, setCanRedo] = useState(false);
     const [error, setError] = useState('');
     const [sceneName, setSceneName] = useState('Scene');
     const [transformMode, setTransformMode] = useState('move');
@@ -407,6 +410,9 @@ const ThreeDWorkspace = () => {
         let loadVersion = 0;
         const hydrate = async () => {
             const version = ++loadVersion;
+            historyRef.current = {past: [], future: [], lastObjects: null, lastSelectedId: '', restoring: false};
+            setCanUndo(false);
+            setCanRedo(false);
             setProjectHydrated(false);
             try {
                 const saved = await loadWorkspaceData('3d');
@@ -488,6 +494,22 @@ const ThreeDWorkspace = () => {
     useEffect(() => {
         if (rendererRef.current) rendererRef.current.setSnapSettings(snapSettings);
     }, [snapSettings]);
+
+    useEffect(() => {
+        if (!projectHydrated) return;
+        const history = historyRef.current;
+        if (history.restoring) {
+            history.restoring = false;
+        } else if (history.lastObjects && history.lastObjects !== objects) {
+            history.past.push({objects: history.lastObjects, selectedId: history.lastSelectedId});
+            if (history.past.length > 50) history.past.shift();
+            history.future = [];
+        }
+        history.lastObjects = objects;
+        history.lastSelectedId = selectedId;
+        setCanUndo(history.past.length > 0);
+        setCanRedo(history.future.length > 0);
+    }, [objects, selectedId, projectHydrated]);
 
     const updateSnapSetting = (property, value) => {
         const numericValue = Number(value);
@@ -645,6 +667,59 @@ const ThreeDWorkspace = () => {
         setSelectedId(remaining[0] ? remaining[0].id : '');
         setSelectedIds(remaining[0] ? [remaining[0].id] : []);
     };
+
+    const undo = () => {
+        const history = historyRef.current;
+        if (!history.past.length) return;
+        history.future.push({objects, selectedId});
+        const previous = history.past.pop();
+        const restoredId = previous.objects.some(object => object.id === previous.selectedId)
+            ? previous.selectedId
+            : (previous.objects[0] ? previous.objects[0].id : '');
+        history.restoring = true;
+        setObjects(previous.objects);
+        setSelectedId(restoredId);
+        setSelectedIds(restoredId ? [restoredId] : []);
+        setCanUndo(history.past.length > 0);
+        setCanRedo(true);
+    };
+
+    const redo = () => {
+        const history = historyRef.current;
+        if (!history.future.length) return;
+        history.past.push({objects, selectedId});
+        const next = history.future.pop();
+        const restoredId = next.objects.some(object => object.id === next.selectedId)
+            ? next.selectedId
+            : (next.objects[0] ? next.objects[0].id : '');
+        history.restoring = true;
+        setObjects(next.objects);
+        setSelectedId(restoredId);
+        setSelectedIds(restoredId ? [restoredId] : []);
+        setCanUndo(true);
+        setCanRedo(history.future.length > 0);
+    };
+
+    useEffect(() => {
+        const handleHistoryShortcut = event => {
+            const target = event.target;
+            if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+            if (!(event.ctrlKey || event.metaKey)) return;
+            const key = event.key.toLowerCase();
+            if (key === 'z' && event.shiftKey) {
+                event.preventDefault();
+                redo();
+            } else if (key === 'z') {
+                event.preventDefault();
+                undo();
+            } else if (key === 'y') {
+                event.preventDefault();
+                redo();
+            }
+        };
+        window.addEventListener('keydown', handleHistoryShortcut);
+        return () => window.removeEventListener('keydown', handleHistoryShortcut);
+    }, [undo, redo]);
 
     const renameSelected = () => {
         if (!selectedObject) return;
@@ -855,6 +930,8 @@ const ThreeDWorkspace = () => {
                                 >{space === 'global' ? 'Global' : 'Local'}</button>
                             ))}
                         </div>
+                        <button type="button" onClick={undo} disabled={!canUndo} title="Undo (Ctrl/Cmd+Z)">Undo</button>
+                        <button type="button" onClick={redo} disabled={!canRedo} title="Redo (Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y)">Redo</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.focusSelected()} disabled={!selectedObject || selectedObject.visible === false || getAncestorGroups(selectedObject).some(group => group.visible === false)}>Focus (F)</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.frameScene()} disabled={!objects.some(object => object.type !== 'group' && object.visible !== false && getAncestorGroups(object).every(group => group.visible !== false))}>Frame all (Home)</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
