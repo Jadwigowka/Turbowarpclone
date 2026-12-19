@@ -106,7 +106,7 @@ module.exports = [
         ...base,
         output: {
             path: path.resolve(__dirname, 'dist-renderer-webpack/editor/addons'),
-            filename: 'index.js'
+            filename: 'addons.js'
         },
         entry: './src-renderer-webpack/editor/addons/index.jsx',
         plugins: [

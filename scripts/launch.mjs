@@ -93,7 +93,7 @@ const main = async () => {
 
     const outputs = [
         'dist-renderer-webpack/editor/gui/index.js',
-        'dist-renderer-webpack/editor/addons/index.js'
+        'dist-renderer-webpack/editor/addons/addons.js'
     ];
     let needsCompile = false;
     for (const output of outputs) {
