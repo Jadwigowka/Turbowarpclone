@@ -20,28 +20,28 @@ const workspaces = [
 
 const workspaceInfo = {
     script: {
-        title: 'Script Editor',
+        title: 'Edytor skryptów',
         description: 'Edytor Python i Scratch Text z interpreterem, podglądem duszka, konsolą i sterowaniem projektem Scratch.'
     },
     '3d': {
         title: 'Edytor 3D',
-        description: 'Moduł 3D jest zaplanowany po ustabilizowaniu edytora 2D. Nie ma jeszcze renderera ani widoku sceny.'
+        description: 'Edytor scen 3D.'
     },
     visual: {
-        title: 'Visual Scripting',
-        description: 'Tutaj powstanie edytor grafów i bloków, z możliwością współpracy z edytorem tekstowym.'
+        title: 'Edytor grafów',
+        description: 'Edytor grafów wizualnych.'
     },
     assets: {
-        title: 'Assets',
-        description: 'Lokalna biblioteka plików projektu z podglądem, wyszukiwaniem, importem i eksportem.'
+        title: 'Zasoby',
+        description: 'Pliki projektu i ich podgląd.'
     },
     animation: {
-        title: 'Animation',
-        description: 'Oś czasu, klatki kluczowe i animowanie obiektów.'
+        title: 'Animacja',
+        description: 'Oś czasu i klatki kluczowe.'
     },
     debug: {
-        title: 'Debug',
-        description: 'Konsola, błędy, punkty przerwania i narzędzia diagnostyczne.'
+        title: 'Diagnostyka',
+        description: 'Konsola i diagnostyka projektu.'
     },
     spike: {
         title: 'LEGO SPIKE',
@@ -203,31 +203,31 @@ const WorkbenchShell = ({children}) => {
                                 </div>
                                 <div className={styles.homeCards}>
                                     <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('2d')}>
-                                        <span className={styles.homeCardIcon}>▧</span>
+                                        <span className={styles.homeCardIcon}>2D</span>
                                         <strong>Scratch 2D</strong>
                                         <span>Edytor blokowy i podgląd projektu.</span>
                                         <em>Otwórz</em>
                                     </button>
                                     <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('script')}>
-                                        <span className={styles.homeCardIcon}>⌘</span>
+                                        <span className={styles.homeCardIcon}>Py</span>
                                         <strong>Edytor skryptów</strong>
                                         <span>Python, Scratch Text i pliki projektu.</span>
-                                        <em>Otwórz edytor →</em>
+                                        <em>Otwórz</em>
                                     </button>
                                     <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('assets')}>
-                                        <span className={styles.homeCardIcon}>▤</span>
+                                        <span className={styles.homeCardIcon}>A</span>
                                         <strong>Biblioteka zasobów</strong>
                                         <span>Pliki graficzne, dźwięki i pozostałe zasoby.</span>
                                         <em>Otwórz</em>
                                     </button>
                                     <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('spike')}>
-                                        <span className={styles.homeCardIcon}>▣</span>
+                                        <span className={styles.homeCardIcon}>SP</span>
                                         <strong>LEGO SPIKE</strong>
                                         <span>Programowanie Huba w Pybricks MicroPython.</span>
                                         <em>Otwórz</em>
                                     </button>
                                     <button type="button" className={styles.homeCard} onClick={() => setActiveWorkspace('3d')}>
-                                        <span className={styles.homeCardIcon}>◇</span>
+                                        <span className={styles.homeCardIcon}>3D</span>
                                         <strong>Edytor 3D</strong>
                                         <span>Obiekty 3D, transformacje i hierarchia sceny.</span>
                                         <em>Otwórz</em>
