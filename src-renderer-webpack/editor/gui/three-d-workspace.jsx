@@ -47,6 +47,8 @@ const normalizeScene = objects => {
             rotation: readVector(object.rotation, [0, 0, 0]),
             scale: readVector(object.scale, [1, 1, 1], .01),
             color: /^#[0-9a-f]{6}$/i.test(object.color || '') ? object.color : '#7777dd',
+            visible: object.visible !== false,
+            locked: object.locked === true,
             ...(object.type === 'mesh' ? {
                 meshData: {
                     positions: object.meshData.positions.map(Number),
@@ -390,7 +392,9 @@ const ThreeDWorkspace = () => {
             ...selectedObject,
             id: createId(),
             name: selectedObject.name + ' Copy',
-            position: [selectedObject.position[0] + .75, selectedObject.position[1], selectedObject.position[2] + .5]
+            position: [selectedObject.position[0] + .75, selectedObject.position[1], selectedObject.position[2] + .5],
+            visible: true,
+            locked: false
         };
         setObjects(current => [...current, copy]);
         setSelectedId(copy.id);
@@ -401,6 +405,27 @@ const ThreeDWorkspace = () => {
         const remaining = objects.filter(object => object.id !== selectedId);
         setObjects(remaining);
         setSelectedId(remaining[0] ? remaining[0].id : '');
+    };
+
+    const renameSelected = () => {
+        if (!selectedObject) return;
+        const nextName = window.prompt('New object name:', selectedObject.name);
+        if (nextName === null) return;
+        const name = nextName.trim().slice(0, 60);
+        if (!name) return;
+        setObjects(current => current.map(object =>
+            object.id === selectedId ? {...object, name} : object
+        ));
+    };
+
+    const toggleObjectProperty = (id, property) => {
+        setObjects(current => current.map(object => {
+            if (object.id !== id) return object;
+            const nextValue = property === 'visible'
+                ? object.visible === false
+                : object.locked !== true;
+            return {...object, [property]: nextValue};
+        }));
     };
 
     const exportScene = () => {
@@ -468,23 +493,46 @@ const ThreeDWorkspace = () => {
                 <div className={styles.panelHeading}>OBJECTS <span>{objects.length}</span></div>
                 <div className={styles.objectList}>
                     {objects.map(object => (
-                        <button
-                            key={object.id}
-                            type="button"
-                            className={object.id === selectedId ? styles.objectSelected : styles.objectItem}
-                            onClick={() => setSelectedId(object.id)}
-                        >
-                            <span className={styles.objectGlyph}>{object.type === 'sphere' ? '●' : object.type === 'plane' ? '▱' : object.type === 'mesh' ? '△' : '■'}</span>
-                            <span>{object.name}</span>
-                        </button>
+                        <div key={object.id} className={styles.objectRow}>
+                            <button
+                                type="button"
+                                className={[
+                                    object.id === selectedId ? styles.objectSelected : styles.objectItem,
+                                    object.visible === false ? styles.objectHidden : '',
+                                    object.locked ? styles.objectLocked : ''
+                                ].join(' ')}
+                                onClick={() => setSelectedId(object.id)}
+                                title={object.name}
+                            >
+                                <span className={styles.objectGlyph}>{object.type === 'sphere' ? '●' : object.type === 'plane' ? '▱' : object.type === 'mesh' ? '△' : '■'}</span>
+                                <span className={styles.objectName}>{object.name}</span>
+                            </button>
+                            <button
+                                type="button"
+                                className={styles.objectToggle}
+                                aria-label={object.visible === false ? 'Show object' : 'Hide object'}
+                                aria-pressed={object.visible !== false}
+                                onClick={() => toggleObjectProperty(object.id, 'visible')}
+                                title={object.visible === false ? 'Show object' : 'Hide object'}
+                            >{object.visible === false ? '○' : '●'}</button>
+                            <button
+                                type="button"
+                                className={styles.objectToggle}
+                                aria-label={object.locked ? 'Unlock object' : 'Lock object'}
+                                aria-pressed={object.locked === true}
+                                onClick={() => toggleObjectProperty(object.id, 'locked')}
+                                title={object.locked ? 'Unlock object' : 'Lock object'}
+                            >{object.locked ? '▣' : '□'}</button>
+                        </div>
                     ))}
                     {!objects.length ? <div className={styles.emptyObjects}>Scene is empty.</div> : null}
                 </div>
                 <div className={styles.sceneActions}>
                     <button type="button" onClick={duplicateSelected} disabled={!selectedObject}>Duplicate</button>
+                    <button type="button" onClick={renameSelected} disabled={!selectedObject}>Rename</button>
                     <button type="button" onClick={deleteSelected} disabled={!selectedObject}>Delete</button>
                 </div>
-                <div className={styles.panelFootnote}>Scene data is saved in the current project.</div>
+                <div className={styles.panelFootnote}>Eye toggles visibility. Lock prevents transforms. Scene data is saved in the current project.</div>
             </aside>
 
             <section className={styles.viewportColumn}>
@@ -606,6 +654,7 @@ const ThreeDWorkspace = () => {
                                                 type="number"
                                                 step={property === 'rotation' ? 5 : .1}
                                                 value={Number(selectedObject[property][index].toFixed(2))}
+                                                disabled={selectedObject.locked}
                                                 onChange={event => updateSelected(property, index, event.target.value)}
                                             />
                                         </label>
@@ -615,7 +664,11 @@ const ThreeDWorkspace = () => {
                         ))}
                     </>
                 )}
-                <div className={styles.propertiesFootnote}>Transforms are measured in scene units. Rotation values are degrees.</div>
+                <div className={styles.propertiesFootnote}>
+                    {selectedObject && selectedObject.locked
+                        ? 'Object is locked. Unlock it in the Scene panel to edit transforms.'
+                        : 'Transforms are measured in scene units. Rotation values are degrees.'}
+                </div>
             </aside>
         </div>
     );
