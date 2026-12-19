@@ -811,6 +811,7 @@ const ThreeDWorkspace = () => {
             if (file.name.toLowerCase().endsWith('.obj') || file.name.toLowerCase().endsWith('.glb')) {
                 const isGLB = file.name.toLowerCase().endsWith('.glb');
                 const meshData = isGLB ? parseGLB(await file.arrayBuffer()) : parseOBJ(await file.text());
+                if (activeParentGroupUnavailable) throw new Error('Nie można dodawać obiektów do ukrytej lub zablokowanej grupy.');
                 const importedObject = {
                     id: createId(),
                     name: file.name.replace(/\.(obj|glb)$/i, '').slice(0, 60) || (isGLB ? 'GLB Model' : 'OBJ Model'),
