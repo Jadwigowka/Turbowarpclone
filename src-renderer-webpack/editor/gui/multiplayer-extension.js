@@ -248,7 +248,7 @@ class MultiplayerExtension {
             socket.close();
         }
         this.playerId = '';
-        this.roomId = '';
+        this._roomId = '';
         this.players.clear();
     }
 
