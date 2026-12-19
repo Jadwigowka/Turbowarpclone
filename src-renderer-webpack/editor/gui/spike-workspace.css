@@ -10,7 +10,7 @@
     height: 100%;
     min-height: 0;
     overflow: hidden;
-    background: #252525;
+    background: #383838;
     color: #e5e5e5;
     font-family: Inter, "Segoe UI", Arial, sans-serif;
 }
@@ -22,8 +22,8 @@
     gap: 16px;
     min-height: 68px;
     padding: 11px 18px;
-    border-bottom: 1px solid #3b3b3b;
-    background: #303030;
+    border-bottom: 1px solid #1b1b1b;
+    background: #383838;
 }
 
 .brand h1 {
@@ -60,7 +60,7 @@
     gap: 7px;
     padding: 6px 9px;
     border: 1px solid #465344;
-    border-radius: 4px;
+    border-radius: 2px;
     background: #27352c;
     color: #9bcba6;
     font-size: 9px;
@@ -95,7 +95,7 @@
     min-height: 28px;
     padding: 0 10px;
     border: 1px solid #4a5562;
-    border-radius: 4px;
+    border-radius: 2px;
     background: #37414c;
     color: #e1e6ed;
     font: inherit;
@@ -124,8 +124,8 @@ button:disabled {
     flex-wrap: wrap;
     gap: 9px;
     padding: 8px 11px;
-    border-bottom: 1px solid #3b3b3b;
-    background: #2b2b2b;
+    border-bottom: 1px solid #1b1b1b;
+    background: #383838;
 }
 
 .toolbarGroup {
@@ -156,7 +156,7 @@ button:disabled {
     align-items: end;
     gap: 10px;
     padding: 11px 14px;
-    border-bottom: 1px solid #3b3b3b;
+    border-bottom: 1px solid #1b1b1b;
     background: #1e242a;
 }
 
@@ -175,7 +175,7 @@ button:disabled {
     height: 29px;
     padding: 0 8px;
     border: 1px solid #424c58;
-    border-radius: 4px;
+    border-radius: 2px;
     background: #2a313a;
     color: #e0e5ec;
     font: inherit;
@@ -201,8 +201,8 @@ button:disabled {
     flex-direction: column;
     min-height: 0;
     overflow: auto;
-    border-right: 1px solid #39414b;
-    background: #2b2b2b;
+    border-right: 1px solid #1b1b1b;
+    background: #383838;
 }
 
 .panelHeading {
@@ -296,7 +296,7 @@ button:disabled {
     gap: 6px;
     margin-top: auto;
     padding-bottom: 12px;
-    border-top: 1px solid #39414b;
+    border-top: 1px solid #1b1b1b;
     color: #aeb8c5;
     font-size: 9px;
 }
@@ -322,15 +322,15 @@ button:disabled {
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    background: #202020;
+    background: #242424;
 }
 
 .tabs {
     display: flex;
     min-height: 34px;
     overflow-x: auto;
-    border-bottom: 1px solid #3b3b3b;
-    background: #2b2b2b;
+    border-bottom: 1px solid #1b1b1b;
+    background: #383838;
 }
 
 .tab {
@@ -340,7 +340,7 @@ button:disabled {
     min-width: 110px;
     padding: 0 12px;
     border: 0;
-    border-right: 1px solid #3b3b3b;
+    border-right: 1px solid #1b1b1b;
     border-bottom: 2px solid transparent;
     background: transparent;
     color: #9da8b5;
@@ -351,7 +351,7 @@ button:disabled {
 
 .tabActive {
     border-bottom-color: #9aa8d1;
-    background: #202020;
+    background: #242424;
     color: #e1e7ef;
 }
 
@@ -374,7 +374,7 @@ button:disabled {
     resize: none;
     outline: none;
     border: 0;
-    background: #202020;
+    background: #242424;
     color: #d8e0ea;
     font: 12px/1.65 "SFMono-Regular", Consolas, monospace;
     tab-size: 4;
@@ -398,8 +398,8 @@ button:disabled {
     flex: 0 0 205px;
     flex-direction: column;
     min-height: 130px;
-    border-top: 1px solid #3c4652;
-    background: #1e1e1e;
+    border-top: 1px solid #484848;
+    background: #242424;
 }
 
 .terminalHeader {
@@ -515,7 +515,7 @@ button:disabled {
     flex: 1;
     min-height: 100px;
     overflow: hidden;
-    background: #202020;
+    background: #242424;
 }
 
 .lineNumbers {
@@ -586,7 +586,7 @@ button:disabled {
 
 .codeHighlight :global(.token.keyword),
 .codeHighlight :global(.token.boolean) {
-    color: #c4a4ff;
+    color: #b7a4e0;
 }
 
 .codeHighlight :global(.token.string),
@@ -614,8 +614,8 @@ button:disabled {
     min-width: 82px;
     min-height: 30px;
     padding: 5px 8px;
-    border: 1px solid #3c4652;
-    border-radius: 5px;
+    border: 1px solid #484848;
+    border-radius: 2px;
     background: #222a34;
     color: #dce5ef;
     font: inherit;
@@ -661,7 +661,7 @@ button:disabled {
     min-height: 30px;
     padding: 0 14px;
     border: 1px solid #4d9b70;
-    border-radius: 5px;
+    border-radius: 2px;
     background: #245c3b;
     color: #e2ffeb;
     font: inherit;
