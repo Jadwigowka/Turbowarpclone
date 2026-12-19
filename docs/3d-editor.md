@@ -9,7 +9,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 - Ground grid and X/Z axis guides.
 - Cube, sphere, and plane primitives.
 - Import Wavefront OBJ models (triangulated polygon faces; generated flat normals) and basic GLB 2.0 models with embedded binary geometry (triangle primitives, float32 positions/normals, uint8/uint16/uint32 indices). Both formats have 10 MB file / 20,000 triangle limits.
-- Scene hierarchy with organizational groups, selection, rename, duplicate, delete, visibility toggles, and transform locks. Groups can contain objects and can be collapsed; child transforms remain independent. Hidden objects are not rendered or selectable in the viewport; locked objects remain selectable but cannot be transformed.
+- Scene hierarchy with organizational groups, selection, rename, duplicate, delete, visibility toggles, and transform locks. Groups can contain objects and can be collapsed. Group visibility and locks apply to all children; child transforms remain independent. Hidden objects are not rendered or selectable in the viewport; locked objects remain selectable but cannot be transformed.
 - Position, rotation (degrees), scale, and base-color properties.
 - Colored X/Y/Z gizmos with visible endpoint handles for moving and scaling, plus selectable rotation rings in Rotate mode. Rotation drag tracks pointer angle around the gizmo center. Global and Local axis spaces are supported.
 - Hold Shift while dragging a gizmo to snap movement to 0.25 units, rotation to 15 degrees, or scale to 0.1 increments.
@@ -34,6 +34,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Duplicate / rename / delete | Scene panel buttons |
 | Organize objects | Select an object and choose Group selected; use the Group selector in Properties to move it between groups |
 | Collapse a group | Arrow beside the group in the Scene panel |
+| Group visibility / lock | Eye and lock controls beside each group; these states apply to all children |
 | Visibility | Eye control beside each object |
 | Transform lock | Lock control beside each object; locked objects remain selectable but cannot be transformed |
 | Fixed camera view | Front / Right / Top / 3D buttons |

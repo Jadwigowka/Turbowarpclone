@@ -416,6 +416,17 @@ export const createSceneRenderer = canvas => {
     let transformMode = 'move';
     let gizmoDrag = null;
 
+    const isObjectVisible = object => {
+        if (!object || object.visible === false) return false;
+        const parent = objects.find(candidate => candidate.id === object.parentId);
+        return !parent || parent.visible !== false;
+    };
+    const isObjectLocked = object => {
+        if (!object) return true;
+        const parent = objects.find(candidate => candidate.id === object.parentId);
+        return object.locked === true || Boolean(parent && parent.locked === true);
+    };
+
     const drawMesh = (mesh, model, color, viewProjection, lighting = true) => {
         gl.bindBuffer(gl.ARRAY_BUFFER, mesh.positionBuffer);
         gl.enableVertexAttribArray(shader.position);
@@ -500,7 +511,7 @@ export const createSceneRenderer = canvas => {
 
     const drawTransformGizmo = (viewProjection) => {
         const selected = objects.find(object => object.id === selectedId);
-        if (!selected || selected.visible === false || selected.locked || selected.type === 'group') return;
+        if (!selected || !isObjectVisible(selected) || isObjectLocked(selected) || selected.type === 'group') return;
         const position = selected.position || [0, 0, 0];
         const size = Math.max(.65, Math.min(2.2, distance * .22));
         let model = translation(position[0], position[1], position[2]);
@@ -529,7 +540,7 @@ export const createSceneRenderer = canvas => {
 
     const getAxisAtPointer = (clientX, clientY) => {
         const selected = objects.find(object => object.id === selectedId);
-        if (!selected || selected.visible === false || selected.locked || selected.type === 'group') return null;
+        if (!selected || !isObjectVisible(selected) || isObjectLocked(selected) || selected.type === 'group') return null;
         const rect = canvas.getBoundingClientRect();
         const {viewProjection} = getCameraState(rect.width / rect.height);
         const origin = projectPoint(selected.position, viewProjection, rect);
@@ -606,7 +617,7 @@ export const createSceneRenderer = canvas => {
         drawMesh(axes.z, identity(), [.28, .48, .82], viewProjection, false);
 
         objects.forEach(object => {
-            if (object.visible === false || object.type === 'group') return;
+            if (!isObjectVisible(object) || object.type === 'group') return;
             const mesh = object.type === 'mesh' ? customMeshes.get(object.id) : meshes[object.type];
             if (mesh) drawMesh(mesh, modelMatrix(object), hexToRgb(object.color), viewProjection, true);
         });
@@ -644,7 +655,7 @@ export const createSceneRenderer = canvas => {
         let nearest = null;
         let nearestDistance = Infinity;
         objects.forEach(object => {
-            if (object.visible === false || object.type === 'group') return;
+            if (!isObjectVisible(object) || object.type === 'group') return;
             const hitDistance = intersectObject(rayOrigin, direction, object);
             if (hitDistance < nearestDistance) {
                 nearest = object;
@@ -830,7 +841,7 @@ export const createSceneRenderer = canvas => {
         },
         focusSelected() {
             const selected = objects.find(object => object.id === selectedId);
-            if (!selected || selected.visible === false || selected.type === 'group') return false;
+            if (!selected || !isObjectVisible(selected) || selected.type === 'group') return false;
             target = [...(selected.position || [0, 0, 0])];
             const scale = selected.scale || [1, 1, 1];
             const radius = Math.max(...scale.map(value => Math.abs(value))) *
@@ -839,7 +850,7 @@ export const createSceneRenderer = canvas => {
             return true;
         },
         frameScene() {
-            const visible = objects.filter(object => object.visible !== false && object.type !== 'group');
+            const visible = objects.filter(object => isObjectVisible(object) && object.type !== 'group');
             if (!visible.length) {
                 this.resetCamera();
                 return false;
