@@ -49,7 +49,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 
 ## Scene format
 
-Scene files are JSON with a version field and an array of objects. Each scene entry stores an ID, name, type, optional parent group ID, position, rotation, scale, visibility, lock state, and hex base color. Groups inherit position to their children. Rotation and scale inheritance are not implemented. Imported OBJ and GLB objects store triangulated vertex positions and normals. GLB import currently supports embedded binary geometry and triangle primitives; external buffers, sparse accessors, morph targets, non-triangle primitives, and material/texture data are not imported.
+Scene files are JSON with a version field and an array of objects. Each scene entry stores an ID, name, type, optional parent group ID, position, rotation, scale, visibility, lock state, and hex base color. Groups can be nested; position, rotation, and scale compose through the full parent chain. Imported OBJ and GLB objects store triangulated vertex positions and normals. GLB import currently supports embedded binary geometry and triangle primitives; external buffers, sparse accessors, morph targets, non-triangle primitives, and material/texture data are not imported.
 
 The workspace validates imported object types and transform vectors. Scene files are limited to 10 MB.
 
@@ -57,11 +57,10 @@ The workspace validates imported object types and transform vectors. Scene files
 
 1. Add arrowheads, true 3D drag-plane handling, and improved transform feedback.
 2. Broader glTF/GLB support and OBJ material support.
-3. Full parent-child rotation/scale inheritance and nested groups.
-4. Textures, material parameters, and lighting controls.
-5. Additional camera controls and view navigation.
-6. Animation timeline and keyframes.
-7. Physics and runtime preview.
+3. Textures, material parameters, and lighting controls.
+4. Additional camera controls and view navigation.
+5. Animation timeline and keyframes.
+6. Physics and runtime preview.
 
 ## Current limitations
 
