@@ -659,7 +659,7 @@ const ThreeDWorkspace = () => {
                                 >{space === 'global' ? 'Global' : 'Local'}</button>
                             ))}
                         </div>
-                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.focusSelected()} disabled={!selectedObject || selectedObject.visible === false}>Focus (F)</button>
+                        <button type="button" onClick={() => rendererRef.current && rendererRef.current.focusSelected()} disabled={!selectedObject || selectedObject.visible === false || (selectedParentGroup && selectedParentGroup.visible === false)}>Focus (F)</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.frameScene()} disabled={!objects.some(object => object.visible !== false)}>Frame all (Home)</button>
                         <button type="button" onClick={() => rendererRef.current && rendererRef.current.resetCamera()}>Reset camera</button>
                         <button type="button" onClick={exportScene}>Export scene</button>
