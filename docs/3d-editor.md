@@ -15,6 +15,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 - Hold Shift while dragging a gizmo to snap movement, rotation, and scale. The three snap increments are configurable in the viewport toolbar; set any increment to 0 to disable snapping for that transform.
 - Move / Rotate / Scale modes, with G / R / S keyboard shortcuts while the viewport is focused.
 - Scene state saved to the active local project through IndexedDB.
+- Undo / Redo history for scene edits, with Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or Ctrl/Cmd+Y); continuous gizmo drags are grouped into one history step.
 - Scene JSON import/export using the `.tw3d.json` extension.
 
 ## Controls
@@ -31,6 +32,7 @@ The 3D editor is a separate workspace in TurboWarp Studio. It does not replace t
 | Transform mode | Move (G), Rotate (R), Scale (S) toolbar buttons or keyboard shortcuts while the viewport is focused |
 | Axis space | Global / Local toggle; Local follows the selected object's rotation |
 | Reset transform mode | Escape |
+| Undo / redo | Toolbar buttons, Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, or Ctrl/Cmd+Y |
 | Duplicate / rename / delete | Scene panel buttons |
 | Organize objects | Select one or more objects and choose Group selected; use Parent group in Properties to move it between groups |
 | Transform a group | Select a group and use Move / Rotate / Scale; all descendants inherit its transform |
