@@ -9,6 +9,7 @@ import {showOpenFilePicker, showSaveFilePicker} from './filesystem-api.js';
 import {setScratchVM} from './scratch-vm-bridge.js';
 import './normalize.css';
 import './gui.css';
+import './godot-theme.css';
 
 const WrappedGUI = compose(
   ErrorContainerHOC,

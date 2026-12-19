@@ -4,8 +4,8 @@
     height: 100%;
     min-height: 0;
     grid-template-columns: 210px minmax(0, 1fr) 250px;
-    background: #17191f;
-    color: #e7eaf0;
+    background: #1e1e1e;
+    color: #e5e5e5;
     font-size: 11px;
 }
 
@@ -18,15 +18,15 @@
     gap: 12px;
     padding: 14px 12px;
     overflow: auto;
-    background: #20232b;
+    background: #252525;
 }
 
 .scenePanel {
-    border-right: 1px solid #303540;
+    border-right: 1px solid #3b3b3b;
 }
 
 .propertiesPanel {
-    border-left: 1px solid #303540;
+    border-left: 1px solid #3b3b3b;
 }
 
 .panelHeading {
@@ -60,10 +60,10 @@
     width: 100%;
     min-width: 0;
     height: 29px;
-    border: 1px solid #3a414e;
+    border: 1px solid #505050;
     border-radius: 4px;
     padding: 0 7px;
-    background: #171a21;
+    background: #1e1e1e;
     color: #e8ebf2;
     font: inherit;
     font-size: 10px;
@@ -79,7 +79,7 @@
 .sceneActions button,
 .viewportActions button {
     min-height: 29px;
-    border: 1px solid #444a59;
+    border: 1px solid #505050;
     border-radius: 4px;
     padding: 0 7px;
     background: #2a2f3a;
@@ -92,8 +92,8 @@
 .addButtons button:hover,
 .sceneActions button:hover,
 .viewportActions button:hover {
-    border-color: #7771c9;
-    background: #35354f;
+    border-color: #5aa4d9;
+    background: #34495e;
 }
 
 .viewportActions button:disabled {
@@ -131,7 +131,7 @@
     border: 1px solid #3c4350;
     border-radius: 4px;
     padding: 0 8px;
-    background: #171b22;
+    background: #1e1e1e;
     color: #e0e5ed;
     font: inherit;
     font-size: 10px;
@@ -157,7 +157,7 @@
 
 .objectChildRow {
     padding-left: 17px;
-    border-left: 1px solid #3a414e;
+    border-left: 1px solid #505050;
 }
 
 .objectDropTarget {
@@ -186,19 +186,19 @@
 }
 
 .objectItem:hover {
-    background: #292e39;
+    background: #353535;
 }
 
 .objectSelected {
     border-color: #4a4b7a;
-    background: #33334d;
+    background: #34495e;
     color: #fff;
 }
 
 .objectGlyph {
     width: 15px;
     flex: 0 0 15px;
-    color: #a6a0ff;
+    color: #70b5e3;
     text-align: center;
 }
 
@@ -230,7 +230,7 @@
 .objectToggle:hover,
 .objectToggle[aria-pressed="true"] {
     border-color: #454d5c;
-    background: #292e39;
+    background: #353535;
     color: #e2e7ef;
 }
 
@@ -278,7 +278,7 @@
     justify-content: space-between;
     gap: 12px;
     padding: 6px 12px;
-    border-bottom: 1px solid #303540;
+    border-bottom: 1px solid #3b3b3b;
     background: #1d2027;
 }
 
@@ -308,10 +308,10 @@
 
 .transformModes button {
     min-height: 29px;
-    border: 1px solid #444a59;
+    border: 1px solid #505050;
     border-radius: 4px;
     padding: 0 7px;
-    background: #252a34;
+    background: #2b2b2b;
     color: #b8c0ce;
     font: inherit;
     font-size: 10px;
@@ -319,7 +319,7 @@
 }
 
 .transformModes button.modeActive {
-    border-color: #7771c9;
+    border-color: #5aa4d9;
     background: #393653;
     color: #fff;
 }
@@ -351,10 +351,10 @@
 .snapControls input {
     width: 48px;
     min-height: 27px;
-    border: 1px solid #444a59;
+    border: 1px solid #505050;
     border-radius: 4px;
     padding: 0 4px;
-    background: #171b22;
+    background: #1e1e1e;
     color: #e0e5ed;
     font: inherit;
     font-size: 10px;
@@ -418,7 +418,7 @@
     align-items: center;
     gap: 18px;
     padding: 0 12px;
-    border-top: 1px solid #303540;
+    border-top: 1px solid #3b3b3b;
     background: #1d2027;
     color: #7f8999;
     font-size: 9px;
@@ -430,10 +430,10 @@
 
 .resetTransformButton {
     min-height: 29px;
-    border: 1px solid #444a59;
+    border: 1px solid #505050;
     border-radius: 4px;
     padding: 0 8px;
-    background: #252a34;
+    background: #2b2b2b;
     color: #cbd2de;
     font: inherit;
     font-size: 10px;

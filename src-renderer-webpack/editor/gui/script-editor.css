@@ -4,7 +4,7 @@
     display: flex;
     min-width: 0;
     min-height: 0;
-    background: #17191f;
+    background: #1e1e1e;
     color: #dce1ea;
     font-family: Inter, "Segoe UI", Arial, sans-serif;
     font-size: 12px;
@@ -15,8 +15,8 @@
     flex: 0 0 190px;
     flex-direction: column;
     min-width: 0;
-    background: #20232b;
-    border-right: 1px solid #303540;
+    background: #252525;
+    border-right: 1px solid #3b3b3b;
 }
 
 .panelHeading {
@@ -26,7 +26,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 0 12px;
-    border-bottom: 1px solid #303540;
+    border-bottom: 1px solid #3b3b3b;
     color: #8992a2;
     font-size: 9px;
     font-weight: 750;
@@ -82,14 +82,14 @@
 }
 
 .fileItemActive {
-    border-color: #44445f;
-    background: #303044;
+    border-color: #34495e;
+    background: #34495e;
     color: #fff;
 }
 
 .fileType {
     flex: 0 0 auto;
-    color: #aaa4ff;
+    color: #70b5e3;
     font-size: 10px;
     font-weight: 800;
 }
@@ -111,7 +111,7 @@
 .fileSidebarFooter {
     margin-top: auto;
     padding: 12px;
-    border-top: 1px solid #303540;
+    border-top: 1px solid #3b3b3b;
     color: #697283;
     font-size: 9px;
     letter-spacing: .1em;
@@ -131,8 +131,8 @@
     height: 37px;
     flex: 0 0 37px;
     overflow-x: auto;
-    background: #20232b;
-    border-bottom: 1px solid #303540;
+    background: #252525;
+    border-bottom: 1px solid #3b3b3b;
 }
 
 .tab {
@@ -142,7 +142,7 @@
     min-width: 112px;
     padding: 0 12px;
     border: 0;
-    border-right: 1px solid #303540;
+    border-right: 1px solid #3b3b3b;
     border-bottom: 2px solid transparent;
     background: transparent;
     color: #929baa;
@@ -151,8 +151,8 @@
 }
 
 .tabActive {
-    border-bottom-color: #9189ff;
-    background: #292d37;
+    border-bottom-color: #478cbf;
+    background: #303030;
     color: #f0f2f7;
 }
 
@@ -166,8 +166,8 @@
     gap: 9px;
     min-height: 42px;
     padding: 0 12px;
-    border-bottom: 1px solid #303540;
-    background: #1c1f26;
+    border-bottom: 1px solid #3b3b3b;
+    background: #252525;
 }
 
 .languageLabel {
@@ -180,9 +180,9 @@
 .toolbar select,
 .search {
     height: 26px;
-    border: 1px solid #3b424f;
+    border: 1px solid #505050;
     border-radius: 4px;
-    background: #252a33;
+    background: #2b2b2b;
     color: #dce1ea;
     font: inherit;
     font-size: 11px;
@@ -204,9 +204,9 @@
 .toolButton {
     height: 26px;
     padding: 0 8px;
-    border: 1px solid #3b424f;
+    border: 1px solid #505050;
     border-radius: 4px;
-    background: #252a33;
+    background: #2b2b2b;
     color: #c4cad5;
     font: inherit;
     font-size: 10px;
@@ -247,7 +247,7 @@
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    background: #17191f;
+    background: #1e1e1e;
 }
 
 .lineNumbers {
@@ -364,8 +364,8 @@
     gap: 12px;
     min-height: 0;
     padding: 9px 12px;
-    border-top: 1px solid #303540;
-    background: #1c1f26;
+    border-top: 1px solid #3b3b3b;
+    background: #252525;
 }
 
 .runtimeConsole {
@@ -506,8 +506,8 @@
     gap: 15px;
     min-height: 25px;
     padding: 0 10px;
-    border-top: 1px solid #303540;
-    background: #252a33;
+    border-top: 1px solid #3b3b3b;
+    background: #2b2b2b;
     color: #8e98a8;
     font-size: 9px;
 }
@@ -521,8 +521,8 @@
     flex: 0 0 220px;
     flex-direction: column;
     min-width: 0;
-    border-left: 1px solid #303540;
-    background: #20232b;
+    border-left: 1px solid #3b3b3b;
+    background: #252525;
 }
 
 .inspectorBody {
@@ -539,7 +539,7 @@
     display: flex;
     gap: 8px;
     padding: 8px 6px;
-    border-bottom: 1px solid #343a45;
+    border-bottom: 1px solid #3b3b3b;
 }
 
 .warning > span {
@@ -598,7 +598,7 @@
 
 .variablesSection {
     margin-top: 16px;
-    border-top: 1px solid #343a45;
+    border-top: 1px solid #3b3b3b;
 }
 
 .variablesSection > .panelHeading {
@@ -617,9 +617,9 @@
     justify-content: space-between;
     gap: 8px;
     padding: 6px 7px;
-    border: 1px solid #343a45;
+    border: 1px solid #3b3b3b;
     border-radius: 4px;
-    background: #252a33;
+    background: #2b2b2b;
     font: 10px "SFMono-Regular", Consolas, monospace;
 }
 
