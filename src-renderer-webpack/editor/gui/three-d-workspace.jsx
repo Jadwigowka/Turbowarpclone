@@ -97,6 +97,12 @@ const getWorldMatrix = (object, objects, visited = new Set()) => {
     return parent ? multiplyMatrix(getWorldMatrix(parent, objects, visited), local) : local;
 };
 
+const transformDirection = (matrix, vector) => [
+    matrix[0] * vector[0] + matrix[4] * vector[1] + matrix[8] * vector[2],
+    matrix[1] * vector[0] + matrix[5] * vector[1] + matrix[9] * vector[2],
+    matrix[2] * vector[0] + matrix[6] * vector[1] + matrix[10] * vector[2]
+];
+
 const decomposeMatrix = matrix => {
     const position = [matrix[12], matrix[13], matrix[14]];
     const scale = [
@@ -563,6 +569,12 @@ const ThreeDWorkspace = () => {
     const selectedTransformLocked = Boolean(selectedObject && (
         selectedObject.locked || getAncestorGroups(selectedObject).some(group => group.locked)
     ));
+    const selectedRootObjects = objects.filter(object =>
+        selectedIds.includes(object.id) &&
+        !getAncestorGroups(object).some(group => selectedIds.includes(group.id))
+    );
+    const canAlignSelection = selectedRootObjects.length > 1 &&
+        selectedRootObjects.every(object => !object.locked && !getAncestorGroups(object).some(group => group.locked));
     const activeParentGroup = selectedObject?.type === 'group'
         ? selectedObject
         : groups.find(group => group.id === selectedObject?.parentId) || null;
@@ -645,6 +657,28 @@ const ThreeDWorkspace = () => {
             next[axis] = property === 'scale' ? Math.max(.01, numericValue) : numericValue;
             return {...object, [property]: next};
         }));
+    };
+
+    const alignSelected = axis => {
+        if (!canAlignSelection) return;
+        const axisIndex = {x: 0, y: 1, z: 2}[axis];
+        const worldPositions = selectedRootObjects.map(object => {
+            const matrix = getWorldMatrix(object, objects);
+            return [matrix[12], matrix[13], matrix[14]];
+        });
+        const target = worldPositions.reduce((sum, position) => sum + position[axisIndex], 0) / worldPositions.length;
+        const changes = new Map(selectedRootObjects.map(object => {
+            const world = getWorldMatrix(object, objects);
+            const parent = groups.find(group => group.id === object.parentId);
+            const parentInverse = parent ? invertMatrix(getWorldMatrix(parent, objects)) : identityMatrix();
+            const delta = [0, 0, 0];
+            delta[axisIndex] = target - world[12 + axisIndex];
+            const localDelta = parentInverse ? transformDirection(parentInverse, delta) : delta;
+            return [object.id, object.position.map((value, index) => value + localDelta[index])];
+        }));
+        setObjects(current => current.map(object =>
+            changes.has(object.id) ? {...object, position: changes.get(object.id)} : object
+        ));
     };
 
     const resetSelectedTransform = () => {
@@ -969,6 +1003,9 @@ const ThreeDWorkspace = () => {
                     <button type="button" onClick={() => toggleSelectedProperty('locked')} disabled={!selectedIds.length}>
                         {selectedIds.length && selectedIds.every(id => objects.find(object => object.id === id)?.locked === true) ? 'Unlock selected' : 'Lock selected'}
                     </button>
+                    <button type="button" onClick={() => alignSelected('x')} disabled={!canAlignSelection}>Align X</button>
+                    <button type="button" onClick={() => alignSelected('y')} disabled={!canAlignSelection}>Align Y</button>
+                    <button type="button" onClick={() => alignSelected('z')} disabled={!canAlignSelection}>Align Z</button>
                 </div>
                 <div className={styles.panelFootnote}>Ctrl/Cmd-click selects multiple objects. Eye toggles visibility; lock prevents transforms.</div>
             </aside>
